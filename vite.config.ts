@@ -1,0 +1,45 @@
+import { fileURLToPath } from 'node:url'
+import tailwindcss from '@tailwindcss/vite'
+import { tanstackRouter } from '@tanstack/router-plugin/vite'
+import react from '@vitejs/plugin-react'
+import { defineConfig, loadEnv } from 'vite'
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  const backend = env.BACKEND_URL ?? 'http://localhost:8000'
+
+  return {
+    plugins: [
+      // Must run before react(): it generates src/routeTree.gen.ts from src/routes.
+      tanstackRouter({ target: 'react', autoCodeSplitting: true }),
+      react(),
+      tailwindcss(),
+    ],
+    // MapLibre's worker is an ES module.
+    worker: { format: 'es' },
+    // react-map-gl imports maplibre-gl lazily. Pre-bundle it up front so the dev server never
+    // re-optimises mid-session and serves a stale copy.
+    optimizeDeps: { include: ['maplibre-gl', 'react-map-gl/maplibre'] },
+    resolve: {
+      alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+    },
+    build: {
+      // MapLibre alone is ~1 MB; keep it in its own long-cached chunk.
+      chunkSizeWarningLimit: 1200,
+      rolldownOptions: {
+        output: { codeSplitting: { groups: [{ name: 'maplibre', test: /maplibre-gl/ }] } },
+      },
+    },
+    server: {
+      port: 5173,
+      // The backend has no /api prefix, so strip ours on the way through.
+      proxy: {
+        '/api': {
+          target: backend,
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/api/, ''),
+        },
+      },
+    },
+  }
+})

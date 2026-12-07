@@ -1,0 +1,149 @@
+/* biome-ignore-all lint/complexity/noImportantStyles: reduced motion must beat every component's own transition */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design tokens. Every colour in the app comes from here; components never hard-code one.
+ * Palette ported from the tourist-itinerary-optimizer prototype, with a full dark theme.
+ * Colours the map paints with live in src/shared/lib/colors.ts, and place category colours in
+ * src/features/pois/categories.ts, because the map needs them as values.
+ */
+:root {
+  --background: #fafafa;
+  --foreground: #3f3a46;
+  --heading: #08060d;
+  --card: #ffffff;
+  --card-foreground: #3f3a46;
+  --popover: #ffffff;
+  --popover-foreground: #3f3a46;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f0f3;
+  --secondary-foreground: #3f3a46;
+  --muted: #f1f0f3;
+  --muted-foreground: #6b6675;
+  --accent: #eef3fe;
+  --accent-foreground: #1d4ed8;
+  --destructive: #b91c1c;
+  --warning: #d97706;
+  --border: #e2e0e6;
+  --input: #e2e0e6;
+  --ring: #2563eb;
+  /* Ink on a coloured fill (a route, a category). */
+  --on-color: #ffffff;
+  --radius: 0.5rem;
+}
+
+.dark {
+  --background: #15151a;
+  --foreground: #d1d1d6;
+  --heading: #f4f3f6;
+  --card: #1e1e24;
+  --card-foreground: #d1d1d6;
+  --popover: #1e1e24;
+  --popover-foreground: #d1d1d6;
+  --primary: #6ea8ff;
+  --primary-foreground: #0b1020;
+  --secondary: #26262d;
+  --secondary-foreground: #d1d1d6;
+  --muted: #26262d;
+  --muted-foreground: #9a98a3;
+  --accent: #1f2a3d;
+  --accent-foreground: #a9c8ff;
+  --destructive: #ff8080;
+  --warning: #f59e0b;
+  --border: #2e2e36;
+  --input: #34343d;
+  --ring: #6ea8ff;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: system-ui, "Segoe UI", Roboto, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-heading: var(--heading);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-on-color: var(--on-color);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-background text-foreground text-sm antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply text-heading font-semibold;
+  }
+}
+
+/* MapLibre popups take the app's surface colours in both themes. */
+.maplibregl-popup-content {
+  @apply bg-popover text-popover-foreground rounded-lg p-0 shadow-lg;
+}
+.maplibregl-popup-close-button {
+  @apply text-muted-foreground hover:bg-transparent hover:text-foreground px-2 text-lg;
+}
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
+  border-top-color: var(--popover);
+}
+.maplibregl-popup-anchor-top .maplibregl-popup-tip {
+  border-bottom-color: var(--popover);
+}
+.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--popover);
+}
+.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--popover);
+}
+.dark .maplibregl-ctrl-group {
+  @apply bg-card;
+}
+.dark .maplibregl-ctrl-group button + button {
+  @apply border-border;
+}
+.dark .maplibregl-ctrl button .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}
