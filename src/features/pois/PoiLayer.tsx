@@ -1,0 +1,123 @@
+import type { FeatureCollection, Point } from 'geojson'
+import { useEffect, useMemo } from 'react'
+import { Layer, Popup, Source, useMap } from 'react-map-gl/maplibre'
+import type { Poi } from '@/api'
+import { useMapImages } from '@/features/map'
+import { MAP_INK } from '@/shared/lib/colors'
+import { useResolvedTheme } from '@/shared/lib/theme'
+import { CATEGORIES, primaryCategory } from './categories'
+import { DOT_ICON, iconName, POI_ICONS } from './mapIcons'
+import { PoiCard } from './PoiCard'
+import { poiName, popularity } from './poi'
+
+const LAYER = 'pois'
+const SELECTED_LAYER = 'pois-selected'
+
+interface PoiLayerProps {
+  pois: Poi[]
+  selectedId: string | null
+  onSelect: (id: string | null) => void
+}
+
+/** Every place as a clickable icon, with a popup for the selected one. Render inside <MapView>. */
+export function PoiLayer({ pois, selectedId, onSelect }: PoiLayerProps) {
+  const ready = useMapImages(POI_ICONS)
+  const theme = useResolvedTheme()
+  const { current: mapRef } = useMap()
+
+  const data = useMemo<FeatureCollection<Point>>(
+    () => ({
+      type: 'FeatureCollection',
+      features: pois.map((poi) => {
+        const category = primaryCategory(poi.categories)
+        return {
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: [poi.location.lon, poi.location.lat] },
+          properties: {
+            id: poi.id,
+            name: poiName(poi),
+            icon: CATEGORIES[category].mapGlyph ? iconName(category) : DOT_ICON,
+            // Lower keys are placed first, so well-known places win when icons collide.
+            rank: -popularity(poi),
+          },
+        }
+      }),
+    }),
+    [pois],
+  )
+
+  useEffect(() => {
+    const map = mapRef?.getMap()
+    if (!map) return
+    const layers = () => [LAYER, SELECTED_LAYER].filter((id) => map.getLayer(id))
+    const onClick = (event: { point: { x: number; y: number } }) => {
+      const [hit] = map.queryRenderedFeatures([event.point.x, event.point.y], { layers: layers() })
+      onSelect((hit?.properties?.id as string | undefined) ?? null)
+    }
+    const onMove = (event: { point: { x: number; y: number } }) => {
+      const hits = map.queryRenderedFeatures([event.point.x, event.point.y], { layers: layers() })
+      map.getCanvas().style.cursor = hits.length > 0 ? 'pointer' : ''
+    }
+    map.on('click', onClick)
+    map.on('mousemove', onMove)
+    return () => {
+      map.off('click', onClick)
+      map.off('mousemove', onMove)
+      map.getCanvas().style.cursor = ''
+    }
+  }, [mapRef, onSelect])
+
+  const selected = selectedId ? pois.find((poi) => poi.id === selectedId) : undefined
+
+  if (!ready) return null
+  return (
+    <>
+      <Source id="pois" type="geojson" data={data}>
+        <Layer
+          id={LAYER}
+          type="symbol"
+          layout={{
+            'icon-image': ['get', 'icon'],
+            'icon-size': ['interpolate', ['linear'], ['zoom'], 11, 0.65, 15, 1],
+            'icon-padding': 1,
+            'symbol-sort-key': ['get', 'rank'],
+            'text-field': ['step', ['zoom'], '', 15, ['get', 'name']],
+            'text-font': ['Noto Sans Regular'],
+            'text-size': 11,
+            'text-offset': [0, 1.3],
+            'text-anchor': 'top',
+            'text-optional': true,
+          }}
+          paint={{
+            'text-color': MAP_INK[theme].text,
+            'text-halo-color': MAP_INK[theme].halo,
+            'text-halo-width': 1.2,
+          }}
+        />
+        <Layer
+          id={SELECTED_LAYER}
+          type="symbol"
+          filter={['==', ['get', 'id'], selectedId ?? '']}
+          layout={{
+            'icon-image': ['get', 'icon'],
+            'icon-size': 1.4,
+            'icon-allow-overlap': true,
+            'icon-ignore-placement': true,
+          }}
+        />
+      </Source>
+      {selected && (
+        <Popup
+          longitude={selected.location.lon}
+          latitude={selected.location.lat}
+          offset={22}
+          maxWidth="320px"
+          closeOnClick={false}
+          onClose={() => onSelect(null)}
+        >
+          <PoiCard poi={selected} />
+        </Popup>
+      )}
+    </>
+  )
+}
