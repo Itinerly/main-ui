@@ -3,10 +3,13 @@ import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
+import { mockApi } from './mock/api.ts'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const backend = env.BACKEND_URL ?? 'http://localhost:8000'
+  // `bun run dev:mock`: answer /api from recorded data, no backend needed.
+  const mock = mode === 'mock'
 
   return {
     plugins: [
@@ -14,6 +17,7 @@ export default defineConfig(({ mode }) => {
       tanstackRouter({ target: 'react', autoCodeSplitting: true }),
       react(),
       tailwindcss(),
+      mock && mockApi(),
     ],
     // MapLibre's worker is an ES module.
     worker: { format: 'es' },
@@ -33,13 +37,15 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       // The backend has no /api prefix, so strip ours on the way through.
-      proxy: {
-        '/api': {
-          target: backend,
-          changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api/, ''),
-        },
-      },
+      proxy: mock
+        ? undefined
+        : {
+            '/api': {
+              target: backend,
+              changeOrigin: true,
+              rewrite: (path) => path.replace(/^\/api/, ''),
+            },
+          },
     },
   }
 })

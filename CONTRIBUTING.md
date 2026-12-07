@@ -26,7 +26,8 @@
 
 - `bun run check` is clean (exactly what CI runs).
 - New behaviour has tests that describe what the user gets, not how the code does it.
-- `src/api/schema.gen.ts` is regenerated if the backend contract changed.
+- `src/api/schema.gen.ts` is regenerated if the backend contract changed, and `mock/` is
+  re-recorded (`bun run record:mock`) when a response changed shape.
 - This guide still matches the code.
 
 ## Architecture
@@ -91,6 +92,10 @@ live in `src/api/types.ts`; one function per backend call in `src/api/endpoints.
 All knowledge of the response's shape (legs matched by position, `[lat, lon]`)
 sits in `src/features/itinerary/model.ts`. If the API changes shape, that is usually the only
 file to touch.
+
+`mock/` stands in for the backend under `bun run dev:mock`: a Vite plugin
+([`mock/api.ts`](mock/api.ts)) answers `/api` from recorded responses. It is dev-only and
+never part of the build; the app itself does not know it is talking to a mock.
 
 ## Style
 

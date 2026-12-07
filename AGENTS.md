@@ -9,10 +9,12 @@ definition of done.
 ```bash
 bun install
 bun run dev                  # app on :5173, API proxied to :8000
+bun run dev:mock             # app on :5173, API answered from mock/ (no backend)
 bun test                     # unit and component tests
 bun run lint                 # Biome
 bun run typecheck
 bun run gen:api              # regenerate src/api/schema.gen.ts from the backend contract
+bun run record:mock          # re-record mock/*.json from a running backend
 bun run check                # exactly what CI runs
 ```
 
