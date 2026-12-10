@@ -28,18 +28,21 @@ the backend does. To refresh the recordings, run `main-platform` with OTP and th
 
 ## Scripts
 
-| Script              | What it does                                                                |
-| ------------------- | --------------------------------------------------------------------------- |
-| `dev`               | Dev server                                                                  |
-| `dev:mock`          | Dev server with the API answered from `mock/`, no backend needed            |
-| `build` / `preview` | Production build into `dist/`, and a local preview of it                    |
-| `test`              | Unit and component tests (`bun test`)                                       |
-| `lint` / `format`   | Biome: check, or fix and format                                             |
-| `typecheck`         | `tsc --noEmit`                                                              |
-| `gen:api`           | Regenerate `src/api/schema.gen.ts` and the spec copy `src/api/openapi.json` |
-| `check:api`         | Fail if those two are behind the backend's spec (`API_SPEC` picks it)       |
-| `record:mock`       | Save real backend responses into `mock/` for `dev:mock`                     |
-| `check`             | Everything CI runs                                                          |
+| Script              | What it does                                                                      |
+| ------------------- | --------------------------------------------------------------------------------- |
+| `dev`               | Dev server                                                                        |
+| `dev:mock`          | Dev server with the API answered from `mock/`, no backend needed                  |
+| `build` / `preview` | Production build into `dist/`, and a local preview of it                          |
+| `test`              | Unit and component tests (`bun test`)                                             |
+| `lint` / `format`   | Biome: check, or fix and format                                                   |
+| `typecheck`         | `tsc --noEmit`                                                                    |
+| `gen:api`           | Regenerate `src/api/schema.gen.ts` and the spec copy `src/api/openapi.json`       |
+| `check:api`         | Fail if those two are behind the backend's spec (`API_SPEC` picks it); CI runs it |
+| `record:mock`       | Save real backend responses into `mock/` for `dev:mock`                           |
+| `check`             | Everything the `check` CI job runs                                                |
+
+CI also needs a token to read `main-platform`'s contract: see
+[CONTRIBUTING.md](CONTRIBUTING.md#ci).
 
 ## What's where
 

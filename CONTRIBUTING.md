@@ -120,6 +120,17 @@ request against the spec copy ([`mock/contract.ts`](mock/contract.ts), Ajv) and 
 one with FastAPI's 422, as the backend does, so a UI bug that sends a wrong field fails there
 too. Its tests check every recording, and every answer it gives, against the response schemas.
 
+### CI
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs two jobs: `check` (`bun run check`)
+and `api-contract`, which checks out `Itinerly/main-platform` and runs `bun run check:api`
+against its spec. The repository needs:
+
+- the `MAIN_PLATFORM_READ_TOKEN` secret: a fine-grained token with read-only Contents access to
+  `main-platform`;
+- optionally, the `MAIN_PLATFORM_REF` variable: the `main-platform` branch to check against
+  (default `main`). Point it at the backend's branch until that branch is merged.
+
 ## Style
 
 - TypeScript strict, `@/` imports across folders, relative imports inside a feature.
