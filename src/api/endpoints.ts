@@ -1,28 +1,22 @@
 import { client } from './client'
 import { unwrap } from './errors'
-import type { ItineraryRequest, MultiDaySolutionResponse, SolutionResponse } from './types'
+import type { ItineraryRequest, ItineraryResponse } from './types'
 
 /** One function per backend operation. Features call these, never `client` directly. */
 
-export function getCities() {
-  return unwrap(client.GET('/cities'))
+export function getAreas() {
+  return unwrap(client.GET('/areas'))
 }
 
-export function getNearbyPois(params: { lat: number; lon: number; radiusMeters: number }) {
-  return unwrap(
-    client.GET('/pois/nearby', {
-      params: { query: { lat: params.lat, lon: params.lon, radius_m: params.radiusMeters } },
-    }),
-  )
+/** Every place inside the area's boundary, the same one the solver plans in. */
+export function getAreaPois(area: string) {
+  return unwrap(client.GET('/pois', { params: { query: { area } } }))
 }
 
-/** Solving can take a minute: the backend routes every hop through OTP. */
+/** One day's alternatives. Solving can take a minute: the backend routes every hop through OTP. */
 export function solveItinerary(
   request: ItineraryRequest,
   signal?: AbortSignal,
-): Promise<SolutionResponse[] | MultiDaySolutionResponse[]> {
-  // openapi-fetch widens the [lat, lon] geometry tuples to number[]; the schema type keeps them.
-  return unwrap(client.POST('/solver/itinerary', { body: request, signal })) as Promise<
-    SolutionResponse[] | MultiDaySolutionResponse[]
-  >
+): Promise<ItineraryResponse> {
+  return unwrap(client.POST('/solver/itinerary', { body: request, signal }))
 }

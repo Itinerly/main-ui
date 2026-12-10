@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { create } from 'zustand'
-import { useCity } from '@/features/city'
+import { useArea } from '@/features/area'
 import { defaultSearch, type PlanSearch } from './search'
 
 interface ActivePlan {
@@ -18,6 +18,8 @@ interface PlannerState {
   /** The plan drawn on the map. Stays drawn on every page until a new plan replaces it. */
   active: ActivePlan | null
   showPlan: (search: PlanSearch) => void
+  /** Stop showing a plan, e.g. when its planning is cancelled. */
+  clearPlan: () => void
   focus: (id: string | null, dayIndex?: number) => void
 
   /** The last /plan page visited, so the Plan tab returns exactly there. */
@@ -38,6 +40,7 @@ export const usePlanner = create<PlannerState>((set, get) => ({
     if (current && same(current.search, search)) return
     set({ active: { search, focusedId: null, dayIndex: 0 } })
   },
+  clearPlan: () => set({ active: null }),
   focus: (focusedId, dayIndex = 0) => {
     const current = get().active
     if (!current || (current.focusedId === focusedId && current.dayIndex === dayIndex)) return
@@ -48,9 +51,9 @@ export const usePlanner = create<PlannerState>((set, get) => ({
   setLastHref: (lastHref) => set({ lastHref }),
 }))
 
-/** The form's values: the city's defaults with the user's changes on top. */
+/** The form's values: the area's defaults with the user's changes on top. */
 export function useDraft(): PlanSearch {
-  const city = useCity()
+  const area = useArea()
   const draft = usePlanner((s) => s.draft)
-  return useMemo(() => ({ ...defaultSearch(city), ...draft }), [city, draft])
+  return useMemo(() => ({ ...defaultSearch(area), ...draft }), [area, draft])
 }

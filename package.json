@@ -14,6 +14,7 @@
     "format": "biome check --write .",
     "typecheck": "tsc --noEmit",
     "gen:api": "bun scripts/gen-api.ts",
+    "check:api": "bun scripts/gen-api.ts --check",
     "record:mock": "bun scripts/record-mock.ts",
     "check": "biome ci . && tsc --noEmit && bun test && bunx --bun vite build"
   },
@@ -48,6 +49,8 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "happy-dom": "^21.0.4",
     "openapi-typescript": "^7.13.0",
     "tailwindcss": "^4.3.5",

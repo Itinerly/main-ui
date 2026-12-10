@@ -1,9 +1,12 @@
+import type { Problem, ValidationProblem } from './types'
+
 /**
  * One error shape for the whole app.
  *
- * The backend answers failures in two shapes: its own errors as problem+json
- * (`{type, title, status, detail}`), and request validation from FastAPI as
- * `{detail: [{loc, msg}]}`. Neither is in the OpenAPI file yet, so both are read here.
+ * The contract types every error the backend sends: its own as problem+json (`Problem`), and
+ * FastAPI's request validation as `{detail: [{loc, msg}]}` (`ValidationProblem`). What the
+ * contract cannot describe also ends up here: no answer at all (status 0), a proxy's HTML
+ * 502/504, Starlette's plain-text 500. openapi-fetch hands those over as a string.
  */
 export class ApiError extends Error {
   readonly status: number
@@ -32,8 +35,8 @@ export class ApiError extends Error {
   }
 }
 
-type Problem = { title?: unknown; detail?: unknown }
-type ValidationItem = { loc?: unknown; msg?: unknown }
+/** An error body: one of the contract's, or whatever text came instead of JSON. */
+export type ErrorBody = Problem | ValidationProblem | string | undefined
 
 const DEFAULT_TITLES: Record<number, string> = {
   0: "Can't reach the server",
@@ -47,41 +50,39 @@ function titleFor(status: number): string {
   return status >= 500 ? 'The server had a problem' : 'Request failed'
 }
 
-/** Turn any response body into an ApiError. */
-export function toApiError(status: number, body: unknown): ApiError {
-  if (body && typeof body === 'object') {
-    const { detail } = body as { detail?: unknown }
-    // FastAPI request validation: a list of field problems.
-    if (Array.isArray(detail)) {
-      const fieldErrors: Record<string, string> = {}
-      for (const item of detail as ValidationItem[]) {
-        const path = Array.isArray(item.loc) ? item.loc.slice(1).join('.') : ''
-        if (typeof item.msg === 'string') fieldErrors[path || 'request'] = item.msg
-      }
-      return new ApiError({ status, title: titleFor(status), fieldErrors })
-    }
-    // problem+json from the backend's own errors.
-    const problem = body as Problem
-    return new ApiError({
-      status,
-      // Our wording for statuses people will see often; the backend's title otherwise.
-      title:
-        DEFAULT_TITLES[status] ??
-        (typeof problem.title === 'string' ? problem.title : titleFor(status)),
-      detail: typeof problem.detail === 'string' ? problem.detail : undefined,
-    })
+function isValidation(body: Problem | ValidationProblem): body is ValidationProblem {
+  return Array.isArray(body.detail)
+}
+
+/** `start_time` from `['body', 'start_time']`; nested fields joined with dots. */
+function fieldErrorsOf({ detail = [] }: ValidationProblem): Record<string, string> {
+  const fieldErrors: Record<string, string> = {}
+  for (const { loc, msg } of detail) fieldErrors[loc.slice(1).join('.') || 'request'] = msg
+  return fieldErrors
+}
+
+/** Turn an error response into an ApiError. */
+export function toApiError(status: number, body: ErrorBody | null): ApiError {
+  // Not JSON: a proxy's HTML page, a plain-text crash, or no body at all.
+  if (typeof body !== 'object' || body === null) {
+    const text = typeof body === 'string' && !body.trimStart().startsWith('<') ? body : undefined
+    return new ApiError({ status, title: titleFor(status), detail: text || undefined })
+  }
+  if (isValidation(body)) {
+    return new ApiError({ status, title: titleFor(status), fieldErrors: fieldErrorsOf(body) })
   }
   return new ApiError({
     status,
-    title: titleFor(status),
-    detail: typeof body === 'string' && body ? body : undefined,
+    // Our wording for statuses people will see often; the backend's title otherwise.
+    title: DEFAULT_TITLES[status] ?? body.title ?? titleFor(status),
+    detail: body.detail,
   })
 }
 
 /** Await an openapi-fetch call: the data on success, an ApiError otherwise. */
-export async function unwrap<R extends { data?: unknown; error?: unknown; response: Response }>(
-  call: Promise<R>,
-): Promise<NonNullable<R['data']>> {
+export async function unwrap<
+  R extends { data?: unknown; error?: ErrorBody | null; response: Response },
+>(call: Promise<R>): Promise<NonNullable<R['data']>> {
   let result: R
   try {
     result = await call

@@ -1,9 +1,9 @@
-/** `95` -> `'1h 35m'`, `40` -> `'40 min'`. For totals. */
+/** `95` -> `'1h 35m'`, `40` -> `'40m'`. For durations in a plan. */
 export function formatMinutes(minutes: number): string {
   const rounded = Math.round(minutes)
   const hours = Math.floor(rounded / 60)
   const mins = rounded % 60
-  if (hours === 0) return `${mins} min`
+  if (hours === 0) return `${mins}m`
   return mins === 0 ? `${hours}h` : `${hours}h ${mins}m`
 }
 

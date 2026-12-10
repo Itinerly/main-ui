@@ -1,78 +1,133 @@
 import { Loader2 } from 'lucide-react'
-import { useCity } from '@/features/city'
+import { useEffect, useMemo, useRef } from 'react'
+import type { Poi } from '@/api'
+import { flyToPlace, useMainMap } from '@/features/map'
+import { cn } from '@/shared/lib/utils'
 import { Notice } from '@/shared/ui/notice'
-import { CATEGORIES, CATEGORY_ORDER } from './categories'
+import { CATEGORIES, primaryCategory } from './categories'
+import { byPopularity, poiName, typicalVisit } from './poi'
 import { usePois } from './queries'
 
-/** A small floating card over the map: how many places there are and what the icons mean. */
-export function ExplorePanel({ planShown }: { planShown: boolean }) {
-  const city = useCity()
+function PlaceRow({
+  poi,
+  rank,
+  selected,
+  onPick,
+}: {
+  poi: Poi
+  rank: number
+  selected: boolean
+  onPick: (poi: Poi) => void
+}) {
+  const category = CATEGORIES[primaryCategory(poi.categories)]
+  const visit = typicalVisit(poi)
+  return (
+    <li data-poi={poi.id}>
+      <button
+        type="button"
+        aria-pressed={selected}
+        onClick={() => onPick(poi)}
+        className={cn(
+          'flex w-full items-center gap-3 rounded-control border p-3 text-left text-foreground transition-colors',
+          'focus-visible:outline-2 focus-visible:outline-ring',
+          selected ? 'border-edge bg-card' : 'border-transparent hover:bg-card',
+        )}
+      >
+        <span className="w-[18px] shrink-0 text-right text-[12.5px] text-faint">{rank}</span>
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="text-[14.5px] leading-[1.3] font-medium">{poiName(poi)}</span>
+          <span className="flex items-center gap-[7px] text-[12.5px] text-muted-foreground">
+            <span
+              className="size-2 shrink-0 rounded-full"
+              style={{ background: category.color }}
+              aria-hidden
+            />
+            {visit ? `${category.label} · ${visit}` : category.label}
+          </span>
+        </span>
+      </button>
+    </li>
+  )
+}
+
+interface ExplorePanelProps {
+  selectedId: string | null
+  onSelect: (id: string | null) => void
+}
+
+/**
+ * Every place in the city, best known first. Picking one here picks it on the map too (and
+ * opens its card there); picking one on the map scrolls it into view here.
+ */
+export function ExplorePanel({ selectedId, onSelect }: ExplorePanelProps) {
   const { data: pois, isPending, error, refetch } = usePois()
-  const legend = CATEGORY_ORDER.filter((category) => CATEGORIES[category].mapGlyph)
+  const map = useMainMap()
+  const list = useRef<HTMLOListElement>(null)
+  const ranked = useMemo(() => (pois ? byPopularity(pois) : []), [pois])
+
+  useEffect(() => {
+    if (!selectedId) return
+    list.current
+      ?.querySelector(`[data-poi="${CSS.escape(selectedId)}"]`)
+      ?.scrollIntoView({ block: 'nearest' })
+  }, [selectedId])
+
+  const pick = (poi: Poi) => {
+    onSelect(poi.id)
+    if (map) flyToPlace(map, [poi.location.lon, poi.location.lat])
+  }
 
   return (
-    <section className="pointer-events-auto flex w-76 max-w-[calc(100vw-1.5rem)] flex-col gap-3 rounded-lg border bg-card p-4 shadow-md">
-      <header className="flex flex-col gap-0.5">
-        <h2 className="text-base">Explore {city.name}</h2>
-        <p className="text-muted-foreground">
-          {isPending && (
-            <span className="inline-flex items-center gap-1.5">
-              <Loader2 className="size-3.5 animate-spin" aria-hidden /> Loading places…
-            </span>
-          )}
-          {pois && `${pois.length} places. Click one for details.`}
-        </p>
+    <section className="flex flex-col" aria-labelledby="explore-title">
+      <header className="sticky top-0 z-10 flex items-baseline justify-between gap-3 bg-panel px-[22px] pt-1.5 pb-3">
+        <h1 id="explore-title" className="font-serif text-[28px] leading-none font-normal">
+          Top places
+        </h1>
+        {pois && (
+          <span className="text-[13px] text-muted-foreground">
+            {pois.length.toLocaleString('en-GB')} places · by popularity
+          </span>
+        )}
       </header>
 
-      {error && (
-        <Notice
-          tone="error"
-          title="Could not load places"
-          action={
-            <button
-              type="button"
-              className="font-medium text-primary hover:underline"
-              onClick={() => refetch()}
-            >
-              Try again
-            </button>
-          }
-        >
-          {error.message}
-        </Notice>
+      {isPending && (
+        <p className="flex items-center gap-2 px-[22px] py-3 text-muted-foreground" role="status">
+          <Loader2 className="size-4 animate-spin" aria-hidden /> Loading places…
+        </p>
       )}
 
-      <ul
-        className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs max-md:hidden"
-        aria-label="Map legend"
-      >
-        {legend.map((category) => {
-          const { label, Icon, color } = CATEGORIES[category]
-          return (
-            <li key={category} className="flex min-w-0 items-center gap-1.5">
-              <span
-                className="grid size-4 shrink-0 place-items-center rounded-full"
-                style={{ background: color }}
+      {error && (
+        <div className="px-[22px]">
+          <Notice
+            tone="error"
+            title="Could not load places"
+            action={
+              <button
+                type="button"
+                className="font-medium text-link hover:text-foreground"
+                onClick={() => refetch()}
               >
-                <Icon className="size-2.5 text-on-color" aria-hidden />
-              </span>
-              <span className="truncate">{label}</span>
-            </li>
-          )
-        })}
-        <li className="flex items-center gap-1.5">
-          <span
-            className="ml-1 size-2.5 rounded-full ring-2 ring-on-color"
-            style={{ background: CATEGORIES.other.color }}
-          />
-          <span>Other</span>
-        </li>
-      </ul>
+                Try again
+              </button>
+            }
+          >
+            {error.message}
+          </Notice>
+        </div>
+      )}
 
-      {planShown && (
-        <p className="border-t pt-2 text-xs text-muted-foreground">
-          Your plan stays on the map. Press Plan to get back to it.
-        </p>
+      {pois && (
+        <ol ref={list} className="flex flex-col gap-0.5 px-2.5 pb-[18px]" aria-label="Places">
+          {ranked.map((poi, i) => (
+            <PlaceRow
+              key={poi.id}
+              poi={poi}
+              rank={i + 1}
+              selected={poi.id === selectedId}
+              onPick={pick}
+            />
+          ))}
+        </ol>
       )}
     </section>
   )

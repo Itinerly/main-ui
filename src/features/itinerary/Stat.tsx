@@ -1,11 +1,10 @@
-/** A labelled number in a stats grid, e.g. VISITING / 3h 40m. */
+/** A labelled number in a stats row: the value, with its label under it. */
 export function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex min-w-0 flex-col">
-      <dt className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-        {label}
-      </dt>
-      <dd className="truncate font-semibold text-heading">{value}</dd>
+    // Reversed so the label stays first for screen readers, as a <dt> should.
+    <div className="flex min-w-0 flex-col-reverse gap-0.5">
+      <dt className="text-xs text-label">{label}</dt>
+      <dd className="truncate text-[15px] font-semibold text-foreground">{value}</dd>
     </div>
   )
 }

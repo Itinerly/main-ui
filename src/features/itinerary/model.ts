@@ -5,13 +5,16 @@
  * What it reshapes:
  * - legs are matched to stops by list position; here each hop names its own ends;
  * - coordinates arrive as [lat, lon]; here they are GeoJSON [lon, lat];
- * - single-day answers become `days: [day]`, so multi-day needs no new screens.
+ * - a one-day answer becomes `days: [day]`, so multi-day needs no new screens.
  */
 import type {
   DaySolutionResponse,
+  ItineraryResponse,
   LegResponse,
+  MultiDayItineraryResponse,
   MultiDaySolutionResponse,
   SolutionResponse,
+  StopReason,
   TimetableNotice,
 } from '@/api'
 import type { LngLat } from '@/features/map'
@@ -59,6 +62,8 @@ export interface Stop {
   departure: string
   visitMinutes: number
   waitMinutes: number
+  /** Why the place fits the traveller's preferences, strongest first. Empty for start and end. */
+  reasons: StopReason[]
 }
 
 export interface Hop {
@@ -114,6 +119,23 @@ function minutesBetween(fromIso: string, toIso: string): number {
   return Math.max(0, (Date.parse(toIso) - Date.parse(fromIso)) / 60_000)
 }
 
+/**
+ * The backend's `[lat, lon]` points as GeoJSON `[lon, lat]`. They arrive typed as plain
+ * `number[]`, so a point that is not exactly two finite numbers is dropped, not drawn.
+ */
+export function toPath(geometry: number[][] | null | undefined): LngLat[] {
+  const path: LngLat[] = []
+  for (const point of geometry ?? []) {
+    const [lat, lon] = point
+    if (point.length === 2 && isFiniteNumber(lat) && isFiniteNumber(lon)) path.push([lon, lat])
+  }
+  return path
+}
+
+function isFiniteNumber(value: number | undefined): value is number {
+  return Number.isFinite(value)
+}
+
 function toLeg(raw: LegResponse): Leg {
   const ride = raw.is_transit
   return {
@@ -121,7 +143,7 @@ function toLeg(raw: LegResponse): Leg {
     vehicle: ride ? vehicleLabel(raw.vehicle_mode ?? raw.transit_mode) : null,
     minutes: raw.travel_time_minutes,
     meters: raw.distance_meters,
-    path: (raw.geometry ?? []).map(([lat, lon]) => [lon, lat]),
+    path: toPath(raw.geometry),
     estimated: raw.is_fallback,
     line: ride
       ? {
@@ -150,6 +172,7 @@ function toDay(raw: DayLike): Day {
       departure: s.departure_time,
       visitMinutes: s.visit_duration_minutes,
       waitMinutes: s.wait_minutes,
+      reasons: s.reasons,
     }
   })
 
@@ -171,19 +194,27 @@ function toDay(raw: DayLike): Day {
   return { stops, hops, notice: raw.timetable_notice ?? null }
 }
 
-function isMultiDay(
-  response: SolutionResponse[] | MultiDaySolutionResponse[],
-): response is MultiDaySolutionResponse[] {
-  return response.length > 0 && 'days' in (response[0] as object)
+type RawTotals = Pick<
+  SolutionResponse | MultiDaySolutionResponse,
+  | 'total_utility'
+  | 'total_visit_time_minutes'
+  | 'total_travel_time_minutes'
+  | 'total_walking_time_minutes'
+  | 'total_wait_time_minutes'
+  | 'total_transfers'
+>
+
+/** Convert a one-day answer (`POST /solver/itinerary`) into a Plan. */
+export function toPlan(response: ItineraryResponse): Plan {
+  return toAlternatives(response.alternatives.map((r) => ({ days: [r], totals: r })))
 }
 
-/** Convert the solver's answer into a Plan. */
-export function toPlan(response: SolutionResponse[] | MultiDaySolutionResponse[]): Plan {
-  const items: { days: DayLike[]; totals: SolutionResponse | MultiDaySolutionResponse }[] =
-    isMultiDay(response)
-      ? response.map((r) => ({ days: r.days, totals: r }))
-      : response.map((r) => ({ days: [r], totals: r }))
+/** Convert a multi-day answer (`POST /solver/itinerary/multi-day`) into a Plan. */
+export function toMultiDayPlan(response: MultiDayItineraryResponse): Plan {
+  return toAlternatives(response.alternatives.map((r) => ({ days: r.days, totals: r })))
+}
 
+function toAlternatives(items: { days: DayLike[]; totals: RawTotals }[]): Plan {
   const alternatives = items.map(({ days: rawDays, totals }, index): Alternative => {
     const days = rawDays.map(toDay)
     return {

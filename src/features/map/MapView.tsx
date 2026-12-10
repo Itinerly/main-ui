@@ -1,10 +1,13 @@
-import { setWorkerUrl } from 'maplibre-gl'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { type StyleSpecification, setWorkerUrl } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import type { ReactNode } from 'react'
-import MapGL, { NavigationControl, useMap } from 'react-map-gl/maplibre'
-import { useCity } from '@/features/city'
+import MapGL, { AttributionControl, useMap } from 'react-map-gl/maplibre'
+import { useArea } from '@/features/area'
 import { env } from '@/shared/config/env'
-import { useResolvedTheme } from '@/shared/lib/theme'
+import { BASEMAP } from '@/shared/lib/colors'
+import { useTheme } from '@/shared/lib/theme'
+import { restyleBasemap } from './basemap'
 
 /**
  * MapLibre finds its worker next to its own file, which Vite's bundling moves. Hand it a
@@ -17,12 +20,38 @@ export function setUpMapWorker() {
 const MAIN_MAP_ID = 'main'
 
 /**
+ * The basemap style for the theme, recoloured to the app's palette. The style is a third-party
+ * URL, so it is fetched once per theme and recoloured here; if that fails, the map falls back to
+ * the style as published.
+ */
+function useBasemapStyle(): { style: StyleSpecification | string | undefined; settled: boolean } {
+  const theme = useTheme()
+  const url = env.mapStyle[theme]
+  const { data, error } = useQuery({
+    queryKey: ['basemap', url, theme],
+    queryFn: async ({ signal }) => {
+      const response = await fetch(url, { signal })
+      if (!response.ok) throw new Error(`The map style answered ${response.status}`)
+      return restyleBasemap((await response.json()) as StyleSpecification, BASEMAP[theme])
+    },
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: 1,
+    // Keep the old style on screen while the other theme's loads, so the map never blinks.
+    placeholderData: keepPreviousData,
+  })
+  if (error) return { style: url, settled: true }
+  return { style: data, settled: data !== undefined }
+}
+
+/**
  * The one map. It lives in the app shell and is never unmounted, so moving between pages
  * never reloads tiles. Features add what they need as children (sources, layers, markers).
+ * Zoom buttons and the legend are drawn by the shell over it (`MapControls`).
  */
 export function MapView({ children }: { children?: ReactNode }) {
-  const theme = useResolvedTheme()
-  const { bounds } = useCity()
+  const { bounds } = useArea()
+  const { style, settled } = useBasemapStyle()
+  if (!settled) return null
   return (
     <MapGL
       id={MAIN_MAP_ID}
@@ -32,11 +61,11 @@ export function MapView({ children }: { children?: ReactNode }) {
           [bounds.max_lon, bounds.max_lat],
         ],
       }}
-      mapStyle={env.mapStyle[theme]}
+      mapStyle={style}
       style={{ width: '100%', height: '100%' }}
-      attributionControl={{ compact: true }}
+      attributionControl={false}
     >
-      <NavigationControl position="bottom-right" showCompass={false} />
+      <AttributionControl position="top-right" compact />
       {children}
     </MapGL>
   )

@@ -5,33 +5,29 @@ import {
   Link,
   Outlet,
   useRouter,
+  useRouterState,
 } from '@tanstack/react-router'
 import { Loader2 } from 'lucide-react'
 import { ApiError } from '@/api'
-import { MapLayers } from '@/app/MapLayers'
-import { TopBar } from '@/app/TopBar'
-import { cityQuery } from '@/features/city'
-import { MapView } from '@/features/map'
+import { MapPanel } from '@/app/MapPanel'
+import { SidePanel } from '@/app/SidePanel'
+import { areaQuery } from '@/features/area'
 import { Button } from '@/shared/ui/button'
 import { Notice } from '@/shared/ui/notice'
 
 /**
- * The shell: top bar, then the page (a side panel, or an overlay) beside one map that is
- * never unmounted.
+ * The shell: the sidebar (its header, then the page) beside one map that is never
+ * unmounted. On phones the sidebar is a bottom sheet over the map.
  */
 function RootLayout() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
   return (
-    <div className="flex h-full flex-col">
-      <TopBar />
-      <main className="relative flex min-h-0 flex-1">
+    <main className="relative flex h-full bg-background md:gap-3 md:p-3">
+      <SidePanel scrollKey={pathname}>
         <Outlet />
-        <div className="relative min-w-0 flex-1">
-          <MapView>
-            <MapLayers />
-          </MapView>
-        </div>
-      </main>
-    </div>
+      </SidePanel>
+      <MapPanel />
+    </main>
   )
 }
 
@@ -43,7 +39,7 @@ function Loading() {
   )
 }
 
-/** Shown when the app cannot start, which in practice means the city did not load. */
+/** Shown when the app cannot start, which in practice means the area did not load. */
 function StartupError({ error }: ErrorComponentProps) {
   const router = useRouter()
   const api = error instanceof ApiError ? error : null
@@ -73,12 +69,12 @@ function StartupError({ error }: ErrorComponentProps) {
 
 function NotFound() {
   return (
-    <div className="absolute left-4 top-4 z-10 w-80">
+    <div className="px-[22px] pt-1.5">
       <Notice
         tone="info"
         title="There is nothing at this address"
         action={
-          <Link to="/plan" className="font-medium text-primary hover:underline">
+          <Link to="/plan" className="font-medium text-link hover:text-foreground">
             Plan a day
           </Link>
         }
@@ -88,8 +84,8 @@ function NotFound() {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  // Every page needs the city, so it is loaded before anything renders.
-  loader: ({ context }) => context.queryClient.ensureQueryData(cityQuery),
+  // Every page needs the area, so it is loaded before anything renders.
+  loader: ({ context }) => context.queryClient.ensureQueryData(areaQuery),
   component: RootLayout,
   pendingComponent: Loading,
   errorComponent: StartupError,

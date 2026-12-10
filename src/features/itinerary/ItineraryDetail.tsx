@@ -1,7 +1,6 @@
-import { formatMinutes } from '@/shared/lib/format'
+import type { ReactNode } from 'react'
 import { Tabs, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 import type { Alternative, Stop } from './model'
-import { Stat } from './Stat'
 import { StopTimeline } from './StopTimeline'
 import { useRouteColor } from './useRouteColor'
 
@@ -34,44 +33,49 @@ interface ItineraryDetailProps {
   alternative: Alternative
   dayIndex: number
   onDayChange: (day: number) => void
+  /** The place whose card is open on the map. */
+  selectedStopId: string | null
   onStopClick: (stop: Stop) => void
+  onStopHover: (stop: Stop | null) => void
   timeZone: string
+  /** The way back, shown at the start of the title row. */
+  back: ReactNode
 }
 
-/** One alternative in full: totals, then the day stop by stop. */
+/** One alternative in full: the day stop by stop, and how you get between them. */
 export function ItineraryDetail({
   alternative,
   dayIndex,
   onDayChange,
+  selectedStopId,
   onStopClick,
+  onStopHover,
   timeZone,
+  back,
 }: ItineraryDetailProps) {
   const color = useRouteColor(alternative)
   const day = alternative.days[dayIndex] ?? alternative.days[0]
-  const { totals } = alternative
 
   return (
     <div className="flex flex-col gap-4" style={{ '--route': color } as React.CSSProperties}>
-      <header className="flex items-center gap-2">
-        <span className="size-3 rounded-full bg-(--route)" aria-hidden />
-        <h2 className="text-lg">Option {alternative.number}</h2>
-        <span className="ml-auto font-semibold text-(--route)">
-          {Math.round(alternative.score)} pts
-        </span>
-      </header>
+      <div className="flex items-center justify-between gap-3.5">
+        {back}
+        <h1 className="text-base leading-none font-semibold text-(--route)">
+          Route {alternative.number}
+        </h1>
+      </div>
 
       <DayTabs count={alternative.days.length} value={dayIndex} onChange={onDayChange} />
 
-      <dl className="grid grid-cols-3 gap-3 rounded-lg border bg-card p-3">
-        <Stat label="Places" value={String(totals.places)} />
-        <Stat label="Visiting" value={formatMinutes(totals.visitMinutes)} />
-        <Stat label="Travel" value={formatMinutes(totals.travelMinutes)} />
-        <Stat label="Walking" value={formatMinutes(totals.walkingMinutes)} />
-        <Stat label="Transfers" value={String(totals.transfers)} />
-        <Stat label="Waiting" value={formatMinutes(totals.waitMinutes)} />
-      </dl>
-
-      {day && <StopTimeline day={day} timeZone={timeZone} onStopClick={onStopClick} />}
+      {day && (
+        <StopTimeline
+          day={day}
+          timeZone={timeZone}
+          selectedId={selectedStopId}
+          onStopClick={onStopClick}
+          onStopHover={onStopHover}
+        />
+      )}
     </div>
   )
 }

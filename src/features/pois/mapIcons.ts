@@ -19,11 +19,11 @@ function glyphMarkup(glyph: IconNode): string {
     .join('')
 }
 
-/** A white lucide glyph in a coloured disc with a white ring, 30×30. */
+/** A dark lucide glyph in a muted coloured disc with a dark ring, 30×30. */
 function badgeSvg(glyph: IconNode, color: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30">
 <circle cx="15" cy="15" r="13" fill="${color}" stroke="${ON_COLOR}" stroke-width="2"/>
-<g transform="translate(8 8) scale(0.5833)" fill="none" stroke="${ON_COLOR}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${glyphMarkup(glyph)}</g>
+<g transform="translate(8 8) scale(0.5833)" fill="none" stroke="${ON_COLOR}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${glyphMarkup(glyph)}</g>
 </svg>`
 }
 

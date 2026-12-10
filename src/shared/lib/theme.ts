@@ -1,9 +1,9 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { ResolvedTheme } from './colors'
+import type { Theme } from './colors'
 
-export type Theme = 'system' | 'light' | 'dark'
+export type { Theme }
 
 interface ThemeState {
   theme: Theme
@@ -11,36 +11,31 @@ interface ThemeState {
 }
 
 /**
- * The viewer's choice, remembered across visits. index.html reads the same key before paint.
- * Read from storage at startup (`useThemeStore.persist.rehydrate()` in main.tsx), not on import.
+ * Light or dark, the viewer's choice, remembered across visits. Dark until they pick light.
+ * index.html reads the same key before paint. Read from storage at startup
+ * (`useThemeStore.persist.rehydrate()` in main.tsx), not on import.
  */
 export const useThemeStore = create<ThemeState>()(
-  persist((set) => ({ theme: 'system', setTheme: (theme) => set({ theme }) }), {
+  persist((set) => ({ theme: 'dark', setTheme: (theme) => set({ theme }) }), {
     name: 'itinerly-theme',
     skipHydration: true,
+    // Older visits could save "system", which no longer exists: anything but light is dark.
+    merge: (saved, current) => ({
+      ...current,
+      theme: (saved as Partial<ThemeState> | undefined)?.theme === 'light' ? 'light' : 'dark',
+    }),
   }),
 )
 
-const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)')
-
-function subscribeToSystem(onChange: () => void) {
-  const query = darkQuery()
-  query.addEventListener('change', onChange)
-  return () => query.removeEventListener('change', onChange)
+/** The current theme. */
+export function useTheme(): Theme {
+  return useThemeStore((s) => s.theme)
 }
 
-/** Light or dark, after resolving "system" against the OS setting. */
-export function useResolvedTheme(): ResolvedTheme {
-  const theme = useThemeStore((s) => s.theme)
-  const systemDark = useSyncExternalStore(subscribeToSystem, () => darkQuery().matches)
-  if (theme === 'system') return systemDark ? 'dark' : 'light'
-  return theme
-}
-
-/** Keeps the `dark` class on <html> in step with the resolved theme. Mount once. */
+/** Keeps the `dark` class on <html> in step with the theme. Mount once. */
 export function useApplyTheme() {
-  const resolved = useResolvedTheme()
+  const theme = useTheme()
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', resolved === 'dark')
-  }, [resolved])
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+  }, [theme])
 }

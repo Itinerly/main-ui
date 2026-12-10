@@ -2,23 +2,34 @@
  * A stand-in for the backend, for `bun run dev:mock`: it answers /api from real responses
  * recorded by `bun run record:mock` (see scripts/record-mock.ts).
  *
+ * Requests are checked against the backend's contract first, and refused with FastAPI's 422
+ * like the backend would, so a UI bug that sends a bad field fails here too.
+ *
  * It replays, it does not plan. A plan request gets the recorded plan for its transit setting,
- * moved to the requested day and start time; the start point, interests and other settings
- * do not change it.
+ * moved to the requested day and start time; the start point, preferences and other settings
+ * do not change it. The plans were recorded loving museums and parks, so their stops carry
+ * the reasons that gives, whatever the request loves.
  */
 import { readFileSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
-import type { City, ItineraryRequest, Poi, SolutionResponse } from '../src/api/types'
+import type { Area, ItineraryRequest, ItineraryResponse, Poi } from '../src/api/types'
+import { type Contract, type FieldProblem, loadContract } from './contract'
 
 export interface MockData {
-  cities: City[]
+  areas: Area[]
   pois: Poi[]
-  plans: { transit: SolutionResponse[]; walk: SolutionResponse[] }
+  plans: { transit: ItineraryResponse; walk: ItineraryResponse }
+}
+
+export interface Mock {
+  data: MockData
+  contract: Contract
 }
 
 export interface MockResponse {
   status: number
+  contentType: 'application/json' | 'application/problem+json'
   body: unknown
 }
 
@@ -28,44 +39,40 @@ const SOLVE_DELAY_MS = 1500
 export function loadMockData(dir = new URL('./', import.meta.url)): MockData {
   const read = <T>(name: string): T => JSON.parse(readFileSync(new URL(name, dir), 'utf8'))
   return {
-    cities: read('cities.json'),
+    areas: read('areas.json'),
     pois: read('pois.json'),
     plans: { transit: read('plan-transit.json'), walk: read('plan-walk.json') },
   }
 }
 
-/** Great-circle distance in metres. */
-export function metersBetween(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const rad = Math.PI / 180
-  const a =
-    Math.sin(((lat2 - lat1) * rad) / 2) ** 2 +
-    Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lon2 - lon1) * rad) / 2) ** 2
-  return 2 * 6_371_008.8 * Math.asin(Math.sqrt(a))
+export function loadMock(): Mock {
+  return { data: loadMockData(), contract: loadContract() }
 }
 
-/** FastAPI's shape for a missing or invalid query parameter. */
-function invalidQuery(name: string): MockResponse {
+const ok = (body: unknown): MockResponse => ({ status: 200, contentType: 'application/json', body })
+
+/** FastAPI's request validation answer (`HTTPValidationError`). */
+const invalid = (detail: FieldProblem[]): MockResponse => ({
+  status: 422,
+  contentType: 'application/json',
+  body: { detail },
+})
+
+/** The backend's problem+json for an area it does not serve. */
+function areaNotServed(slug: string): MockResponse {
   return {
-    status: 422,
-    body: { detail: [{ loc: ['query', name], msg: 'Input should be a valid number' }] },
+    status: 404,
+    contentType: 'application/problem+json',
+    body: {
+      type: 'itinerly.not_found',
+      title: 'Not Found',
+      status: 404,
+      detail: `Area '${slug}' is not supported.`,
+    },
   }
 }
 
-function nearbyPois(query: URLSearchParams, pois: Poi[]): MockResponse {
-  const values: Record<string, number> = {}
-  for (const name of ['lat', 'lon', 'radius_m']) {
-    const value = Number(query.get(name) ?? Number.NaN)
-    if (!Number.isFinite(value)) return invalidQuery(name)
-    values[name] = value
-  }
-  const { lat = 0, lon = 0, radius_m: radius = 0 } = values
-  return {
-    status: 200,
-    body: pois.filter(
-      (poi) => metersBetween(lat, lon, poi.location.lat, poi.location.lon) <= radius,
-    ),
-  }
-}
+const served = (slug: string, data: MockData) => data.areas.some((area) => area.slug === slug)
 
 /** `+01:00` from `2026-12-08T10:00:00+01:00`; `Z` when there is no offset. */
 function offsetOf(iso: string): string {
@@ -81,50 +88,55 @@ function isoAt(instant: number, offset: string): string {
 }
 
 /** The recorded plan, moved so its day starts at the requested start time. */
-function replan(request: ItineraryRequest, recorded: SolutionResponse[]): SolutionResponse[] {
-  const recordedStart = recorded[0]?.schedule[0]?.departure_time
-  const start = request.start_time ?? recordedStart
-  if (!recordedStart || !start) return recorded.slice(0, request.count)
-  const delta = Date.parse(start) - Date.parse(recordedStart)
-  const offset = offsetOf(start)
+function replan(request: ItineraryRequest, recorded: ItineraryResponse): ItineraryResponse {
+  const alternatives = recorded.alternatives.slice(0, request.count)
+  const recordedStart = alternatives[0]?.schedule[0]?.departure_time
+  if (!recordedStart) return { ...recorded, alternatives }
+  const delta = Date.parse(request.start_time) - Date.parse(recordedStart)
+  const offset = offsetOf(request.start_time)
   const move = (iso: string) => isoAt(Date.parse(iso) + delta, offset)
-  return recorded.slice(0, request.count).map((plan) => ({
-    ...plan,
-    schedule: plan.schedule.map((stop) => ({
-      ...stop,
-      arrival_time: move(stop.arrival_time),
-      departure_time: move(stop.departure_time),
+  return {
+    ...recorded,
+    alternatives: alternatives.map((plan) => ({
+      ...plan,
+      schedule: plan.schedule.map((stop) => ({
+        ...stop,
+        arrival_time: move(stop.arrival_time),
+        departure_time: move(stop.departure_time),
+      })),
     })),
-  }))
+  }
 }
 
-function solve(body: unknown, data: MockData): MockResponse {
-  const request = body as ItineraryRequest | null
-  if (!request || typeof request.city !== 'string') {
-    return { status: 422, body: { detail: [{ loc: ['body', 'city'], msg: 'Field required' }] } }
-  }
-  if (!data.cities.some((city) => city.slug === request.city)) {
-    return {
-      status: 404,
-      body: { title: 'City not served', detail: `No recorded data for ${request.city}` },
-    }
-  }
-  const recorded = request.transit === false ? data.plans.walk : data.plans.transit
-  return { status: 200, body: replan(request, recorded) }
+type Route = (data: MockData, query: URLSearchParams, body: unknown) => MockResponse
+
+/** What the mock serves, by `METHOD /path`. Requests reach these only once they fit the contract. */
+const ROUTES: Record<string, Route> = {
+  'GET /areas': (data) => ok(data.areas),
+  'GET /pois': (data, query) => {
+    const slug = query.get('area') ?? ''
+    return served(slug, data) ? ok(data.pois) : areaNotServed(slug)
+  },
+  'POST /solver/itinerary': (data, _, body) => {
+    const request = body as ItineraryRequest
+    if (!served(request.area, data)) return areaNotServed(request.area)
+    return ok(replan(request, request.transit === false ? data.plans.walk : data.plans.transit))
+  },
 }
 
 /** Answer one API request. `path` has no /api prefix, as the backend sees it. */
 export function handle(
+  { data, contract }: Mock,
   method: string,
   path: string,
   query: URLSearchParams,
   body: unknown,
-  data: MockData,
 ): MockResponse {
-  if (method === 'GET' && path === '/cities') return { status: 200, body: data.cities }
-  if (method === 'GET' && path === '/pois/nearby') return nearbyPois(query, data.pois)
-  if (method === 'POST' && path === '/solver/itinerary') return solve(body, data)
-  return { status: 404, body: { detail: 'Not Found' } }
+  const route = ROUTES[`${method} ${path}`]
+  // Starlette's answer for a route it does not have, e.g. the unrecorded multi-day solver.
+  if (!route) return { status: 404, contentType: 'application/json', body: { detail: 'Not Found' } }
+  const problems = contract.checkRequest(method, path, query, body)
+  return problems.length > 0 ? invalid(problems) : route(data, query, body)
 }
 
 async function readJson(req: IncomingMessage): Promise<unknown> {
@@ -138,28 +150,31 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
   }
 }
 
-function send(res: ServerResponse, { status, body }: MockResponse) {
+function send(res: ServerResponse, { status, contentType, body }: MockResponse) {
   res.statusCode = status
-  res.setHeader('content-type', status < 400 ? 'application/json' : 'application/problem+json')
+  res.setHeader('content-type', contentType)
   res.end(JSON.stringify(body))
 }
 
 /** Vite plugin: serve /api from the recorded data instead of proxying to the backend. */
 export function mockApi(): Plugin {
-  let data: MockData | undefined
+  let mock: Mock | undefined
   return {
     name: 'itinerly-mock-api',
     apply: 'serve',
     configureServer(server) {
       server.config.logger.info('  API: mocked from mock/*.json (bun run record:mock refreshes it)')
       server.middlewares.use('/api', (req, res) => {
-        data ??= loadMockData()
-        const loaded = data
+        mock ??= loadMock()
+        const loaded = mock
         const url = new URL(req.url ?? '/', 'http://mock')
         const method = req.method ?? 'GET'
         void readJson(req).then(async (body) => {
-          if (method === 'POST') await new Promise((done) => setTimeout(done, SOLVE_DELAY_MS))
-          send(res, handle(method, url.pathname, url.searchParams, body, loaded))
+          const answer = handle(loaded, method, url.pathname, url.searchParams, body)
+          if (method === 'POST' && answer.status === 200) {
+            await new Promise((done) => setTimeout(done, SOLVE_DELAY_MS))
+          }
+          send(res, answer)
         })
       })
     },

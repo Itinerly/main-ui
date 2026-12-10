@@ -31,6 +31,7 @@ const alternative: Alternative = {
           departure: '',
           visitMinutes: 0,
           waitMinutes: 0,
+          reasons: [],
         },
         {
           id: 'a',
@@ -42,6 +43,7 @@ const alternative: Alternative = {
           departure: '',
           visitMinutes: 60,
           waitMinutes: 0,
+          reasons: [],
         },
         {
           id: 'b',
@@ -53,6 +55,7 @@ const alternative: Alternative = {
           departure: '',
           visitMinutes: 90,
           waitMinutes: 0,
+          reasons: [],
         },
       ],
     },
@@ -65,13 +68,15 @@ afterEach(() => {
 })
 
 describe('AlternativeCard', () => {
-  test('shows the option, its score, totals and places', () => {
+  test('shows the route, its score, its places in order and its totals', () => {
     render(<AlternativeCard alternative={alternative} href="/x" onOpen={() => {}} />)
-    expect(screen.getByText('Option 2')).toBeDefined()
-    expect(screen.getByText('82 pts')).toBeDefined()
-    expect(screen.getByText('2h 30m')).toBeDefined()
-    expect(screen.getByText('Imperial Castle')).toBeDefined()
+    expect(screen.getByRole('heading', { name: 'Route 2' })).toBeDefined()
+    expect(screen.getByText('Score 82')).toBeDefined()
+    const places = screen.getAllByRole('listitem').map((li) => li.textContent)
+    expect(places).toEqual(['1Imperial Castle', '2Citadel Park'])
     expect(screen.queryByText('Your start')).toBeNull()
+    const totals = screen.getAllByRole('definition').map((dd) => dd.textContent)
+    expect(totals).toEqual(['2', '2h 30m', '40m', '25m'])
   })
 
   test('hovering lights it up on the map, leaving clears it', () => {

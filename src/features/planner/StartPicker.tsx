@@ -1,52 +1,81 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Marker, useMap } from 'react-map-gl/maplibre'
+import { cn } from '@/shared/lib/utils'
 import { useDraft, usePlanner } from './store'
 
-/** The start pin while planning: click the map or drag the pin to move it. Render inside <MapView>. */
+/** A light dot with a dark ring and a soft halo. The halo pulses while the plan solves. */
+function StartDot({ pulsing = false }: { pulsing?: boolean }) {
+  return (
+    <span className="relative grid size-[60px] place-items-center" title="Your start">
+      <span
+        className={cn(
+          'absolute size-11 rounded-full bg-foreground/12',
+          pulsing && 'animate-pin-pulse',
+        )}
+      />
+      <span className="relative size-[22px] rounded-full border-4 border-panel bg-foreground shadow-[0_0_0_1.5px_color-mix(in_srgb,var(--foreground)_50%,transparent)]" />
+    </span>
+  )
+}
+
+/** Where a shown plan starts. Render inside <MapView>. */
+export function StartPin({ lat, lon, pulsing }: { lat: number; lon: number; pulsing: boolean }) {
+  return (
+    <Marker longitude={lon} latitude={lat} anchor="center" style={{ pointerEvents: 'none' }}>
+      <StartDot pulsing={pulsing} />
+    </Marker>
+  )
+}
+
+/**
+ * The start pin while planning: drag it, or double-click the map to move it there (a single
+ * click does nothing, so panning around never moves it by accident). The map keeps its grab
+ * cursor; the pin shows a pointer, and the closed hand while it is dragged. Render inside
+ * <MapView>.
+ */
 export function StartPicker() {
   const { current: mapRef } = useMap()
   const { lat, lon } = useDraft()
   const updateDraft = usePlanner((s) => s.updateDraft)
+  const [dragging, setDragging] = useState(false)
 
   useEffect(() => {
     const map = mapRef?.getMap()
     if (!map) return
-    const onClick = (event: { lngLat: { lat: number; lng: number } }) =>
+    // Double-click moves the start instead of zooming in, while the form is open.
+    map.doubleClickZoom.disable()
+    const onDoubleClick = (event: { lngLat: { lat: number; lng: number } }) =>
       updateDraft({ lat: round(event.lngLat.lat), lon: round(event.lngLat.lng) })
-    map.on('click', onClick)
-    map.getCanvas().style.cursor = 'crosshair'
+    map.on('dblclick', onDoubleClick)
     return () => {
-      map.off('click', onClick)
-      map.getCanvas().style.cursor = ''
+      map.off('dblclick', onDoubleClick)
+      map.doubleClickZoom.enable()
     }
   }, [mapRef, updateDraft])
+
+  // The hand stays closed even where the cursor runs ahead of the pin.
+  useEffect(() => {
+    if (!dragging) return
+    document.body.style.cursor = 'grabbing'
+    return () => {
+      document.body.style.cursor = ''
+    }
+  }, [dragging])
 
   return (
     <Marker
       longitude={lon}
       latitude={lat}
-      anchor="bottom"
+      anchor="center"
       draggable
-      onDragEnd={(event) =>
+      onDragStart={() => setDragging(true)}
+      onDragEnd={(event) => {
+        setDragging(false)
         updateDraft({ lat: round(event.lngLat.lat), lon: round(event.lngLat.lng) })
-      }
+      }}
     >
-      <span className="relative block cursor-grab" title="Your start">
-        <span className="absolute bottom-0 left-1/2 size-4 -translate-x-1/2 translate-y-1/2 animate-ping rounded-full bg-primary/40" />
-        <svg
-          width="30"
-          height="38"
-          viewBox="0 0 30 38"
-          aria-hidden
-          className="relative drop-shadow"
-        >
-          <path
-            d="M15 1C7.8 1 2 6.8 2 14c0 9.5 13 23 13 23s13-13.5 13-23C28 6.8 22.2 1 15 1z"
-            className="fill-primary stroke-background"
-            strokeWidth="2"
-          />
-          <circle cx="15" cy="13.5" r="4.5" className="fill-background" />
-        </svg>
+      <span className={cn('block', dragging ? 'cursor-grabbing' : 'cursor-pointer')}>
+        <StartDot />
       </span>
     </Marker>
   )

@@ -1,19 +1,27 @@
-import type { FeatureCollection, LineString, Point } from 'geojson'
+import type { FeatureCollection, LineString } from 'geojson'
 import type { ExpressionSpecification } from 'maplibre-gl'
 import { useEffect, useMemo } from 'react'
-import { Layer, Source, useMap } from 'react-map-gl/maplibre'
+import { Layer, Marker, Source, useMap } from 'react-map-gl/maplibre'
 import { fitToCoordinates, type LngLat } from '@/features/map'
 import { MAP_INK, routeColor } from '@/shared/lib/colors'
-import { useResolvedTheme } from '@/shared/lib/theme'
-import { useHover } from './hover'
-import type { Alternative, Plan } from './model'
+import { useTheme } from '@/shared/lib/theme'
+import { cn } from '@/shared/lib/utils'
+import { useHover, useStopHover } from './hover'
+import type { Alternative, Day, Plan } from './model'
 
+const CASING = 'plan-casing'
 const RIDE = 'plan-ride'
 const WALK = 'plan-walk'
 const ESTIMATE = 'plan-estimate'
 const LINE_LAYERS = [RIDE, WALK, ESTIMATE]
 /** How close the cursor must be to a line to count as hovering it. */
 const HIT_RADIUS_PX = 12
+const LINE_WIDTH_PX = 4.5
+const FADED_LINE_WIDTH_PX = 3.5
+/** A wider line in the ground's colour under each route, so it reads on any street. */
+const CASING_WIDTH_PX = 9
+const FADED_CASING_WIDTH_PX = 7
+const FADED_OPACITY = 0.28
 
 interface RouteLayersProps {
   plan: Plan
@@ -24,26 +32,42 @@ interface RouteLayersProps {
   interactive: boolean
   /** Zoom to the routes whenever what is drawn changes. */
   fit: boolean
+  /** Number and name the places of the open or hovered route. Off when it would clutter. */
+  markers: boolean
   onSelect?: (id: string) => void
+  /** The open route's place whose card is showing. */
+  selectedPlaceId?: string | null
+  /** Click a place's marker on the open route. Without it the markers only label. */
+  onPlaceClick?: (id: string, position: LngLat) => void
+}
+
+function daysOf(alt: Alternative, dayIndex: number | null): Day[] {
+  return dayIndex === null ? alt.days : alt.days.slice(dayIndex, dayIndex + 1)
+}
+
+/** Every point the drawn routes pass through: what "centre the map" frames. */
+export function planCoordinates(plan: Plan, focusedId: string | null, dayIndex = 0): LngLat[] {
+  const focused = plan.alternatives.find((a) => a.id === focusedId)
+  const drawn = focused ? [focused] : plan.alternatives
+  return drawn.flatMap((alt) =>
+    daysOf(alt, focused ? dayIndex : null).flatMap((day) =>
+      day.hops.flatMap((hop) => hop.legs.flatMap((leg) => leg.path)),
+    ),
+  )
 }
 
 function linesOf(alternatives: Alternative[], dayIndex: number | null, theme: 'light' | 'dark') {
   const lines: FeatureCollection<LineString> = { type: 'FeatureCollection', features: [] }
   for (const alt of alternatives) {
     const color = routeColor(alt.number - 1, theme)
-    const days = dayIndex === null ? alt.days : alt.days.slice(dayIndex, dayIndex + 1)
-    for (const day of days) {
+    for (const day of daysOf(alt, dayIndex)) {
       for (const hop of day.hops) {
         for (const leg of hop.legs) {
           if (leg.path.length < 2) continue
           lines.features.push({
             type: 'Feature',
             geometry: { type: 'LineString', coordinates: leg.path },
-            properties: {
-              alt: alt.id,
-              color,
-              kind: leg.estimated ? 'estimate' : leg.mode,
-            },
+            properties: { alt: alt.id, color, kind: leg.estimated ? 'estimate' : leg.mode },
           })
         }
       }
@@ -52,29 +76,79 @@ function linesOf(alternatives: Alternative[], dayIndex: number | null, theme: 'l
   return lines
 }
 
-function stopsOf(alt: Alternative | undefined, dayIndex: number, theme: 'light' | 'dark') {
-  const points: FeatureCollection<Point> = { type: 'FeatureCollection', features: [] }
-  const day = alt?.days[dayIndex]
-  if (!alt || !day) return points
-  const color = routeColor(alt.number - 1, theme)
-  for (const stop of day.stops) {
-    // The end is usually the start; draw the start pin once.
-    if (!stop.position || stop.kind === 'end') continue
-    points.features.push({
-      type: 'Feature',
-      geometry: { type: 'Point', coordinates: stop.position },
-      properties: {
-        label: stop.number === null ? '' : String(stop.number),
-        kind: stop.kind,
-        color,
-      },
-    })
-  }
-  return points
+/** A numbered place on the map, with its name beside it. Lit up while hovered or open. */
+function PlaceMarker({
+  id,
+  position,
+  number,
+  name,
+  color,
+  lit,
+  onClick,
+}: {
+  id: string
+  position: LngLat
+  number: number
+  name: string
+  color: string
+  lit: boolean
+  onClick?: (id: string, position: LngLat) => void
+}) {
+  const setHover = useStopHover((s) => s.set)
+  const clearHover = useStopHover((s) => s.clear)
+  const content = (
+    <>
+      <span
+        className={cn(
+          'grid size-7 place-items-center rounded-full border-2 border-panel text-[13px] font-semibold text-on-color transition-transform',
+          lit && 'scale-[1.2] shadow-[0_0_0_2px_var(--foreground)]',
+        )}
+        style={{ background: color }}
+      >
+        {number}
+      </span>
+      {/* Capped to the room fitToCoordinates leaves on the right, so long names never spill off the map. */}
+      <span
+        className={cn(
+          'absolute top-1/2 left-[calc(100%+6px)] max-w-44 -translate-y-1/2 truncate rounded-badge border bg-overlay px-2.5 py-[5px] text-[12.5px] font-medium text-foreground',
+          lit ? 'border-foreground/40' : 'border-edge',
+        )}
+      >
+        {name}
+      </span>
+    </>
+  )
+  return (
+    <Marker
+      longitude={position[0]}
+      latitude={position[1]}
+      style={{ pointerEvents: onClick ? 'auto' : 'none', zIndex: lit ? 2 : 1 }}
+    >
+      {onClick ? (
+        <button
+          type="button"
+          aria-label={`${number}. ${name}`}
+          className="relative block cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-ring"
+          onClick={() => {
+            // The map flies off from under the cursor, which then never "leaves" the marker.
+            clearHover('map')
+            onClick(id, position)
+          }}
+          onMouseEnter={() => setHover(id, 'map')}
+          onMouseLeave={() => clearHover('map')}
+        >
+          {content}
+        </button>
+      ) : (
+        <span className="relative block">{content}</span>
+      )}
+    </Marker>
+  )
 }
 
 /**
- * All alternatives as coloured lines (or one, focused, with numbered stops).
+ * All alternatives as coloured lines over a dark casing (or one, focused). The route that is
+ * open, or hovered in the list, gets numbered, named markers on its places.
  *
  * Hover is a style change, not a redraw: the hovered ids go into paint expressions, and the
  * line data itself only changes when the plan does.
@@ -85,13 +159,18 @@ export function RouteLayers({
   dayIndex = 0,
   interactive,
   fit,
+  markers,
   onSelect,
+  selectedPlaceId = null,
+  onPlaceClick,
 }: RouteLayersProps) {
-  const theme = useResolvedTheme()
+  const theme = useTheme()
   const { current: mapRef } = useMap()
   const hoveredIds = useHover((s) => s.ids)
+  const hoverSource = useHover((s) => s.source)
   const setHover = useHover((s) => s.set)
   const clearHover = useHover((s) => s.clear)
+  const hoveredPlaceId = useStopHover((s) => s.id)
 
   const focused = plan.alternatives.find((a) => a.id === focusedId)
   const drawn = useMemo(() => (focused ? [focused] : plan.alternatives), [focused, plan])
@@ -99,24 +178,19 @@ export function RouteLayers({
     () => linesOf(drawn, focused ? dayIndex : null, theme),
     [drawn, focused, dayIndex, theme],
   )
-  const stops = useMemo(() => stopsOf(focused, dayIndex, theme), [focused, dayIndex, theme])
 
   // Zoom to what is drawn when it changes (but not when only the theme does), and again if
   // the map's box changes size meanwhile, e.g. the side panel appearing after Explore.
   useEffect(() => {
     if (!fit || !mapRef) return
-    const coordinates: LngLat[] = drawn.flatMap((alt) =>
-      (focused ? alt.days.slice(dayIndex, dayIndex + 1) : alt.days).flatMap((day) =>
-        day.hops.flatMap((hop) => hop.legs.flatMap((leg) => leg.path)),
-      ),
-    )
+    const coordinates = planCoordinates(plan, focused?.id ?? null, dayIndex)
     fitToCoordinates(mapRef, coordinates)
     const refit = () => fitToCoordinates(mapRef, coordinates, false)
     mapRef.on('resize', refit)
     return () => {
       mapRef.off('resize', refit)
     }
-  }, [fit, mapRef, drawn, focused, dayIndex])
+  }, [fit, mapRef, plan, focused, dayIndex])
 
   // Hover and click on lines, with a forgiving hit box so overlapping routes light up together.
   useEffect(() => {
@@ -161,78 +235,82 @@ export function RouteLayers({
 
   const anyHovered = hoveredIds.length > 0 && !focused
   const isHovered: ExpressionSpecification = ['in', ['get', 'alt'], ['literal', hoveredIds]]
-  const opacity: ExpressionSpecification | number = anyHovered ? ['case', isHovered, 1, 0.25] : 0.85
-  const width = (base: number): ExpressionSpecification | number =>
-    anyHovered ? ['case', isHovered, base + 2, base - 1] : base
-  const sortKey: ExpressionSpecification | number = anyHovered ? ['case', isHovered, 1, 0] : 0
+  const pick = (on: number, off: number): ExpressionSpecification | number =>
+    anyHovered ? ['case', isHovered, on, off] : on
+  const opacity = pick(1, FADED_OPACITY)
+  const width = pick(LINE_WIDTH_PX, FADED_LINE_WIDTH_PX)
+  const casingWidth = pick(CASING_WIDTH_PX, FADED_CASING_WIDTH_PX)
+  const sortKey = pick(1, 0)
+  const round = { 'line-cap': 'round', 'line-join': 'round', 'line-sort-key': sortKey } as const
+  const ink = MAP_INK[theme]
+
+  // Markers for the open route, or the one hovered in the list (not on the map: markers there
+  // would sit under the cursor and fight the hover).
+  const hoveredInList =
+    hoverSource === 'list' && hoveredIds.length === 1
+      ? plan.alternatives.find((a) => a.id === hoveredIds[0])
+      : undefined
+  const marked = markers ? (focused ?? hoveredInList) : undefined
+  const markedDay = marked?.days[focused ? dayIndex : 0]
+  const markedColor = marked ? routeColor(marked.number - 1, theme) : ''
 
   return (
     <>
       <Source id="plan-lines" type="geojson" data={lines}>
         <Layer
+          id={CASING}
+          type="line"
+          layout={round}
+          paint={{ 'line-color': ink.halo, 'line-width': casingWidth, 'line-opacity': opacity }}
+        />
+        <Layer
           id={WALK}
           type="line"
           filter={['==', ['get', 'kind'], 'walk']}
-          layout={{ 'line-cap': 'round', 'line-join': 'round', 'line-sort-key': sortKey }}
+          layout={round}
           paint={{
             'line-color': ['get', 'color'],
-            'line-width': width(4),
+            'line-width': width,
             'line-opacity': opacity,
-            'line-dasharray': [0, 2],
-          }}
-        />
-        <Layer
-          id={ESTIMATE}
-          type="line"
-          filter={['==', ['get', 'kind'], 'estimate']}
-          layout={{ 'line-sort-key': sortKey }}
-          paint={{
-            'line-color': ['get', 'color'],
-            'line-width': width(3),
-            'line-opacity': opacity,
-            'line-dasharray': [2, 2],
+            'line-dasharray': [1, 2],
           }}
         />
         <Layer
           id={RIDE}
           type="line"
           filter={['==', ['get', 'kind'], 'ride']}
-          layout={{ 'line-cap': 'round', 'line-join': 'round', 'line-sort-key': sortKey }}
+          layout={round}
+          paint={{ 'line-color': ['get', 'color'], 'line-width': width, 'line-opacity': opacity }}
+        />
+        <Layer
+          id={ESTIMATE}
+          type="line"
+          filter={['==', ['get', 'kind'], 'estimate']}
+          layout={round}
           paint={{
-            'line-color': ['get', 'color'],
-            'line-width': width(5),
+            'line-color': ink.estimate,
+            'line-width': width,
             'line-opacity': opacity,
+            'line-dasharray': [0, 2],
           }}
         />
       </Source>
-      <Source id="plan-stops" type="geojson" data={stops}>
-        <Layer
-          id="plan-stops-circle"
-          type="circle"
-          paint={{
-            'circle-radius': ['case', ['==', ['get', 'kind'], 'start'], 8, 11],
-            'circle-color': [
-              'case',
-              ['==', ['get', 'kind'], 'start'],
-              MAP_INK[theme].heading,
-              ['get', 'color'],
-            ],
-            'circle-stroke-color': MAP_INK[theme].halo,
-            'circle-stroke-width': 2,
-          }}
-        />
-        <Layer
-          id="plan-stops-label"
-          type="symbol"
-          layout={{
-            'text-field': ['get', 'label'],
-            'text-font': ['Noto Sans Bold'],
-            'text-size': 12,
-            'text-allow-overlap': true,
-          }}
-          paint={{ 'text-color': MAP_INK[theme].onRoute }}
-        />
-      </Source>
+      {markedDay?.stops.map((stop) =>
+        stop.kind === 'place' && stop.position && stop.number !== null ? (
+          <PlaceMarker
+            key={`${marked?.id}-${stop.id}-${stop.number}`}
+            id={stop.id}
+            position={stop.position}
+            number={stop.number}
+            name={stop.name}
+            color={markedColor}
+            lit={
+              focused !== undefined && (stop.id === hoveredPlaceId || stop.id === selectedPlaceId)
+            }
+            onClick={focused ? onPlaceClick : undefined}
+          />
+        ) : null,
+      )}
     </>
   )
 }

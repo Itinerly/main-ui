@@ -1,4 +1,3 @@
-import { ChevronRight } from 'lucide-react'
 import { type MouseEvent, useEffect, useRef } from 'react'
 import { formatMinutes } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
@@ -50,39 +49,40 @@ export function AlternativeCard({ alternative, href, onOpen }: AlternativeCardPr
       onBlur={clearHover}
       style={{ '--route': color } as React.CSSProperties}
       className={cn(
-        'flex flex-col gap-3 rounded-lg border border-l-4 border-l-(--route) bg-card p-4 transition',
-        'outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        hovered && '-translate-y-px shadow-md',
+        'flex flex-col gap-3.5 rounded-card border bg-card px-5 py-[18px] text-foreground transition-colors',
+        'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--route)',
+        hovered ? 'border-(--route)' : 'border-card-border',
       )}
     >
-      <header className="flex items-center gap-2">
-        <span className="size-3 rounded-full bg-(--route)" aria-hidden />
-        <h3 className="text-base">Option {number}</h3>
-        <span className="ml-auto font-semibold text-(--route)">{Math.round(score)} pts</span>
+      <header className="flex items-center gap-2.5">
+        <span className="size-2.5 shrink-0 rounded-full bg-(--route)" aria-hidden />
+        <h3 className="text-[17px] font-semibold text-foreground">Route {number}</h3>
+        <span className="ml-auto rounded-badge bg-badge px-[11px] py-[5px] text-[13px] font-semibold text-link">
+          Score {Math.round(score)}
+        </span>
       </header>
 
-      <dl className="grid grid-cols-4 gap-2">
+      <ol className="flex flex-col gap-1.5">
+        {listed.map((stop) => (
+          <li
+            key={`${stop.id}-${stop.number}`}
+            className="flex gap-2.5 text-sm leading-[1.4] text-foreground/85"
+          >
+            <span className="w-3.5 shrink-0 text-right text-faint">{stop.number}</span>
+            <span className="min-w-0">{stop.name}</span>
+          </li>
+        ))}
+        {places.length > MAX_LISTED && (
+          <li className="pl-6 text-sm text-faint">and {places.length - MAX_LISTED} more</li>
+        )}
+      </ol>
+
+      <dl className="grid grid-cols-4 gap-2 border-t border-divider pt-3.5">
         <Stat label="Places" value={String(totals.places)} />
         <Stat label="Visiting" value={formatMinutes(totals.visitMinutes)} />
         <Stat label="Travel" value={formatMinutes(totals.travelMinutes)} />
         <Stat label="Walking" value={formatMinutes(totals.walkingMinutes)} />
       </dl>
-
-      <ol className="flex flex-col gap-1">
-        {listed.map((stop) => (
-          <li key={`${stop.id}-${stop.number}`} className="flex gap-2">
-            <span className="w-4 shrink-0 text-right text-muted-foreground">{stop.number}</span>
-            <span className="truncate">{stop.name}</span>
-          </li>
-        ))}
-        {places.length > MAX_LISTED && (
-          <li className="pl-6 text-muted-foreground">and {places.length - MAX_LISTED} more</li>
-        )}
-      </ol>
-
-      <span className="inline-flex items-center gap-0.5 self-start font-medium text-primary">
-        View route <ChevronRight className="size-4" aria-hidden />
-      </span>
     </a>
   )
 }

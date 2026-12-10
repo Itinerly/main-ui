@@ -4,14 +4,33 @@ import { Layer, Popup, Source, useMap } from 'react-map-gl/maplibre'
 import type { Poi } from '@/api'
 import { useMapImages } from '@/features/map'
 import { MAP_INK } from '@/shared/lib/colors'
-import { useResolvedTheme } from '@/shared/lib/theme'
+import { useTheme } from '@/shared/lib/theme'
 import { CATEGORIES, primaryCategory } from './categories'
 import { DOT_ICON, iconName, POI_ICONS } from './mapIcons'
 import { PoiCard } from './PoiCard'
-import { poiName, popularity } from './poi'
+import { byPopularity, poiName } from './poi'
 
 const LAYER = 'pois'
 const SELECTED_LAYER = 'pois-selected'
+
+/** A place's card, open over the map at the place. Render inside <MapView>. */
+export function PoiPopup({ poi, onClose }: { poi: Poi; onClose: () => void }) {
+  return (
+    <Popup
+      longitude={poi.location.lon}
+      latitude={poi.location.lat}
+      offset={22}
+      maxWidth="none"
+      closeButton={false}
+      closeOnClick={false}
+      onClose={onClose}
+      // Above any HTML markers, such as a route's numbered places.
+      style={{ zIndex: 10 }}
+    >
+      <PoiCard poi={poi} onClose={onClose} />
+    </Popup>
+  )
+}
 
 interface PoiLayerProps {
   pois: Poi[]
@@ -22,13 +41,13 @@ interface PoiLayerProps {
 /** Every place as a clickable icon, with a popup for the selected one. Render inside <MapView>. */
 export function PoiLayer({ pois, selectedId, onSelect }: PoiLayerProps) {
   const ready = useMapImages(POI_ICONS)
-  const theme = useResolvedTheme()
+  const theme = useTheme()
   const { current: mapRef } = useMap()
 
   const data = useMemo<FeatureCollection<Point>>(
     () => ({
       type: 'FeatureCollection',
-      features: pois.map((poi) => {
+      features: byPopularity(pois).map((poi, rank) => {
         const category = primaryCategory(poi.categories)
         return {
           type: 'Feature',
@@ -38,7 +57,7 @@ export function PoiLayer({ pois, selectedId, onSelect }: PoiLayerProps) {
             name: poiName(poi),
             icon: CATEGORIES[category].mapGlyph ? iconName(category) : DOT_ICON,
             // Lower keys are placed first, so well-known places win when icons collide.
-            rank: -popularity(poi),
+            rank,
           },
         }
       }),
@@ -106,18 +125,7 @@ export function PoiLayer({ pois, selectedId, onSelect }: PoiLayerProps) {
           }}
         />
       </Source>
-      {selected && (
-        <Popup
-          longitude={selected.location.lon}
-          latitude={selected.location.lat}
-          offset={22}
-          maxWidth="320px"
-          closeOnClick={false}
-          onClose={() => onSelect(null)}
-        >
-          <PoiCard poi={selected} />
-        </Popup>
-      )}
+      {selected && <PoiPopup poi={selected} onClose={() => onSelect(null)} />}
     </>
   )
 }

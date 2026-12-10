@@ -5,12 +5,32 @@ export function poiName(poi: Poi): string {
   return poi.name_en ?? poi.name_pl ?? 'Unnamed place'
 }
 
-/** How well known a place is: monthly Wikipedia views, then the number of wikis about it. */
-export function popularity(poi: Poi): number {
+function sitelinks(poi: Poi): number {
+  return poi.statistics?.wikidata_sitelinks ?? 0
+}
+
+function monthlyViews(poi: Poi): number {
   const stats = poi.statistics
-  if (!stats) return 0
-  const views = (stats.pageviews_en_monthly_median ?? 0) + (stats.pageviews_pl_monthly_median ?? 0)
-  return views + stats.wikidata_sitelinks * 10
+  return (stats?.pageviews_en_monthly_median ?? 0) + (stats?.pageviews_pl_monthly_median ?? 0)
+}
+
+/**
+ * Places, best known first. The API gives places no score of their own, so this ranks by
+ * popularity: how many Wikipedias have an article on the place, then how often those are read.
+ */
+export function byPopularity(pois: Poi[]): Poi[] {
+  return [...pois].sort(
+    (a, b) =>
+      sitelinks(b) - sitelinks(a) ||
+      monthlyViews(b) - monthlyViews(a) ||
+      poiName(a).localeCompare(poiName(b)),
+  )
+}
+
+/** `'60 min'`: how long people usually stay, or null when unknown. */
+export function typicalVisit(poi: Poi): string | null {
+  const visit = poi.visit_duration
+  return visit ? `${Math.round(visit.avg_m)} min` : null
 }
 
 export type TodayHours =

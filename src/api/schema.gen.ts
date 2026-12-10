@@ -4,15 +4,15 @@
  */
 
 export interface paths {
-    "/cities": {
+    "/areas": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List the cities itineraries can be planned in */
-        get: operations["list_cities"];
+        /** List the areas itineraries can be planned in */
+        get: operations["list_areas"];
         put?: never;
         post?: never;
         delete?: never;
@@ -30,6 +30,23 @@ export interface paths {
         };
         /** Liveness check */
         get: operations["health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pois": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List every POI in an area */
+        get: operations["list_area_pois"];
         put?: never;
         post?: never;
         delete?: never;
@@ -82,19 +99,35 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Generate itinerary alternatives
-         * @description Generate itinerary alternatives for a day window or a multi-day window.
+         * Generate one-day itinerary alternatives
+         * @description Itinerary alternatives for one day, ordered by decreasing utility.
          *
-         *     Set ``multi_day=true`` to solve a multi-day (Team Orienteering Problem)
-         *     request instead of a single-day one.
-         *
-         *     This is the orchestration entrypoint: the service builds a
-         *     :class:`~itinerly.solver.services.solver_service.SingleDaySolver` (or
-         *     :class:`~itinerly.solver.services.solver_service.MultiDaySolver`) from the
-         *     request, runs the chosen optimizer, and returns the alternatives ordered
-         *     by decreasing utility.
+         *     The service builds a :class:`~itinerly.solver.services.solver_service.SingleDaySolver` from the request and runs
+         *     the chosen optimizer.
          */
         post: operations["solve_itinerary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/solver/itinerary/multi-day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate multi-day itinerary alternatives
+         * @description Multi-day itinerary alternatives, ordered by decreasing utility; each place is visited at most once.
+         *
+         *     The service builds a :class:`~itinerly.solver.services.solver_service.MultiDaySolver` from the request.
+         */
+        post: operations["solve_multi_day_itinerary"];
         delete?: never;
         options?: never;
         head?: never;
@@ -105,42 +138,35 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** BBoxResponse */
-        BBoxResponse: {
+        /** AreaCenterResponse */
+        AreaCenterResponse: {
             /**
-             * Max Lat
-             * @description North edge.
+             * Lat
+             * @description Latitude, in degrees.
              */
-            max_lat: number;
-            /**
-             * Max Lon
-             * @description East edge.
-             */
-            max_lon: number;
-            /**
-             * Min Lat
-             * @description South edge.
-             */
-            min_lat: number;
-            /**
-             * Min Lon
-             * @description West edge.
-             */
-            min_lon: number;
-        };
-        /** CityCenterResponse */
-        CityCenterResponse: {
-            /** Lat */
             lat: number;
-            /** Lon */
+            /**
+             * Lon
+             * @description Longitude, in degrees.
+             */
             lon: number;
         };
-        /** CityResponse */
-        CityResponse: {
-            /** @description Bounding box of the city's boundary. */
+        /** AreaFeaturesResponse */
+        AreaFeaturesResponse: {
+            /**
+             * Searches
+             * @description Whether `preferences.searches` (free-text interests) can be sent when planning here.
+             */
+            searches: boolean;
+        };
+        /** AreaResponse */
+        AreaResponse: {
+            /** @description Bounding box of the area's boundary. */
             bounds: components["schemas"]["BBoxResponse"];
-            /** @description Where a map of the city opens: its boundary's centroid. */
-            center: components["schemas"]["CityCenterResponse"];
+            /** @description Where a map of the area opens: its boundary's centroid. */
+            center: components["schemas"]["AreaCenterResponse"];
+            /** @description What a client may offer in this area beyond planning. */
+            features: components["schemas"]["AreaFeaturesResponse"];
             /**
              * Name
              * @description Display name.
@@ -148,14 +174,37 @@ export interface components {
             name: string;
             /**
              * Slug
-             * @description What `POST /solver/itinerary` takes as `city`.
+             * @description The area's id: the `area` value of every other endpoint.
              */
             slug: string;
             /**
              * Timezone
-             * @description IANA timezone, e.g. Europe/Warsaw; plan start and end times are local to it.
+             * @description IANA timezone the area's opening hours and itineraries are in.
              */
             timezone: string;
+        };
+        /** BBoxResponse */
+        BBoxResponse: {
+            /**
+             * Max Lat
+             * @description Northern edge, in degrees of latitude.
+             */
+            max_lat: number;
+            /**
+             * Max Lon
+             * @description Eastern edge, in degrees of longitude.
+             */
+            max_lon: number;
+            /**
+             * Min Lat
+             * @description Southern edge, in degrees of latitude.
+             */
+            min_lat: number;
+            /**
+             * Min Lon
+             * @description Western edge, in degrees of longitude.
+             */
+            min_lon: number;
         };
         /** CoordinatesResponse */
         CoordinatesResponse: {
@@ -174,7 +223,15 @@ export interface components {
          * @description One solved day within a multi-day itinerary, as returned over HTTP.
          */
         DaySolutionResponse: {
-            /** Legs */
+            /**
+             * Hop Routing
+             * @description One per entry of `legs`: `routed` when the routing engine found the hop's legs, `unrouted` when it found none (the schedule then estimates the travel time, and there is no line to draw), and `none` after the last stop.
+             */
+            hop_routing: components["schemas"]["HopRouting"][];
+            /**
+             * Legs
+             * @description One entry per stop in `route`: the legs from it to the next stop; `hop_routing` says why an entry is empty.
+             */
             legs: components["schemas"]["LegSchema"][][];
             /** Metadata */
             metadata?: {
@@ -226,6 +283,7 @@ export interface components {
             /**
              * End Time
              * Format: date-time
+             * @description When the day ends, after `start_time`; with a UTC offset exactly when `start_time` has one.
              */
             end_time: string;
             /**
@@ -240,6 +298,7 @@ export interface components {
             /**
              * Start Time
              * Format: date-time
+             * @description When the day starts, with a UTC offset, or without one for the area's local time (`timezone` in `GET /areas`), e.g. '2026-07-04T09:00:00'.
              */
             start_time: string;
             /** Travel Time Limit */
@@ -251,27 +310,32 @@ export interface components {
             detail?: components["schemas"]["ValidationError"][];
         };
         /**
+         * HopRouting
+         * @description Whether the routing engine routed one hop of a route, for each entry of ``SingleDaySolution.legs``.
+         * @enum {string}
+         */
+        HopRouting: "routed" | "unrouted" | "none";
+        /**
          * ItineraryRequest
-         * @description A request to generate one or more itinerary alternatives.
-         *
-         *     When ``multi_day`` is ``False`` (default) the request behaves as a
-         *     single-day request: ``start``, ``start_time`` and ``end_time`` are
-         *     required and ``days`` must be omitted. When ``multi_day`` is ``True``,
-         *     ``start_latitude``/``start_longitude`` and ``days`` are required and
-         *     ``start``/``start_time``/``end_time`` must be omitted.
+         * @description A request for one-day itinerary alternatives, from ``start`` between ``start_time`` and ``end_time``.
          */
         ItineraryRequest: {
-            /** City */
-            city: string;
+            /**
+             * Area
+             * @description Slug of a served area (`GET /areas`), e.g. 'poznan'.
+             */
+            area: string;
             /**
              * Count
              * @default 3
              */
             count: number;
-            /** Days */
-            days?: components["schemas"]["DaySpecSchema"][] | null;
-            /** End Time */
-            end_time?: string | null;
+            /**
+             * End Time
+             * Format: date-time
+             * @description When the day ends, after `start_time`; with a UTC offset exactly when `start_time` has one.
+             */
+            end_time: string;
             /**
              * Engine
              * @description Which routing engine computes travel times and legs: 'otp' is OpenTripPlanner. Send the same request with another engine, once one is added, to compare them.
@@ -279,8 +343,6 @@ export interface components {
              * @constant
              */
             engine: "otp";
-            /** Interests */
-            interests?: components["schemas"]["PoiCategory"][];
             /**
              * Max Pois
              * @default 25
@@ -297,18 +359,16 @@ export interface components {
              * @default 0
              */
             min_rating: number;
+            /** @description What the traveller likes; personalizes the itineraries. */
+            preferences?: components["schemas"]["PreferencesSchema"];
+            /** @description Where the day starts and ends. */
+            start: components["schemas"]["LocationSchema"];
             /**
-             * Multi Day
-             * @default false
+             * Start Time
+             * Format: date-time
+             * @description When the day starts, with a UTC offset, or without one for the area's local time (`timezone` in `GET /areas`), e.g. '2026-07-04T09:00:00'.
              */
-            multi_day: boolean;
-            start?: components["schemas"]["LocationSchema"] | null;
-            /** Start Latitude */
-            start_latitude?: number | null;
-            /** Start Longitude */
-            start_longitude?: number | null;
-            /** Start Time */
-            start_time?: string | null;
+            start_time: string;
             /**
              * Transit
              * @description Travel by public transport; false walks between places.
@@ -322,11 +382,36 @@ export interface components {
             travel_time_limit?: number | null;
         };
         /**
+         * ItineraryResponse
+         * @description One-day itinerary alternatives, best first, and what personalizing the request worked out.
+         */
+        ItineraryResponse: {
+            /**
+             * Alternatives
+             * @description Distinct itineraries, best first.
+             */
+            alternatives: components["schemas"]["ItinerarySolutionResponse"][];
+            personalization: components["schemas"]["PersonalizationSchema"];
+        };
+        /**
          * ItinerarySolutionResponse
          * @description One solved itinerary alternative, as returned over HTTP.
          */
         ItinerarySolutionResponse: {
-            /** Legs */
+            /**
+             * Hop Routing
+             * @description One per entry of `legs`: `routed` when the routing engine found the hop's legs, `unrouted` when it found none (the schedule then estimates the travel time, and there is no line to draw), and `none` after the last stop.
+             */
+            hop_routing: components["schemas"]["HopRouting"][];
+            /**
+             * Id
+             * @description Names the route by the places it visits, in order: solving the request again gives the same route the same id, so a link can find it among the new alternatives.
+             */
+            id: string;
+            /**
+             * Legs
+             * @description One entry per stop in `route`: the legs from it to the next stop; `hop_routing` says why an entry is empty.
+             */
             legs: components["schemas"]["LegSchema"][][];
             /** Metadata */
             metadata?: {
@@ -429,12 +514,86 @@ export interface components {
             longitude: number;
         };
         /**
+         * MultiDayItineraryRequest
+         * @description A request for multi-day itinerary alternatives; each place is visited at most once over the trip.
+         */
+        MultiDayItineraryRequest: {
+            /**
+             * Area
+             * @description Slug of a served area (`GET /areas`), e.g. 'poznan'.
+             */
+            area: string;
+            /**
+             * Count
+             * @default 3
+             */
+            count: number;
+            /**
+             * Days
+             * @description The trip's days, each with its own start and window.
+             */
+            days: components["schemas"]["DaySpecSchema"][];
+            /**
+             * Engine
+             * @description Which routing engine computes travel times and legs: 'otp' is OpenTripPlanner. Send the same request with another engine, once one is added, to compare them.
+             * @default otp
+             * @constant
+             */
+            engine: "otp";
+            /**
+             * Max Pois
+             * @default 25
+             */
+            max_pois: number;
+            /**
+             * Method
+             * @default heuristic
+             * @enum {string}
+             */
+            method: "auto" | "milp" | "heuristic";
+            /**
+             * Min Rating
+             * @default 0
+             */
+            min_rating: number;
+            /** @description What the traveller likes; personalizes the itineraries. */
+            preferences?: components["schemas"]["PreferencesSchema"];
+            /**
+             * Transit
+             * @description Travel by public transport; false walks between places.
+             * @default true
+             */
+            transit: boolean;
+            /**
+             * Travel Time Limit
+             * @description Optional hard cap on total travel time in minutes.
+             */
+            travel_time_limit?: number | null;
+        };
+        /**
+         * MultiDayItineraryResponse
+         * @description Multi-day itinerary alternatives, best first, and what personalizing the request worked out.
+         */
+        MultiDayItineraryResponse: {
+            /**
+             * Alternatives
+             * @description Distinct trips, best first.
+             */
+            alternatives: components["schemas"]["MultiDaySolutionResponse"][];
+            personalization: components["schemas"]["PersonalizationSchema"];
+        };
+        /**
          * MultiDaySolutionResponse
          * @description One solved multi-day itinerary, as returned over HTTP.
          */
         MultiDaySolutionResponse: {
             /** Days */
             days: components["schemas"]["DaySolutionResponse"][];
+            /**
+             * Id
+             * @description Names the route by the places it visits, in order: solving the request again gives the same route the same id, so a link can find it among the new alternatives.
+             */
+            id: string;
             /** Metadata */
             metadata?: {
                 [key: string]: unknown;
@@ -472,6 +631,19 @@ export interface components {
              * @default 0
              */
             total_walking_time_minutes: number;
+        };
+        /**
+         * PersonalizationSchema
+         * @description What personalizing the request worked out, the same for every alternative; empty without preferences.
+         *
+         *     Why each place fits is on its stop (`schedule[].reasons`).
+         */
+        PersonalizationSchema: {
+            /**
+             * Searches
+             * @description How each of `preferences.searches` was read.
+             */
+            searches: components["schemas"]["SearchOutcomeSchema"][];
         };
         /** PoiAttributesResponse */
         PoiAttributesResponse: {
@@ -533,6 +705,120 @@ export interface components {
             wikidata_sitelinks: number;
         };
         /**
+         * PreferenceStrength
+         * @description How the traveller feels about a category today. Neutral is the same as not rating it.
+         *
+         *     Hate is a soft penalty: the POI can still be visited. Never visiting a category is the separate
+         *     hard rule ``TripPreferences.excluded_categories``.
+         * @enum {string}
+         */
+        PreferenceStrength: "hate" | "neutral" | "love";
+        /**
+         * PreferencesSchema
+         * @description What the traveller likes for this trip. Every field is optional; empty means no preference.
+         *
+         *     Ratings and searches change how much each place is worth. Exclusions, wheelchair access, must-visit and
+         *     forbidden places are hard rules that are never broken.
+         */
+        PreferencesSchema: {
+            /**
+             * Categories
+             * @description How the traveller feels about each category: hate lowers its places' score, love raises it. A category left out is neutral.
+             */
+            categories?: {
+                [key: string]: components["schemas"]["PreferenceStrength"];
+            };
+            /**
+             * Excluded Categories
+             * @description Categories never to visit, even next to a loved one.
+             */
+            excluded_categories?: components["schemas"]["PoiCategory"][];
+            /**
+             * Forbidden
+             * @description Ids of POIs never to visit.
+             */
+            forbidden?: string[];
+            /**
+             * Must Visit
+             * @description Ids of POIs every itinerary must include.
+             */
+            must_visit?: string[];
+            /**
+             * Prefer Free Entry
+             * @description Prefer places with free entry.
+             * @default false
+             */
+            prefer_free_entry: boolean;
+            /**
+             * Prefer Variety
+             * @description Reward itineraries that cover more kinds of places.
+             * @default false
+             */
+            prefer_variety: boolean;
+            /**
+             * Require Wheelchair
+             * @description Visit only places with confirmed wheelchair access.
+             * @default false
+             */
+            require_wheelchair: boolean;
+            /**
+             * Searches
+             * @description What interests the traveller, in their own words ('street art'). Only where the area's `features.searches` is true (`GET /areas`).
+             */
+            searches?: string[];
+        };
+        /**
+         * ProblemResponse
+         * @description An error, as `application/problem+json`.
+         */
+        ProblemResponse: {
+            /**
+             * Detail
+             * @description What went wrong, for a developer; not meant for the traveller.
+             */
+            detail: string;
+            /**
+             * Details
+             * @description Structured context, when the error has any; left out otherwise.
+             */
+            details?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Status
+             * @description The HTTP status code.
+             */
+            status: number;
+            /**
+             * Title
+             * @description The HTTP status phrase, e.g. 'Not Found'.
+             */
+            title: string;
+            /**
+             * Type
+             * @description The error's category, e.g. 'itinerly.not_found'; stable, for clients to branch on.
+             */
+            type: string;
+        };
+        /**
+         * QueryExpansionSchema
+         * @description A search rewritten as a short description of a matching place; the English one is what places are matched
+         *     against.
+         */
+        QueryExpansionSchema: {
+            /** English */
+            english: string;
+            /** Polish */
+            polish: string;
+        };
+        /**
+         * ReasonKind
+         * @description What a reason is about. Must-visit, loved categories, searches and met preferences speak for a POI;
+         *     hated categories and unmet preferences against it; unknown is a fact a preference needs that nobody knows.
+         * @enum {string}
+         */
+        ReasonKind: "must_visit" | "loved_category" | "search" | "preference_met" | "hated_category" | "preference_unmet" | "unknown";
+        /**
          * ScheduledStopSchema
          * @description A scheduled visit to an attraction (or start/end location).
          */
@@ -555,6 +841,11 @@ export interface components {
             name: string;
             /** Node Id */
             node_id: string;
+            /**
+             * Reasons
+             * @description Why the place fits the traveller's preferences, what speaks for it first. Empty for the start and end, and without preferences.
+             */
+            reasons: components["schemas"]["StopReasonSchema"][];
             /** Visit Duration Minutes */
             visit_duration_minutes: number;
             /**
@@ -562,6 +853,37 @@ export interface components {
              * @default 0
              */
             wait_minutes: number;
+        };
+        /**
+         * SearchOutcomeSchema
+         * @description How one of the traveller's searches was read.
+         */
+        SearchOutcomeSchema: {
+            /** @description How the search was rewritten before matching places. */
+            expansion: components["schemas"]["QueryExpansionSchema"];
+            /**
+             * Matched
+             * @description Whether any place in the area matches it; false means it changed nothing, e.g. 'Nothing in Poznan matches 'cat museum'.
+             */
+            matched: boolean;
+            /**
+             * Text
+             * @description The search, as sent with its whitespace collapsed.
+             */
+            text: string;
+        };
+        /**
+         * StopReasonSchema
+         * @description One reason a place fits the traveller, or does not, as a sentence to show them.
+         */
+        StopReasonSchema: {
+            /** @description What the reason is about: `must_visit`, `loved_category`, `search` and `preference_met` speak for the place, `hated_category` and `preference_unmet` against it, and `unknown` is a fact a preference needs that is not known. */
+            kind: components["schemas"]["ReasonKind"];
+            /**
+             * Text
+             * @description The reason for the traveller, e.g. "Matches your search 'street art'".
+             */
+            text: string;
         };
         /** TimeWindowResponse */
         TimeWindowResponse: {
@@ -631,7 +953,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    list_cities: {
+    list_areas: {
         parameters: {
             query?: never;
             header?: never;
@@ -646,7 +968,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CityResponse"][];
+                    "application/json": components["schemas"]["AreaResponse"][];
                 };
             };
         };
@@ -669,6 +991,56 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    list_area_pois: {
+        parameters: {
+            query: {
+                /** @description Slug of a served area (`GET /areas`); returns the POIs inside its boundary. */
+                area: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoiResponse"][];
+                };
+            };
+            /** @description Area is not supported. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The server failed, e.g. the database is unreachable or the service is not wired with the area registry. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
                 };
             };
         };
@@ -707,6 +1079,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description The server failed, e.g. the database is unreachable. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
         };
     };
     get_poi: {
@@ -734,7 +1115,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -743,6 +1126,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The server failed, e.g. the database is unreachable. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
                 };
             };
         };
@@ -766,29 +1158,124 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ItinerarySolutionResponse"][] | components["schemas"]["MultiDaySolutionResponse"][];
+                    "application/json": components["schemas"]["ItineraryResponse"];
                 };
             };
-            /** @description City is not supported. */
+            /** @description Area is not supported. */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
             };
-            /** @description Invalid itinerary request. */
+            /** @description Invalid request: a field error (`HTTPValidationError`), or a problem when the request cannot be planned, e.g. a must-visit place that cannot be visited. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
             };
-            /** @description Routing engine is unavailable. */
+            /** @description The server failed: it is misconfigured, e.g. searches without an OpenAI key, or failed unexpectedly, e.g. the database is unreachable. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description The routing engine or search matching is unavailable. */
             502: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description The routing engine did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+        };
+    };
+    solve_multi_day_itinerary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MultiDayItineraryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MultiDayItineraryResponse"];
+                };
+            };
+            /** @description Area is not supported. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description Invalid request: a field error (`HTTPValidationError`), or a problem when the request cannot be planned, e.g. a must-visit place that cannot be visited. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description The server failed: it is misconfigured, e.g. searches without an OpenAI key, or failed unexpectedly, e.g. the database is unreachable. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description The routing engine or search matching is unavailable. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
+            };
+            /** @description The routing engine did not answer in time. */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                };
             };
         };
     };

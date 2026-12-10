@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { formatClock, todayIn, weekdayIn, zonedIso } from './time'
+import { formatClock, formatDay, todayIn, weekdayIn, zonedIso } from './time'
 
 describe('zonedIso', () => {
   test('uses the winter offset in December', () => {
@@ -25,6 +25,10 @@ describe('wall clock helpers', () => {
   test('today and weekday follow the city, not UTC', () => {
     expect(todayIn('Europe/Warsaw', instant)).toBe('2026-12-06')
     expect(weekdayIn('Europe/Warsaw', instant)).toBe('sunday')
+  })
+
+  test('formatDay names a calendar date the same in every timezone', () => {
+    expect(formatDay('2026-12-08')).toBe('Tue 8 Dec')
   })
 
   test('formatClock shows city time', () => {

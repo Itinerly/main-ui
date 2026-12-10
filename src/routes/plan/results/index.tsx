@@ -1,18 +1,27 @@
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
-import { ArrowLeft } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 import { useEffect } from 'react'
 import { z } from 'zod'
-import { AlternativeList, planNotice, TimetableNoticeBanner } from '@/features/itinerary'
-import { PlanError, PlanLoading, usePlanner, usePlanQuery } from '@/features/planner'
+import { AlternativeList, planNotice, RouteSort, TimetableNoticeBanner } from '@/features/itinerary'
+import {
+  PlanError,
+  PlanLoading,
+  planSettings,
+  useCancelPlan,
+  usePlanner,
+  usePlanQuery,
+} from '@/features/planner'
+import { Button } from '@/shared/ui/button'
 
 function ResultsPage() {
-  const plan = Route.useSearch({ select: ({ sort: _sort, ...search }) => search })
+  const plan = Route.useSearch({ select: planSettings })
   const { sort = 'score' } = Route.useSearch()
   const query = usePlanQuery(plan)
   const navigate = useNavigate()
   const router = useRouter()
   const focus = usePlanner((s) => s.focus)
   const updateDraft = usePlanner((s) => s.updateDraft)
+  const cancelPlan = useCancelPlan()
 
   useEffect(() => focus(null), [focus])
   const notice = query.data ? planNotice(query.data) : null
@@ -22,38 +31,55 @@ function ResultsPage() {
     navigate({ to: '/plan' })
   }
 
-  return (
-    <div className="flex flex-col gap-4 p-5">
-      <button
-        type="button"
-        onClick={editPlan}
-        className="inline-flex items-center gap-1 self-start font-medium text-primary hover:underline"
-      >
-        <ArrowLeft className="size-4" aria-hidden /> Edit plan
-      </button>
-      <h1 className="text-xl">Choose a route</h1>
+  if (query.isPending) {
+    return (
+      <PlanLoading
+        search={plan}
+        onCancel={() => {
+          cancelPlan(plan)
+          editPlan()
+        }}
+      />
+    )
+  }
 
-      {query.isPending && <PlanLoading />}
-      {query.error && (
-        <PlanError error={query.error} onRetry={() => query.refetch()} onEdit={editPlan} />
-      )}
-      {query.data && (
-        <>
-          {notice && <TimetableNoticeBanner notice={notice} />}
+  const editButton = (
+    <Button variant="secondary" onClick={editPlan} className="shrink-0 pr-3.5 pl-2.5">
+      <ChevronLeft strokeWidth={1.8} aria-hidden /> Edit plan
+    </Button>
+  )
+
+  return (
+    <div className="flex flex-col">
+      <div className="sticky top-0 z-10 flex items-center gap-2 bg-panel px-[22px] pt-1.5 pb-3.5">
+        {editButton}
+        {query.data && (
+          <RouteSort
+            value={sort}
+            onChange={(next) =>
+              navigate({ to: '.', search: (prev) => ({ ...prev, sort: next }), replace: true })
+            }
+          />
+        )}
+      </div>
+
+      <div className="flex flex-col gap-3 px-[22px] pb-[22px]">
+        {query.error && (
+          <PlanError error={query.error} onRetry={() => query.refetch()} onEdit={editPlan} />
+        )}
+        {notice && <TimetableNoticeBanner notice={notice} />}
+        {query.data && (
           <AlternativeList
             plan={query.data}
             requested={plan.count}
             sort={sort}
-            onSortChange={(next) =>
-              navigate({ to: '.', search: (prev) => ({ ...prev, sort: next }), replace: true })
-            }
             hrefFor={(alt) =>
               router.buildLocation({ to: '/plan/results/$alt', params: { alt }, search: plan }).href
             }
             onOpen={(alt) => navigate({ to: '/plan/results/$alt', params: { alt }, search: plan })}
           />
-        </>
-      )}
+        )}
+      </div>
     </div>
   )
 }

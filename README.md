@@ -19,25 +19,27 @@ The API comes from `main-platform` (`docker compose up` there). Settings live in
 
 ### Without the backend
 
-`bun run dev:mock` answers `/api` from real responses saved in [`mock/`](mock): Poznań's
-places and two solved plans (by public transport, and walking only).
+`bun run dev:mock` answers `/api` from real responses saved in [`mock/`](mock): the city
+list, every place in Poznań and two solved plans (by public transport, and walking only).
 
-To refresh the recordings, run `main-platform` with OTP and then `bun run record:mock`
-(`BACKEND_URL` picks the backend).
+It checks each request against the backend's contract and refuses a bad one with a 422, as
+the backend does. To refresh the recordings, run `main-platform` with OTP and then
+`bun run record:mock` (`BACKEND_URL` picks the backend).
 
 ## Scripts
 
-| Script              | What it does                                                       |
-| ------------------- | ------------------------------------------------------------------ |
-| `dev`               | Dev server                                                         |
-| `dev:mock`          | Dev server with the API answered from `mock/`, no backend needed   |
-| `build` / `preview` | Production build into `dist/`, and a local preview of it           |
-| `test`              | Unit and component tests (`bun test`)                              |
-| `lint` / `format`   | Biome: check, or fix and format                                    |
-| `typecheck`         | `tsc --noEmit`                                                     |
-| `gen:api`           | Regenerate `src/api/schema.gen.ts` from the backend's OpenAPI file |
-| `record:mock`       | Save real backend responses into `mock/` for `dev:mock`            |
-| `check`             | Everything CI runs                                                 |
+| Script              | What it does                                                                |
+| ------------------- | --------------------------------------------------------------------------- |
+| `dev`               | Dev server                                                                  |
+| `dev:mock`          | Dev server with the API answered from `mock/`, no backend needed            |
+| `build` / `preview` | Production build into `dist/`, and a local preview of it                    |
+| `test`              | Unit and component tests (`bun test`)                                       |
+| `lint` / `format`   | Biome: check, or fix and format                                             |
+| `typecheck`         | `tsc --noEmit`                                                              |
+| `gen:api`           | Regenerate `src/api/schema.gen.ts` and the spec copy `src/api/openapi.json` |
+| `check:api`         | Fail if those two are behind the backend's spec (`API_SPEC` picks it)       |
+| `record:mock`       | Save real backend responses into `mock/` for `dev:mock`                     |
+| `check`             | Everything CI runs                                                          |
 
 ## What's where
 

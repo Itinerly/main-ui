@@ -7,87 +7,181 @@
 
 /*
  * Design tokens. Every colour in the app comes from here; components never hard-code one.
- * Palette ported from the tourist-itinerary-optimizer prototype, with a full dark theme.
+ * Warm dark first (the design's own palette), with a warm-neutral light counterpart.
  * Colours the map paints with live in src/shared/lib/colors.ts, and place category colours in
  * src/features/pois/categories.ts, because the map needs them as values.
  */
 :root {
-  --background: #fafafa;
-  --foreground: #3f3a46;
-  --heading: #08060d;
-  --card: #ffffff;
-  --card-foreground: #3f3a46;
-  --popover: #ffffff;
-  --popover-foreground: #3f3a46;
-  --primary: #2563eb;
-  --primary-foreground: #ffffff;
-  --secondary: #f1f0f3;
-  --secondary-foreground: #3f3a46;
-  --muted: #f1f0f3;
-  --muted-foreground: #6b6675;
-  --accent: #eef3fe;
-  --accent-foreground: #1d4ed8;
-  --destructive: #b91c1c;
-  --warning: #d97706;
-  --border: #e2e0e6;
-  --input: #e2e0e6;
-  --ring: #2563eb;
-  /* Ink on a coloured fill (a route, a category). */
-  --on-color: #ffffff;
-  --radius: 0.5rem;
+  /* Surfaces, back to front: page, panel (sidebar, map frame), card, control. */
+  --background: #e9e4dc;
+  --panel: #f6f3ee;
+  --card: #fbf9f6;
+  --card-foreground: #2e2a25;
+  --popover: #fbf9f6;
+  --popover-foreground: #2e2a25;
+  --control: #efeae3;
+  /* Behind a segmented control; the active segment sits raised on it. */
+  --sunken: #e6e0d7;
+  --raised: #fdfbf8;
+  /* Small fills: score badges, chips, stepper buttons. */
+  --badge: #e9e3da;
+  /* An avoided interest, pressed into the panel. */
+  --avoid: #e2dcd2;
+  --foreground: #2e2a25;
+  --heading: #1d1b18;
+  --secondary-foreground: #5e5850;
+  --muted-foreground: #6a645c;
+  --label: #7a7369;
+  --faint: #8f887e;
+  --subtle: #9a9389;
+  --link: #6e5b43;
+  --primary: #2e2a25;
+  --primary-foreground: #f6f3ee;
+  --secondary: #efeae3;
+  --muted: #efeae3;
+  --accent: #ebe5dc;
+  --accent-foreground: #2e2a25;
+  --success: #4e7a58;
+  --warning: #a8723f;
+  --destructive: #b04a3c;
+  /* Lines, from faintest: panel edges, cards, controls, floating things on the map. */
+  --border: #ddd6cb;
+  --card-border: #e2dbcf;
+  --control-border: #d8d0c4;
+  --edge: #cfc7ba;
+  --divider: #e2dbcf;
+  --input: #d8d0c4;
+  --ring: #8a7558;
+  --switch-off: #d3cbbf;
+  --spinner-track: #e0d9ce;
+  /* The walking rail in a timeline, and the ring of a start or end marker. */
+  --rail: #a69f94;
+  --marker-ring: #b5ada1;
+  /* Controls and labels floating over the map. */
+  --overlay: rgb(251 249 246 / 0.94);
+  --overlay-foreground: #3a352f;
+  /* Ink on a coloured fill (a route, a category): the fills are muted, so it is dark. */
+  --on-color: #151413;
 }
 
 .dark {
-  --background: #15151a;
-  --foreground: #d1d1d6;
-  --heading: #f4f3f6;
-  --card: #1e1e24;
-  --card-foreground: #d1d1d6;
-  --popover: #1e1e24;
-  --popover-foreground: #d1d1d6;
-  --primary: #6ea8ff;
-  --primary-foreground: #0b1020;
-  --secondary: #26262d;
-  --secondary-foreground: #d1d1d6;
-  --muted: #26262d;
-  --muted-foreground: #9a98a3;
-  --accent: #1f2a3d;
-  --accent-foreground: #a9c8ff;
-  --destructive: #ff8080;
-  --warning: #f59e0b;
-  --border: #2e2e36;
-  --input: #34343d;
-  --ring: #6ea8ff;
+  --background: #121110;
+  --panel: #1b1a18;
+  --card: #222120;
+  --card-foreground: #e2dbd0;
+  --popover: #222120;
+  --popover-foreground: #e2dbd0;
+  --control: #242220;
+  --sunken: #201f1d;
+  --raised: #2e2c29;
+  --badge: #2b2a27;
+  --avoid: #151413;
+  --foreground: #e2dbd0;
+  --heading: #e8e1d6;
+  --secondary-foreground: #aca79f;
+  --muted-foreground: #a29d96;
+  --label: #97928b;
+  --faint: #8b867f;
+  --subtle: #858079;
+  --link: #cfc5b7;
+  --primary: #e2dbd0;
+  --primary-foreground: #1b1a18;
+  --secondary: #242220;
+  --muted: #242220;
+  --accent: #2c2a27;
+  --accent-foreground: #e2dbd0;
+  --success: #9dbfa2;
+  --warning: #c2956b;
+  --destructive: #d48c80;
+  --border: #2a2826;
+  --card-border: #2e2c29;
+  --control-border: #302e2b;
+  --edge: #3a3835;
+  --divider: #33312e;
+  --input: #302e2b;
+  --ring: #cfc5b7;
+  --switch-off: #3a3835;
+  --spinner-track: #33312e;
+  --rail: #69655f;
+  --marker-ring: #58544f;
+  --overlay: rgb(30 29 27 / 0.94);
+  --overlay-foreground: #dcd5ca;
+  --on-color: #151413;
   color-scheme: dark;
 }
 
 @theme inline {
-  --font-sans: system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-sans: Inter, system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
   --color-background: var(--background);
+  --color-panel: var(--panel);
   --color-foreground: var(--foreground);
   --color-heading: var(--heading);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+  --color-control: var(--control);
+  --color-sunken: var(--sunken);
+  --color-raised: var(--raised);
+  --color-badge: var(--badge);
+  --color-avoid: var(--avoid);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-label: var(--label);
+  --color-faint: var(--faint);
+  --color-subtle: var(--subtle);
+  --color-link: var(--link);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
   --color-destructive: var(--destructive);
   --color-warning: var(--warning);
   --color-border: var(--border);
+  --color-card-border: var(--card-border);
+  --color-control-border: var(--control-border);
+  --color-edge: var(--edge);
+  --color-divider: var(--divider);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-switch-off: var(--switch-off);
+  --color-spinner-track: var(--spinner-track);
+  --color-rail: var(--rail);
+  --color-marker-ring: var(--marker-ring);
+  --color-overlay: var(--overlay);
+  --color-overlay-foreground: var(--overlay-foreground);
   --color-on-color: var(--on-color);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  /*
+   * The radius scale. Named steps say what they are for; the shadcn steps (sm…xl) map onto
+   * them so the primitives in shared/ui follow it too.
+   */
+  --radius-badge: 6px;
+  --radius-segment: 7px;
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-panel: 18px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+}
+
+@theme {
+  --animate-pin-pulse: pin-pulse 1.8s ease-out infinite;
+  @keyframes pin-pulse {
+    0% {
+      transform: scale(0.6);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(2.2);
+      opacity: 0;
+    }
+  }
 }
 
 @layer base {
@@ -102,6 +196,8 @@
   body {
     @apply bg-background text-foreground text-sm antialiased;
     font-variant-numeric: tabular-nums;
+    scrollbar-color: var(--edge) transparent;
+    scrollbar-width: thin;
   }
   h1,
   h2,
@@ -110,32 +206,29 @@
   }
 }
 
-/* MapLibre popups take the app's surface colours in both themes. */
+/* The place card draws its own box; the popup only positions it. */
 .maplibregl-popup-content {
-  @apply bg-popover text-popover-foreground rounded-lg p-0 shadow-lg;
-}
-.maplibregl-popup-close-button {
-  @apply text-muted-foreground hover:bg-transparent hover:text-foreground px-2 text-lg;
+  @apply bg-transparent p-0 shadow-none;
 }
 .maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
-  border-top-color: var(--popover);
+  border-top-color: var(--edge);
 }
 .maplibregl-popup-anchor-top .maplibregl-popup-tip {
-  border-bottom-color: var(--popover);
+  border-bottom-color: var(--edge);
 }
 .maplibregl-popup-anchor-left .maplibregl-popup-tip {
-  border-right-color: var(--popover);
+  border-right-color: var(--edge);
 }
 .maplibregl-popup-anchor-right .maplibregl-popup-tip {
-  border-left-color: var(--popover);
+  border-left-color: var(--edge);
 }
-.dark .maplibregl-ctrl-group {
-  @apply bg-card;
+.maplibregl-ctrl.maplibregl-ctrl-attrib {
+  @apply bg-overlay text-label;
 }
-.dark .maplibregl-ctrl-group button + button {
-  @apply border-border;
+.maplibregl-ctrl-attrib a {
+  @apply text-label;
 }
-.dark .maplibregl-ctrl button .maplibregl-ctrl-icon {
+.dark .maplibregl-ctrl-attrib-button {
   filter: invert(1);
 }
 

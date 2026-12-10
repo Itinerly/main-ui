@@ -58,3 +58,16 @@ export function weekdayIn(timeZone: string, now = new Date()): Weekday {
     .format(now)
     .toLowerCase() as Weekday
 }
+
+/** `'2026-12-08'` -> `'Tue 8 Dec'`. A wall-clock date, so no timezone shifts it. */
+export function formatDay(date: string): string {
+  const [y, m, d] = date.split('-').map(Number)
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'UTC',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  }).formatToParts(new Date(Date.UTC(y ?? 0, (m ?? 1) - 1, d ?? 1)))
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
+  return `${part('weekday')} ${part('day')} ${part('month')}`
+}
