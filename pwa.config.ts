@@ -1,0 +1,83 @@
+import type { VitePWAOptions } from 'vite-plugin-pwa'
+
+/** The panel's colour in the dark theme, the app's own, and what the icons are drawn on. */
+const PANEL_DARK = '#1b1a18'
+
+const DAY_SECONDS = 24 * 60 * 60
+
+/**
+ * What makes the app installable (the manifest) and lets it work without a connection (the service
+ * worker). Only a build has them: a worker in the dev server would serve yesterday's code.
+ *
+ * The worker keeps three things: the app's own files, all of them, when it installs; the backend's
+ * lists, the last ones it got; and the map, as far as it was seen or saved with a route
+ * (`src/app/offline.ts`). Solved plans are not its business: they are POSTs, and the last route
+ * opened is already in `localStorage`.
+ */
+export const pwa: Partial<VitePWAOptions> = {
+  injectRegister: 'script-defer',
+  manifest: {
+    id: '/',
+    name: 'Itinerly',
+    short_name: 'Itinerly',
+    description:
+      'Plan a day or more in a city, compare routes on the map, and follow yours stop by stop.',
+    lang: 'en',
+    start_url: '/',
+    display: 'standalone',
+    theme_color: PANEL_DARK,
+    background_color: PANEL_DARK,
+    categories: ['travel', 'navigation'],
+    icons: [
+      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+      {
+        src: '/icons/maskable-512.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'maskable',
+      },
+    ],
+  },
+  // The system keeps the icons itself once the app is installed.
+  includeManifestIcons: false,
+  workbox: {
+    globPatterns: ['**/*.{html,js,css,woff2,svg}'],
+    // A new version takes over in the background, and whoever opens the app next gets it. An open
+    // page is never reloaded, as that could drop a form or a plan being solved. It goes on safely:
+    // all its code was loaded at the start, as the pages are not split into files of their own.
+    skipWaiting: true,
+    clientsClaim: true,
+    navigateFallbackDenylist: [/^\/api\//],
+    runtimeCaching: [
+      {
+        // The cities and their places: fresh whenever the backend answers in time.
+        urlPattern: /^https?:\/\/[^?]+\/(areas|pois)(\?|$)/,
+        handler: 'NetworkFirst',
+        options: { cacheName: 'lists', networkTimeoutSeconds: 4 },
+      },
+      {
+        // The map is all the app gets from anywhere else. It is drawn from what is kept, and
+        // refreshed for the next time.
+        urlPattern: ({ sameOrigin }) => !sameOrigin,
+        handler: 'StaleWhileRevalidate',
+        options: {
+          cacheName: 'map',
+          expiration: {
+            maxEntries: 1000,
+            maxAgeSeconds: 60 * DAY_SECONDS,
+            purgeOnQuotaError: true,
+          },
+          plugins: [
+            {
+              // Tile addresses carry the date the map was built. Without it, tiles saved before a
+              // new build can still be found after it.
+              cacheKeyWillBeUsed: async ({ request }) =>
+                request.url.replace(/\/\d{8}_\d{6}_\w+\//, '/'),
+            },
+          ],
+        },
+      },
+    ],
+  },
+}

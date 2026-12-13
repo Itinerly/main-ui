@@ -10,6 +10,7 @@ definition of done.
 bun install
 bun run dev                  # app on :5173, API proxied to :8000
 bun run dev:mock             # app on :5173, API answered from mock/ (no backend)
+bun run preview:mock         # the same from a real build, as fast as the app is when deployed
 bun test                     # unit and component tests
 bun run lint                 # Biome
 bun run typecheck

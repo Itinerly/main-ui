@@ -32,10 +32,16 @@ export function useTheme(): Theme {
   return useThemeStore((s) => s.theme)
 }
 
-/** Keeps the `dark` class on <html> in step with the theme. Mount once. */
+/**
+ * Keeps the `dark` class on <html> in step with the theme, and the colour of the bar around the
+ * installed app. Mount once.
+ */
 export function useApplyTheme() {
   const theme = useTheme()
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark')
+    const root = document.documentElement
+    root.classList.toggle('dark', theme === 'dark')
+    const panel = getComputedStyle(root).getPropertyValue('--panel')
+    if (panel) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', panel)
   }, [theme])
 }

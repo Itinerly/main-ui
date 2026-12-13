@@ -19,5 +19,5 @@
     "types": ["vite/client", "bun"],
     "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["src", "scripts", "test", "mock", "vite.config.ts"]
+  "include": ["src", "scripts", "test", "mock", "vite.config.ts", "pwa.config.ts"]
 }

@@ -33,6 +33,7 @@ the backend does. To refresh the recordings, run `main-platform` with OTP and th
 | `dev`               | Dev server                                                                        |
 | `dev:mock`          | Dev server with the API answered from `mock/`, no backend needed                  |
 | `build` / `preview` | Production build into `dist/`, and a local preview of it                          |
+| `preview:mock`      | Build, then preview it with the mock API. Add `--host` to open it on a phone      |
 | `test`              | Unit and component tests (`bun test`)                                             |
 | `lint` / `format`   | Biome: check, or fix and format                                                   |
 | `typecheck`         | `tsc --noEmit`                                                                    |
