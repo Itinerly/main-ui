@@ -1,6 +1,6 @@
 # Itinerly UI
 
-The web app for [Itinerly](../main-platform): plan a day in a city, compare a few possible
+The web app for [Itinerly](../main-platform): plan one or more days in a city, compare a few possible
 routes on a map, and explore the places around you.
 
 React + TypeScript, built and run with Bun and Vite. It talks to the `main-platform` API and
@@ -17,10 +17,14 @@ bun run dev:mock       # the same, with no backend: API answered from recorded d
 The API comes from `main-platform` (`docker compose up` there). Settings live in `.env`
 (template: [`.env.example`](.env.example)); the defaults work as is.
 
+A build can be installed as an app, and the route opened last works without a connection
+([how](CONTRIBUTING.md#installed-and-offline)).
+
 ### Without the backend
 
 `bun run dev:mock` answers `/api` from real responses saved in [`mock/`](mock): the city
-list, every place in Poznań and two solved plans (by public transport, and walking only).
+list, every place in Poznań, and a solved one-day plan and five-day trip, each by public
+transport and walking only. Shorter trips are cut from the five-day one.
 
 It checks each request against the backend's contract and refuses a bad one with a 422, as
 the backend does. To refresh the recordings, run `main-platform` with OTP and then

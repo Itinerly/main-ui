@@ -17,18 +17,20 @@ afterEach(cleanup)
 describe('InterestChips', () => {
   test('every kind starts neutral, with no summary in the header', () => {
     render(<Harness />)
-    expect(screen.queryByText(/loved|avoided/)).toBeNull()
+    expect(screen.queryByText(/Reset/)).toBeNull()
     expect(screen.getByRole('button', { name: 'Museum, neutral. Click to change.' })).toBeDefined()
     expect(screen.queryByRole('button', { name: /other/i })).toBeNull()
   })
 
-  test('a click moves a kind from neutral to loved to avoided and back', () => {
+  test('a click moves a kind from neutral to loved to avoided to never and back', () => {
     render(<Harness />)
     fireEvent.click(screen.getByRole('button', { name: /^Museum, neutral/ }))
     expect(latest).toEqual({ museum: 'love' })
     fireEvent.click(screen.getByRole('button', { name: /^Museum, loved/ }))
     expect(latest).toEqual({ museum: 'hate' })
     fireEvent.click(screen.getByRole('button', { name: /^Museum, avoided/ }))
+    expect(latest).toEqual({ museum: 'never' })
+    fireEvent.click(screen.getByRole('button', { name: /^Museum, never visited/ }))
     expect(latest).toEqual({})
   })
 

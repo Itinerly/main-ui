@@ -165,6 +165,11 @@ export interface components {
             bounds: components["schemas"]["BBoxResponse"];
             /** @description Where a map of the area opens: its boundary's centroid. */
             center: components["schemas"]["AreaCenterResponse"];
+            /**
+             * Country
+             * @description English display name of the country the area is in, e.g. `Poland`.
+             */
+            country: string;
             /** @description What a client may offer in this area beyond planning. */
             features: components["schemas"]["AreaFeaturesResponse"];
             /**
@@ -635,8 +640,6 @@ export interface components {
         /**
          * PersonalizationSchema
          * @description What personalizing the request worked out, the same for every alternative; empty without preferences.
-         *
-         *     Why each place fits is on its stop (`schedule[].reasons`).
          */
         PersonalizationSchema: {
             /**
@@ -812,13 +815,6 @@ export interface components {
             polish: string;
         };
         /**
-         * ReasonKind
-         * @description What a reason is about. Must-visit, loved categories, searches and met preferences speak for a POI;
-         *     hated categories and unmet preferences against it; unknown is a fact a preference needs that nobody knows.
-         * @enum {string}
-         */
-        ReasonKind: "must_visit" | "loved_category" | "search" | "preference_met" | "hated_category" | "preference_unmet" | "unknown";
-        /**
          * ScheduledStopSchema
          * @description A scheduled visit to an attraction (or start/end location).
          */
@@ -841,11 +837,6 @@ export interface components {
             name: string;
             /** Node Id */
             node_id: string;
-            /**
-             * Reasons
-             * @description Why the place fits the traveller's preferences, what speaks for it first. Empty for the start and end, and without preferences.
-             */
-            reasons: components["schemas"]["StopReasonSchema"][];
             /** Visit Duration Minutes */
             visit_duration_minutes: number;
             /**
@@ -869,19 +860,6 @@ export interface components {
             /**
              * Text
              * @description The search, as sent with its whitespace collapsed.
-             */
-            text: string;
-        };
-        /**
-         * StopReasonSchema
-         * @description One reason a place fits the traveller, or does not, as a sentence to show them.
-         */
-        StopReasonSchema: {
-            /** @description What the reason is about: `must_visit`, `loved_category`, `search` and `preference_met` speak for the place, `hated_category` and `preference_unmet` against it, and `unknown` is a fact a preference needs that is not known. */
-            kind: components["schemas"]["ReasonKind"];
-            /**
-             * Text
-             * @description The reason for the traveller, e.g. "Matches your search 'street art'".
              */
             text: string;
         };
@@ -1034,7 +1012,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description The server failed, e.g. the database is unreachable or the service is not wired with the area registry. */
+            /** @description The server failed, e.g. the database is unreachable. */
             500: {
                 headers: {
                     [name: string]: unknown;

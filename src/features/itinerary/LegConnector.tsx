@@ -33,7 +33,7 @@ function Ride({ leg }: { leg: Leg }) {
     line?.fromStop && line.toStop && `${line.fromStop} → ${line.toStop}`,
   )
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1">
       <span className="flex items-center gap-2 text-[13px] text-secondary-foreground">
         <LineBadge leg={leg} />
         {joined(
@@ -63,8 +63,8 @@ export function LegConnector({ hop }: { hop: Hop }) {
   return (
     <div
       className={cn(
-        // 30px in, so the 2px rail sits under the centre of the 30px markers.
-        'ml-[30px] flex flex-col gap-1.5 border-l-2 py-3 pl-[22px]',
+        // So far in that the 2px rail sits under the centre of the 30px markers.
+        'ml-[23px] flex flex-col gap-1 border-l-2 pl-[26px] max-md:py-1 md:ml-[29px] md:py-2',
         unrouted || estimated
           ? 'border-dotted border-warning'
           : rides.length > 0

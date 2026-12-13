@@ -1,6 +1,11 @@
 import { client } from './client'
 import { unwrap } from './errors'
-import type { ItineraryRequest, ItineraryResponse } from './types'
+import type {
+  ItineraryRequest,
+  ItineraryResponse,
+  MultiDayItineraryRequest,
+  MultiDayItineraryResponse,
+} from './types'
 
 /** One function per backend operation. Features call these, never `client` directly. */
 
@@ -19,4 +24,12 @@ export function solveItinerary(
   signal?: AbortSignal,
 ): Promise<ItineraryResponse> {
   return unwrap(client.POST('/solver/itinerary', { body: request, signal }))
+}
+
+/** A trip's alternatives, its days solved together so no place is visited twice. */
+export function solveMultiDayItinerary(
+  request: MultiDayItineraryRequest,
+  signal?: AbortSignal,
+): Promise<MultiDayItineraryResponse> {
+  return unwrap(client.POST('/solver/itinerary/multi-day', { body: request, signal }))
 }

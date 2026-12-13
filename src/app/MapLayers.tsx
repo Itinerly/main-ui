@@ -1,71 +1,67 @@
-import { useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
-import { useCallback, useEffect } from 'react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useCallback } from 'react'
 import { useMap } from 'react-map-gl/maplibre'
-import { RouteLayers } from '@/features/itinerary'
+import { RouteLayers, useStopInView } from '@/features/itinerary'
 import { flyToPlace, type LngLat } from '@/features/map'
-import { StartPicker, StartPin, usePlanner, usePlanQuery, usePlanSolving } from '@/features/planner'
-import { PoiLayer, PoiPopup, usePois } from '@/features/pois'
+import {
+  PlaceActions,
+  PointPicker,
+  PointPins,
+  usePlanner,
+  usePlanQuery,
+  usePlanSolving,
+} from '@/features/planner'
+import { PoiLayer, PoiPopup, usePois, useSearchedPois } from '@/features/pois'
+import { useIsPhone } from '@/shared/lib/media'
+import { useShownPath } from './shownPath'
 
-type Mode = 'form' | 'results' | 'explore'
-
-/** Which kind of page is showing: the plan form, its results, or Explore. */
-export function useMode(): Mode {
-  const pathname = useRouterState({ select: (s) => s.location.pathname })
-  if (pathname.startsWith('/explore')) return 'explore'
-  if (pathname.startsWith('/plan/results')) return 'results'
-  return 'form'
+/** Whether the Explore tab is open, rather than Plan. */
+export function useExploring(): boolean {
+  return useShownPath().startsWith('/explore')
 }
 
 function ExploreLayer() {
-  // Not strict: during the switch to or from /explore, the path can change a moment before
-  // the route match does.
   const poi = useSearch({ strict: false, select: (s) => s.poi })
   const { data: pois } = usePois()
+  const searched = useSearchedPois(pois)
   const navigate = useNavigate()
   const select = useCallback(
     (id: string | null) =>
       navigate({ to: '/explore', search: id ? { poi: id } : {}, replace: true }),
     [navigate],
   )
-  return pois ? <PoiLayer pois={pois} selectedId={poi ?? null} onSelect={select} /> : null
+  return pois ? (
+    <PoiLayer
+      pois={searched}
+      selectedId={poi ?? null}
+      onSelect={select}
+      cardActions={(selected) => <PlaceActions poi={selected} />}
+    />
+  ) : null
 }
 
-/**
- * The card of the open route's place picked in the sidebar or on the map (?poi=). Clicking
- * the map anywhere but a place closes it.
- */
+/** The card of the open route's place picked in the sidebar or on the map (?poi=). */
 function RoutePlaceCard({ id, onClose }: { id: string; onClose: () => void }) {
   const { data: pois } = usePois()
-  const { current: mapRef } = useMap()
   const poi = pois?.find((p) => p.id === id)
-
-  useEffect(() => {
-    const map = mapRef?.getMap()
-    if (!map) return
-    const onClick = (event: { originalEvent: MouseEvent }) => {
-      const target = event.originalEvent.target
-      if (target instanceof Element && target.closest('.maplibregl-marker')) return
-      onClose()
-    }
-    map.on('click', onClick)
-    return () => {
-      map.off('click', onClick)
-    }
-  }, [mapRef, onClose])
-
-  return poi ? <PoiPopup poi={poi} onClose={onClose} /> : null
+  return poi ? <PoiPopup poi={poi} onClose={onClose} actions={<PlaceActions poi={poi} />} /> : null
 }
 
 /**
- * What the map shows, decided by the current page:
- * - the active plan's routes on the results and on Explore (interactive only on the list),
- *   not on the form, where a new plan is being set up;
- * - on an open route, the card of the place picked in the sidebar or on the map;
- * - the start pin: draggable on the form, fixed (pulsing while it solves) on the results;
- * - every place while exploring.
+ * What the map shows. Both tabs have the same map, set by the Plan page you are on or last left:
+ * - setting a plan up: the start and end pins;
+ * - a plan's results: its routes, on the day picked or on all of them, an open one always whole,
+ *   with fixed start and end pins (pulsing while it solves).
+ *
+ * The Plan tab can change it: drag pins, open routes, days and places. The start page and Explore only
+ * look at it, and Explore adds every place on top, or the ones that fit its search.
  */
 export function MapLayers() {
-  const mode = useMode()
+  const exploring = useExploring()
+  const path = useShownPath()
+  const planning = path.startsWith('/plan')
+  const onForm = path === '/plan'
+  const phone = useIsPhone()
   const active = usePlanner((s) => s.active)
   const { data: plan } = usePlanQuery(active?.search ?? null)
   const solving = usePlanSolving()
@@ -74,52 +70,74 @@ export function MapLayers() {
 
   const openAlternative = useCallback(
     (id: string) => {
-      if (active) navigate({ to: '/plan/results/$alt', params: { alt: id }, search: active.search })
+      if (!active) return
+      navigate({
+        to: '/plan/results/$alt',
+        params: { alt: id },
+        search: { ...active.search, day: active.day ?? undefined },
+      })
     },
     [active, navigate],
   )
 
-  // The open route's place, kept in its page's address.
-  const placeId = useSearch({ strict: false, select: (s) => s.poi })
+  // The open route's place, kept in its page's address. On Explore, ?poi= is ExploreLayer's.
+  const poi = useSearch({ strict: false, select: (s) => s.poi })
+  const placeId = exploring ? null : (poi ?? null)
   const focusedId = active?.focusedId ?? null
+  const openDay = active?.day ?? 0
   const openPlace = useCallback(
-    (id: string | null, position?: LngLat) => {
-      if (!active?.focusedId) return
-      if (mapRef && position) flyToPlace(mapRef, position)
-      navigate({
-        to: '/plan/results/$alt',
-        params: { alt: active.focusedId },
-        search: { ...active.search, day: active.dayIndex || undefined, poi: id ?? undefined },
-        replace: true,
-      })
+    (id: string, position: LngLat) => {
+      if (mapRef) flyToPlace(mapRef, position)
+      navigate({ to: '.', search: (prev) => ({ ...prev, poi: id }), replace: true })
     },
-    [active, mapRef, navigate],
+    [mapRef, navigate],
   )
-  const closePlace = useCallback(() => openPlace(null), [openPlace])
+  const closePlace = useCallback(
+    () => navigate({ to: '.', search: (prev) => ({ ...prev, poi: undefined }), replace: true }),
+    [navigate],
+  )
+  const viewStop = useStopInView((s) => s.view)
+  const changeDay = useCallback(
+    (day: number) => {
+      viewStop(null)
+      navigate({ to: '.', search: (prev) => ({ ...prev, day, poi: undefined }) })
+    },
+    [viewStop, navigate],
+  )
+  // A pin can be several days' start or end: the open day stays if it is one of them.
+  const openDayOfPin = (days: number[]) => {
+    const [first] = days
+    if (first !== undefined && !days.includes(openDay)) changeDay(first)
+  }
 
   return (
     <>
-      {plan && active && mode !== 'form' && (
+      {!active && <PointPicker interactive={planning} tapToMove={phone && onForm} />}
+      {active && plan && (
         <RouteLayers
           plan={plan}
-          focusedId={active.focusedId}
-          dayIndex={active.dayIndex}
-          interactive={mode === 'results' && active.focusedId === null}
-          fit={mode === 'results'}
-          markers={mode === 'results'}
+          focusedId={focusedId}
+          day={active.day}
+          interactive={planning && focusedId === null}
           onSelect={openAlternative}
-          selectedPlaceId={mode === 'results' ? (placeId ?? null) : null}
-          onPlaceClick={mode === 'results' ? openPlace : undefined}
+          selectedPlaceId={placeId}
+          onPlaceOpen={planning ? openPlace : undefined}
+          onDayClick={planning ? changeDay : undefined}
+          onEmptyClick={placeId ? closePlace : undefined}
         />
       )}
-      {mode === 'results' && focusedId && placeId && (
-        <RoutePlaceCard id={placeId} onClose={closePlace} />
+      {active && (
+        <PointPins
+          search={active.search}
+          day={focusedId ? null : active.day}
+          pulsing={solving}
+          onClick={
+            planning && focusedId && active.search.days.length > 1 ? openDayOfPin : undefined
+          }
+        />
       )}
-      {mode === 'form' && <StartPicker />}
-      {mode === 'results' && active && (
-        <StartPin lat={active.search.lat} lon={active.search.lon} pulsing={solving} />
-      )}
-      {mode === 'explore' && <ExploreLayer />}
+      {focusedId && placeId && <RoutePlaceCard id={placeId} onClose={closePlace} />}
+      {exploring && <ExploreLayer />}
     </>
   )
 }

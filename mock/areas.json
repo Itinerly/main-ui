@@ -2,6 +2,7 @@
   {
     "slug": "poznan",
     "name": "Poznań",
+    "country": "Poland",
     "timezone": "Europe/Warsaw",
     "center": {
       "lat": 52.4064603545856,

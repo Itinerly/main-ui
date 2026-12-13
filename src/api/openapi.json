@@ -45,6 +45,11 @@
             "$ref": "#/components/schemas/AreaCenterResponse",
             "description": "Where a map of the area opens: its boundary's centroid."
           },
+          "country": {
+            "description": "English display name of the country the area is in, e.g. `Poland`.",
+            "title": "Country",
+            "type": "string"
+          },
           "features": {
             "$ref": "#/components/schemas/AreaFeaturesResponse",
             "description": "What a client may offer in this area beyond planning."
@@ -68,6 +73,7 @@
         "required": [
           "slug",
           "name",
+          "country",
           "timezone",
           "center",
           "bounds",
@@ -1009,7 +1015,7 @@
       },
       "PersonalizationSchema": {
         "additionalProperties": false,
-        "description": "What personalizing the request worked out, the same for every alternative; empty without preferences.\n\nWhy each place fits is on its stop (`schedule[].reasons`).",
+        "description": "What personalizing the request worked out, the same for every alternative; empty without preferences.",
         "properties": {
           "searches": {
             "description": "How each of `preferences.searches` was read.",
@@ -1423,20 +1429,6 @@
         "title": "QueryExpansionSchema",
         "type": "object"
       },
-      "ReasonKind": {
-        "description": "What a reason is about. Must-visit, loved categories, searches and met preferences speak for a POI;\nhated categories and unmet preferences against it; unknown is a fact a preference needs that nobody knows.",
-        "enum": [
-          "must_visit",
-          "loved_category",
-          "search",
-          "preference_met",
-          "hated_category",
-          "preference_unmet",
-          "unknown"
-        ],
-        "title": "ReasonKind",
-        "type": "string"
-      },
       "ScheduledStopSchema": {
         "additionalProperties": false,
         "description": "A scheduled visit to an attraction (or start/end location).",
@@ -1481,14 +1473,6 @@
             "title": "Node Id",
             "type": "string"
           },
-          "reasons": {
-            "description": "Why the place fits the traveller's preferences, what speaks for it first. Empty for the start and end, and without preferences.",
-            "items": {
-              "$ref": "#/components/schemas/StopReasonSchema"
-            },
-            "title": "Reasons",
-            "type": "array"
-          },
           "visit_duration_minutes": {
             "title": "Visit Duration Minutes",
             "type": "number"
@@ -1504,8 +1488,7 @@
           "name",
           "arrival_time",
           "departure_time",
-          "visit_duration_minutes",
-          "reasons"
+          "visit_duration_minutes"
         ],
         "title": "ScheduledStopSchema",
         "type": "object"
@@ -1535,27 +1518,6 @@
           "expansion"
         ],
         "title": "SearchOutcomeSchema",
-        "type": "object"
-      },
-      "StopReasonSchema": {
-        "additionalProperties": false,
-        "description": "One reason a place fits the traveller, or does not, as a sentence to show them.",
-        "properties": {
-          "kind": {
-            "$ref": "#/components/schemas/ReasonKind",
-            "description": "What the reason is about: `must_visit`, `loved_category`, `search` and `preference_met` speak for the place, `hated_category` and `preference_unmet` against it, and `unknown` is a fact a preference needs that is not known."
-          },
-          "text": {
-            "description": "The reason for the traveller, e.g. \"Matches your search 'street art'\".",
-            "title": "Text",
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind",
-          "text"
-        ],
-        "title": "StopReasonSchema",
         "type": "object"
       },
       "TimeWindowResponse": {
@@ -1802,7 +1764,7 @@
                 }
               }
             },
-            "description": "The server failed, e.g. the database is unreachable or the service is not wired with the area registry."
+            "description": "The server failed, e.g. the database is unreachable."
           }
         },
         "summary": "List every POI in an area",

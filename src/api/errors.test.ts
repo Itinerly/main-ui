@@ -21,6 +21,13 @@ describe('toApiError', () => {
     expect(toApiError(409, problem(409, 'Already exists')).title).toBe('Already exists')
   })
 
+  test('never shows the status phrase of a server error', () => {
+    expect(toApiError(502, problem(502, 'Bad Gateway')).title).toBe('The server is not responding')
+    expect(toApiError(500, problem(500, 'Internal Server Error')).title).toBe(
+      'The server had a problem',
+    )
+  })
+
   test('reads FastAPI validation errors into field errors', () => {
     const error = toApiError(422, {
       detail: [

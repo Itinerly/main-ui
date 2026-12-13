@@ -1,41 +1,65 @@
-import { createFileRoute, Link, Outlet } from '@tanstack/react-router'
-import { useEffect } from 'react'
-import { planSearchSchema, planSettings, usePlanner } from '@/features/planner'
-import { Notice } from '@/shared/ui/notice'
+import { createFileRoute, Link, Outlet, useNavigate } from '@tanstack/react-router'
+import { useArea } from '@/features/area'
+import { type PlanSearch, planSearchSchema, ReplanBar, switchArea } from '@/features/planner'
+import { Button } from '@/shared/ui/button'
+import { ErrorCard } from '@/shared/ui/status-card'
 
 /**
  * The plan's settings live in this route's URL. Child pages (the list, one route) read them
- * from here, and the map draws whatever plan was shown last.
+ * from here, and put the plan on the map.
  */
 function ResultsLayout() {
-  // The address also carries the child pages' own settings (sort, day, place). Only the plan's
-  // matter: sorting the list must not swap the plan on the map for one that is not solved.
-  const search = Route.useSearch({ select: planSettings })
-  const showPlan = usePlanner((s) => s.showPlan)
-  useEffect(() => showPlan(search), [search, showPlan])
-  return <Outlet />
+  const navigate = useNavigate()
+  const city = Route.useSearch({ select: (s) => s.area })
+  // A city the server does not have: `useArea` stands in another, which this plan does not fit.
+  if (useArea().slug !== city) {
+    return (
+      <BrokenLink title="This city is not available">
+        The plan is for a city Itinerly cannot plan in right now.
+      </BrokenLink>
+    )
+  }
+  return (
+    <>
+      <Outlet />
+      <ReplanBar onReplan={(next) => navigate({ to: '/plan/results', search: next })} />
+    </>
+  )
 }
 
-function BadLink() {
+function BrokenLink({ title, children }: { title: string; children: string }) {
   return (
-    <div className="px-[22px] pt-1.5">
-      <Notice
-        tone="warning"
-        title="This plan link is incomplete"
-        action={
-          <Link to="/plan" className="font-medium text-link hover:text-foreground">
-            Start a new plan
-          </Link>
+    <div className="px-4 pt-1">
+      <ErrorCard
+        className="mt-6 md:mt-24"
+        title={title}
+        actions={
+          <Button asChild>
+            <Link to="/plan">Start a new plan</Link>
+          </Button>
         }
       >
-        Some of its settings are missing or not valid.
-      </Notice>
+        {children}
+      </ErrorCard>
     </div>
   )
 }
 
+function BadLink() {
+  return (
+    <BrokenLink title="This plan link is incomplete">
+      Some of its settings are missing or not valid.
+    </BrokenLink>
+  )
+}
+
 export const Route = createFileRoute('/plan/results')({
-  validateSearch: planSearchSchema,
+  // A function, so links in the app are typed by what the schema returns, not what it accepts.
+  validateSearch: (raw: Record<string, unknown>): PlanSearch => planSearchSchema.parse(raw),
+  // A plan opens in its own city, whichever was picked before. Not when a link is only hovered.
+  beforeLoad: ({ search, preload }) => {
+    if (!preload) switchArea(search.area)
+  },
   component: ResultsLayout,
   errorComponent: BadLink,
 })

@@ -1,20 +1,34 @@
 import type { FeatureCollection, Point } from 'geojson'
-import { useEffect, useMemo } from 'react'
+import { type ReactNode, useEffect, useMemo } from 'react'
+import { createPortal } from 'react-dom'
 import { Layer, Popup, Source, useMap } from 'react-map-gl/maplibre'
 import type { Poi } from '@/api'
 import { useMapImages } from '@/features/map'
 import { MAP_INK } from '@/shared/lib/colors'
+import { useIsPhone } from '@/shared/lib/media'
 import { useTheme } from '@/shared/lib/theme'
 import { CATEGORIES, primaryCategory } from './categories'
 import { DOT_ICON, iconName, POI_ICONS } from './mapIcons'
-import { PoiCard } from './PoiCard'
+import { PoiCard, type PoiCardProps } from './PoiCard'
 import { byPopularity, poiName } from './poi'
 
 const LAYER = 'pois'
 const SELECTED_LAYER = 'pois-selected'
 
-/** A place's card, open over the map at the place. Render inside <MapView>. */
-export function PoiPopup({ poi, onClose }: { poi: Poi; onClose: () => void }) {
+/**
+ * A place's card, open over the map at the place. A phone's map has no room for it, so there it
+ * comes up from the bottom of the screen, over the sheet. Render inside <MapView>.
+ */
+export function PoiPopup({ poi, onClose, actions }: PoiCardProps) {
+  const phone = useIsPhone()
+  if (phone) {
+    return createPortal(
+      <div className="fixed inset-x-0 bottom-0 z-20 flex max-h-[62dvh] animate-in flex-col duration-300 slide-in-from-bottom">
+        <PoiCard key={poi.id} poi={poi} onClose={onClose} actions={actions} />
+      </div>,
+      document.body,
+    )
+  }
   return (
     <Popup
       longitude={poi.location.lon}
@@ -27,7 +41,7 @@ export function PoiPopup({ poi, onClose }: { poi: Poi; onClose: () => void }) {
       // Above any HTML markers, such as a route's numbered places.
       style={{ zIndex: 10 }}
     >
-      <PoiCard poi={poi} onClose={onClose} />
+      <PoiCard poi={poi} onClose={onClose} actions={actions} />
     </Popup>
   )
 }
@@ -36,10 +50,12 @@ interface PoiLayerProps {
   pois: Poi[]
   selectedId: string | null
   onSelect: (id: string | null) => void
+  /** What the selected place's card offers to do. */
+  cardActions?: (poi: Poi) => ReactNode
 }
 
 /** Every place as a clickable icon, with a popup for the selected one. Render inside <MapView>. */
-export function PoiLayer({ pois, selectedId, onSelect }: PoiLayerProps) {
+export function PoiLayer({ pois, selectedId, onSelect, cardActions }: PoiLayerProps) {
   const ready = useMapImages(POI_ICONS)
   const theme = useTheme()
   const { current: mapRef } = useMap()
@@ -125,7 +141,9 @@ export function PoiLayer({ pois, selectedId, onSelect }: PoiLayerProps) {
           }}
         />
       </Source>
-      {selected && <PoiPopup poi={selected} onClose={() => onSelect(null)} />}
+      {selected && (
+        <PoiPopup poi={selected} onClose={() => onSelect(null)} actions={cardActions?.(selected)} />
+      )}
     </>
   )
 }

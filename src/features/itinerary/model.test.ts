@@ -1,21 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import type {
-  ItineraryResponse,
-  LegResponse,
-  ScheduledStopResponse,
-  SolutionResponse,
-  StopReason,
-} from '@/api'
-import { sortAlternatives, toMultiDayPlan, toPath, toPlan } from './model'
+import type { ItineraryResponse, LegResponse, ScheduledStopResponse, SolutionResponse } from '@/api'
+import { byScore, onDay, toMultiDayPlan, toPath, toPlan } from './model'
 
-function stop(
-  id: string,
-  lat: number,
-  lon: number,
-  at: string,
-  visit = 0,
-  reasons: StopReason[] = [],
-): ScheduledStopResponse {
+function stop(id: string, lat: number, lon: number, at: string, visit = 0): ScheduledStopResponse {
   return {
     node_id: id,
     name: id,
@@ -25,7 +12,6 @@ function stop(
     wait_minutes: 0,
     lat,
     lon,
-    reasons,
   }
 }
 
@@ -42,8 +28,6 @@ function walk(from: string, to: string, path: number[][]): LegResponse {
   }
 }
 
-const LOVED: StopReason[] = [{ kind: 'loved_category', text: 'You love historical sites' }]
-
 function solution(startId: string, places: string[], utility: number): SolutionResponse {
   const ids = [startId, ...places, startId]
   return {
@@ -56,7 +40,6 @@ function solution(startId: string, places: string[], utility: number): SolutionR
         16.9 + i * 0.01,
         `2026-12-05T${String(9 + i).padStart(2, '0')}:00:00Z`,
         60,
-        id === 'castle' ? LOVED : [],
       ),
     ),
     // The second hop failed to route: an empty list.
@@ -108,10 +91,6 @@ describe('toPlan', () => {
     ])
   })
 
-  test('keeps why each place fits', () => {
-    expect(day?.stops.map((s) => s.reasons)).toEqual([[], LOVED, [], []])
-  })
-
   test('gives each hop its own ends instead of relying on list position', () => {
     expect(day?.hops.map((h) => [h.fromId, h.toId])).toEqual([
       ['uuid-a', 'castle'],
@@ -138,7 +117,7 @@ describe('toPlan', () => {
   })
 
   test('sorting keeps the solver number, which picks the colour', () => {
-    const sorted = sortAlternatives(plan.alternatives, 'score')
+    const sorted = byScore(plan.alternatives)
     expect(sorted.map((a) => a.number)).toEqual([2, 1])
   })
 })
@@ -173,6 +152,12 @@ describe('toMultiDayPlan', () => {
   test('counts the places and totals of the whole trip', () => {
     expect(trip?.totals.places).toBe(3)
     expect(trip?.totals.visitMinutes).toBe(240)
+  })
+
+  test("keeps each day's own places, score and totals", () => {
+    if (!trip) throw new Error('no trip')
+    expect(onDay(trip, 1)).toMatchObject({ score: 7, totals: { places: 2, visitMinutes: 120 } })
+    expect(onDay(trip, null).score).toBe(12)
   })
 })
 

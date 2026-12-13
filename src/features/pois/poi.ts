@@ -1,5 +1,5 @@
 import type { Poi } from '@/api'
-import { weekdayIn } from '@/shared/lib/time'
+import { weekdayIn, weekdayOf } from '@/shared/lib/time'
 
 export function poiName(poi: Poi): string {
   return poi.name_en ?? poi.name_pl ?? 'Unnamed place'
@@ -27,6 +27,20 @@ export function byPopularity(pois: Poi[]): Poi[] {
   )
 }
 
+/** Lower case without accents, so "poznan" finds "Poznań". Unicode has no plain form of "ł". */
+const plain = (text: string) =>
+  text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ł', 'l')
+
+/** The places whose English or Polish name has every typed word, in the order given. */
+export function findByName(pois: Poi[], typed: string): Poi[] {
+  const words = plain(typed).split(/\s+/).filter(Boolean)
+  if (words.length === 0) return []
+  return pois.filter((poi) => {
+    const names = plain(`${poi.name_en ?? ''} ${poi.name_pl ?? ''}`)
+    return words.every((word) => names.includes(word))
+  })
+}
+
 /** `'60 min'`: how long people usually stay, or null when unknown. */
 export function typicalVisit(poi: Poi): string | null {
   const visit = poi.visit_duration
@@ -37,6 +51,11 @@ export type TodayHours =
   | { kind: 'unknown' }
   | { kind: 'closed' }
   | { kind: 'open'; windows: { start: string; end: string }[] }
+
+/** Whether the place is known to be closed all day on a date. */
+export function closedOn(poi: Poi, date: string): boolean {
+  return poi.opening_hours !== null && (poi.opening_hours[weekdayOf(date)] ?? []).length === 0
+}
 
 /** Opening hours for today in the place's own timezone. */
 export function todayHours(poi: Poi, now = new Date()): TodayHours {

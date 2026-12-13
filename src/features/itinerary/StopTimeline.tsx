@@ -1,10 +1,11 @@
-import { Fragment, useEffect, useRef } from 'react'
+import { Fragment, type ReactNode, useEffect, useRef } from 'react'
 import { formatMinutes } from '@/shared/lib/format'
 import { formatClock } from '@/shared/lib/time'
 import { cn } from '@/shared/lib/utils'
-import { useStopHover } from './hover'
+import { stopKey, useStopInView } from './inView'
 import { LegConnector } from './LegConnector'
 import type { Day, Stop } from './model'
+import { useScrolledTo } from './useScrolledTo'
 
 const ENDPOINT_MARK = { start: 'S', end: 'E' } as const
 
@@ -31,31 +32,43 @@ interface StopTimelineProps {
   /** The place whose card is open on the map. */
   selectedId: string | null
   onStopClick: (stop: Stop) => void
-  /** The cursor or keyboard focus entered a stop (null: it left). */
-  onStopHover: (stop: Stop | null) => void
+  onReadOn: () => void
+  /** What to show at the end of a place's row, such as that it was picked as a must. */
+  stopMark?: (stop: Stop) => ReactNode
 }
 
 /**
- * The day from start to end: each stop in its own box, and how you get to the next one. A
- * place hovered on the map lights up here too, and scrolls into view.
+ * The day from start to end: each stop, in a box of its own on wide screens, and how you get to the
+ * next one. The stop scrolled to or clicked lights up here, and on the map, which centres on it.
  */
 export function StopTimeline({
   day,
   timeZone,
   selectedId,
   onStopClick,
-  onStopHover,
+  onReadOn,
+  stopMark,
 }: StopTimelineProps) {
-  const hoveredId = useStopHover((s) => s.id)
-  const hoverSource = useStopHover((s) => s.source)
+  const inView = useStopInView((s) => s.key)
+  const litKey = selectedId ?? inView
   const list = useRef<HTMLOListElement>(null)
-
-  useEffect(() => {
-    if (!hoveredId || hoverSource !== 'map') return
-    list.current
-      ?.querySelector(`[data-stop="${CSS.escape(hoveredId)}"]`)
-      ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-  }, [hoveredId, hoverSource])
+  const view = useStopInView((s) => s.view)
+  const clicked = useStopInView((s) => (s.by === 'scroll' ? null : s.key))
+  useScrolledTo(
+    list,
+    (key, byHand) => {
+      // Only scrolling by hand reads on past a stop that was clicked.
+      if (!byHand && (selectedId || useStopInView.getState().by !== 'scroll')) return
+      if (selectedId) onReadOn()
+      view(key)
+    },
+    clicked,
+    (key) => {
+      const stop = day.stops.find((s) => stopKey(s) === key)
+      if (stop) onStopClick(stop)
+    },
+  )
+  useEffect(() => () => view(null), [view])
 
   return (
     <ol ref={list} className="flex flex-col">
@@ -65,27 +78,21 @@ export function StopTimeline({
         return (
           // biome-ignore lint/suspicious/noArrayIndexKey: start and end can share an id; order is fixed
           <Fragment key={`${stop.id}-${i}`}>
-            <li data-stop={stop.id}>
+            <li data-item={stopKey(stop)}>
               <button
                 type="button"
                 onClick={() => onStopClick(stop)}
-                onMouseEnter={() => onStopHover(stop)}
-                onMouseLeave={() => onStopHover(null)}
-                onFocus={() => onStopHover(stop)}
-                onBlur={() => onStopHover(null)}
                 disabled={!stop.position}
                 aria-pressed={stop.kind === 'place' ? stop.id === selectedId : undefined}
                 className={cn(
-                  'flex w-full items-center gap-3.5 rounded-card border bg-card px-4 py-3.5 text-left text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-ring',
-                  stop.kind === 'place' && stop.id === selectedId
-                    ? 'border-(--route)'
-                    : stop.kind === 'place' && stop.id === hoveredId
-                      ? 'border-edge bg-raised'
-                      : 'border-card-border enabled:hover:border-edge enabled:hover:bg-raised',
+                  'flex w-full items-center gap-3 rounded-card border px-3.5 py-2 text-left text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-ring max-md:px-2 max-md:py-1.5 md:bg-card',
+                  stopKey(stop) === litKey
+                    ? 'border-(--route) bg-card'
+                    : 'border-transparent md:border-card-border enabled:hover:border-edge enabled:hover:bg-raised',
                 )}
               >
                 <StopMarker stop={stop} />
-                <span className="flex min-w-0 flex-col gap-[3px]">
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="text-[15px] leading-[1.3] font-medium">{stop.name}</span>
                   <span className="text-[13px] text-muted-foreground">
                     {stop.kind === 'start' ? `Leave ${time}` : `Arrive ${time}`}
@@ -99,6 +106,7 @@ export function StopTimeline({
                     )}
                   </span>
                 </span>
+                {stop.kind === 'place' && stopMark?.(stop)}
               </button>
             </li>
             {hop && (

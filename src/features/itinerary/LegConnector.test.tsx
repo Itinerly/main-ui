@@ -42,20 +42,20 @@ afterEach(cleanup)
 describe('LegConnector', () => {
   test('a walk says how long and how far', () => {
     render(<LegConnector hop={hop([walk])} />)
-    expect(screen.getByText('Walk · 6m · 450 m')).toBeDefined()
+    expect(screen.getByText('Walk · 6 min · 450 m')).toBeDefined()
   })
 
   test('a ride shows its line, time, distance, direction and stops', () => {
     render(<LegConnector hop={hop([walk, tram], 19)} />)
     expect(screen.getByText('8')).toBeDefined()
-    expect(screen.getByText(/Tram · 13m · 2.4 km/)).toBeDefined()
+    expect(screen.getByText(/Tram · 13 min · 2.4 km/)).toBeDefined()
     expect(screen.getByText('towards Miłostowo · Plac Wielkopolski → Katedra')).toBeDefined()
-    expect(screen.getByText('Walk · 6m · 450 m')).toBeDefined()
+    expect(screen.getByText('Walk · 6 min · 450 m')).toBeDefined()
   })
 
   test('a hop with no route says so', () => {
     render(<LegConnector hop={hop([], 25)} />)
-    expect(screen.getByText('No route found · about 25m')).toBeDefined()
+    expect(screen.getByText('No route found · about 25 min')).toBeDefined()
   })
 
   test('an estimated hop warns that it was not routed', () => {

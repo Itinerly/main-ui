@@ -31,6 +31,10 @@ export type ItineraryRequest = Omit<Schemas['ItineraryRequest'], 'preferences'> 
   preferences?: Preferences
 }
 
+export type MultiDayItineraryRequest = Omit<Schemas['MultiDayItineraryRequest'], 'preferences'> & {
+  preferences?: Preferences
+}
+
 export type ItineraryResponse = Received<Schemas['ItineraryResponse']>
 export type MultiDayItineraryResponse = Received<Schemas['MultiDayItineraryResponse']>
 export type SolutionResponse = Received<Schemas['ItinerarySolutionResponse']>
@@ -38,7 +42,8 @@ export type MultiDaySolutionResponse = Received<Schemas['MultiDaySolutionRespons
 export type DaySolutionResponse = Received<Schemas['DaySolutionResponse']>
 export type LegResponse = Received<Schemas['LegSchema']>
 export type ScheduledStopResponse = Schemas['ScheduledStopSchema']
-export type StopReason = Schemas['StopReasonSchema']
+/** How one of the traveller's own searches was read, and whether any place matched it. */
+export type SearchOutcome = Schemas['SearchOutcomeSchema']
 export type TimetableNotice = Schemas['TimetableNoticeSchema']
 
 /** Every error the backend describes: its own problems, and FastAPI's request validation. */

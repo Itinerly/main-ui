@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Poi } from '@/api'
-import { byPopularity, typicalVisit } from './poi'
+import { byPopularity, findByName, typicalVisit } from './poi'
 
 function makePoi(id: string, overrides: Partial<Poi> = {}): Poi {
   return {
@@ -49,6 +49,23 @@ describe('byPopularity', () => {
   test('places nobody wrote about are listed by name', () => {
     const ids = byPopularity([makePoi('Zoo'), makePoi('Arsenal')]).map((p) => p.id)
     expect(ids).toEqual(['Arsenal', 'Zoo'])
+  })
+})
+
+describe('findByName', () => {
+  const brama = makePoi('gate', { name_en: 'Poznań Gate', name_pl: 'Brama Poznania' })
+  const slup = makePoi('column', { name_en: null, name_pl: 'Słup Maryjny' })
+  const find = (typed: string) => findByName([brama, slup], typed).map((p) => p.id)
+
+  test('finds a place by its English or Polish name, typed without accents', () => {
+    expect(find('poznan gate')).toEqual(['gate'])
+    expect(find('brama')).toEqual(['gate'])
+    expect(find('SLUP')).toEqual(['column'])
+  })
+
+  test('every word has to fit, and nothing typed finds nothing', () => {
+    expect(find('brama maryjny')).toEqual([])
+    expect(find('  ')).toEqual([])
   })
 })
 

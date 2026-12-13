@@ -31,10 +31,11 @@
   --foreground: #2e2a25;
   --heading: #1d1b18;
   --secondary-foreground: #5e5850;
-  --muted-foreground: #6a645c;
-  --label: #7a7369;
-  --faint: #8f887e;
-  --subtle: #9a9389;
+  --muted-foreground: #69635b;
+  /* As light as text can be and still have a contrast of 4.5 on what it is used on. */
+  --label: #756e65;
+  --faint: #6f6962;
+  --subtle: #66615a;
   --link: #6e5b43;
   --primary: #2e2a25;
   --primary-foreground: #f6f3ee;
@@ -43,7 +44,7 @@
   --accent: #ebe5dc;
   --accent-foreground: #2e2a25;
   --success: #4e7a58;
-  --warning: #a8723f;
+  --warning: #8e6035;
   --destructive: #b04a3c;
   /* Lines, from faintest: panel edges, cards, controls, floating things on the map. */
   --border: #ddd6cb;
@@ -54,7 +55,6 @@
   --input: #d8d0c4;
   --ring: #8a7558;
   --switch-off: #d3cbbf;
-  --spinner-track: #e0d9ce;
   /* The walking rail in a timeline, and the ring of a start or end marker. */
   --rail: #a69f94;
   --marker-ring: #b5ada1;
@@ -82,8 +82,8 @@
   --secondary-foreground: #aca79f;
   --muted-foreground: #a29d96;
   --label: #97928b;
-  --faint: #8b867f;
-  --subtle: #858079;
+  --faint: #8d8881;
+  --subtle: #87827b;
   --link: #cfc5b7;
   --primary: #e2dbd0;
   --primary-foreground: #1b1a18;
@@ -102,7 +102,6 @@
   --input: #302e2b;
   --ring: #cfc5b7;
   --switch-off: #3a3835;
-  --spinner-track: #33312e;
   --rail: #69655f;
   --marker-ring: #58544f;
   --overlay: rgb(30 29 27 / 0.94);
@@ -150,7 +149,6 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-switch-off: var(--switch-off);
-  --color-spinner-track: var(--spinner-track);
   --color-rail: var(--rail);
   --color-marker-ring: var(--marker-ring);
   --color-overlay: var(--overlay);
@@ -183,6 +181,19 @@
       opacity: 0;
     }
   }
+  /* A route drawing itself, for paths with pathLength and stroke-dasharray of 1. Without the
+     animation (reduced motion) the whole route shows. */
+  --animate-route-draw: route-draw 2.6s ease-in-out;
+  --animate-route-loop: route-draw 1.8s ease-in-out infinite;
+  @keyframes route-draw {
+    0% {
+      stroke-dashoffset: 1;
+    }
+    65%,
+    100% {
+      stroke-dashoffset: 0;
+    }
+  }
 }
 
 @layer base {
@@ -190,11 +201,16 @@
     @apply border-border outline-ring/50;
   }
   html,
-  body,
-  #root {
+  body {
     height: 100%;
   }
+  #root {
+    /* Not 100%, which on phones can reach under the browser's own bars. */
+    height: 100dvh;
+  }
   body {
+    /* The app never scrolls as a whole, so a pull on it must not bounce or reload it. */
+    overscroll-behavior: none;
     @apply bg-background text-foreground text-sm antialiased;
     font-variant-numeric: tabular-nums;
     scrollbar-color: var(--edge) transparent;
@@ -204,6 +220,31 @@
   h2,
   h3 {
     @apply text-heading font-semibold;
+  }
+}
+
+/* The bottom of the screen is the phone's own (a home bar): what is pinned there stays above it. */
+@utility pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+/* iOS zooms the whole page in on a focused field with smaller text than this. Outside any layer,
+   so that it beats the fields' own size. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* On phones the map's credits sit on the sheet's top edge, until that is up at the buttons. */
+@media (width < 48rem) {
+  .maplibregl-ctrl.maplibregl-ctrl-attrib {
+    font-size: 10.5px;
+  }
+  .maplibregl-ctrl-bottom-right {
+    bottom: min(var(--sheet-height), 100% - 110px);
   }
 }
 

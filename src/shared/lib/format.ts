@@ -1,9 +1,12 @@
-/** `95` -> `'1h 35m'`, `40` -> `'40m'`. For durations in a plan. */
+/**
+ * `95` -> `'1h 35m'`, `40` -> `'40 min'`. For durations in a plan. Alone, an "m" would read as
+ * metres next to a distance.
+ */
 export function formatMinutes(minutes: number): string {
   const rounded = Math.round(minutes)
   const hours = Math.floor(rounded / 60)
   const mins = rounded % 60
-  if (hours === 0) return `${mins}m`
+  if (hours === 0) return `${mins} min`
   return mins === 0 ? `${hours}h` : `${hours}h ${mins}m`
 }
 

@@ -1,6 +1,14 @@
 import { describe, expect, test } from 'bun:test'
-import type { Area, ItineraryRequest, ItineraryResponse } from '../src/api/types'
-import { handle, loadMock, type MockResponse } from './api'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { Readable } from 'node:stream'
+import type {
+  Area,
+  ItineraryRequest,
+  ItineraryResponse,
+  MultiDayItineraryRequest,
+  MultiDayItineraryResponse,
+} from '../src/api/types'
+import { handle, loadMock, type MockResponse, respond } from './api'
 
 const mock = loadMock()
 const { data, contract } = mock
@@ -28,6 +36,23 @@ const plan: ItineraryRequest = {
   engine: 'otp',
 }
 
+const { start: _start, start_time: _from, end_time: _to, ...tripWide } = plan
+const tripDay = (date: string, day_of_week: 'thursday' | 'friday', from: string) => ({
+  day_of_week,
+  start_latitude: area.center.lat,
+  start_longitude: area.center.lon,
+  start_time: `${date}T${from}:00+02:00`,
+  end_time: `${date}T20:00:00+02:00`,
+  max_pois: 25,
+})
+const trip: MultiDayItineraryRequest = {
+  ...tripWide,
+  days: [tripDay('2027-07-01', 'thursday', '09:00'), tripDay('2027-07-02', 'friday', '12:00')],
+}
+
+const solveTrip = (body: unknown) =>
+  handle(mock, 'POST', '/solver/itinerary/multi-day', new URLSearchParams(), body)
+
 const solve = (body: unknown) =>
   handle(mock, 'POST', '/solver/itinerary', new URLSearchParams(), body)
 
@@ -39,16 +64,13 @@ describe('recordings', () => {
     ['pois.json', 'GET', '/pois', data.pois],
     ['plan-transit.json', 'POST', '/solver/itinerary', data.plans.transit],
     ['plan-walk.json', 'POST', '/solver/itinerary', data.plans.walk],
+    ['trip-transit.json', 'POST', '/solver/itinerary/multi-day', data.trips.transit],
+    ['trip-walk.json', 'POST', '/solver/itinerary/multi-day', data.trips.walk],
   ] as const
 
   test.each(recordings)('mock/%s matches the backend contract', (_, method, path, body) => {
     const response = { status: 200, contentType: 'application/json', body }
     expect(contract.checkResponse(method, path, response)).toEqual([])
-  })
-
-  test('plans carry why each place fits', () => {
-    const places = data.plans.transit.alternatives.flatMap((a) => a.schedule.slice(1, -1))
-    expect(places.some((stop) => stop.reasons.length > 0)).toBe(true)
   })
 })
 
@@ -97,6 +119,13 @@ describe('mock API', () => {
     expect(gaps(moved)).toEqual(gaps(recorded))
   })
 
+  test('must-visit places that take longer than the day leave no routes', () => {
+    const must_visit = data.pois.slice(0, 40).map((poi) => poi.id)
+    const response = solve({ ...plan, preferences: { ...plan.preferences, must_visit } })
+    expect(response.status).toBe(200)
+    expect(alternativesOf(response)).toEqual([])
+  })
+
   test('walk-only requests get a plan without rides', () => {
     const legs = alternativesOf(solve({ ...plan, transit: false })).flatMap((a) => a.legs.flat())
     expect(legs.length).toBeGreaterThan(0)
@@ -111,11 +140,28 @@ describe('mock API', () => {
     expect(solve({ ...plan, area: 'gdansk' }).status).toBe(404)
   })
 
-  test('answers unknown paths, and the unrecorded multi-day solver, with 404', () => {
+  test('plans every day of a trip, each at its own date and start time', () => {
+    const { alternatives } = solveTrip(trip).body as MultiDayItineraryResponse
+    expect(alternatives).toHaveLength(3)
+    expect(alternatives[0]?.days.map((day) => day.schedule[0]?.departure_time)).toEqual([
+      '2027-07-01T09:00:00+02:00',
+      '2027-07-02T12:00:00+02:00',
+    ])
+  })
+
+  test('trips with the same days still differ from each other', () => {
+    const days = [0, 1, 2].map(() => trip.days[0])
+    const { alternatives } = solveTrip({ ...trip, days }).body as MultiDayItineraryResponse
+    expect(new Set(alternatives.map((a) => a.total_utility)).size).toBe(3)
+  })
+
+  test('refuses a trip longer than the backend plans', () => {
+    const [day] = trip.days
+    expect(solveTrip({ ...trip, days: Array(6).fill(day) }).status).toBe(422)
+  })
+
+  test('answers unknown paths with 404', () => {
     expect(get('/nope').status).toBe(404)
-    expect(
-      handle(mock, 'POST', '/solver/itinerary/multi-day', new URLSearchParams(), {}).status,
-    ).toBe(404)
   })
 })
 
@@ -153,6 +199,15 @@ describe('mock API request checks, as the backend does them', () => {
     })
   })
 
+  test('says how each search was read, and whether a place matches it', () => {
+    const searches = ['museum', 'cat submarine']
+    const { body } = solve({ ...plan, preferences: { ...plan.preferences, searches } })
+    expect((body as ItineraryResponse).personalization.searches).toMatchObject([
+      { text: 'museum', matched: true },
+      { text: 'cat submarine', matched: false },
+    ])
+  })
+
   test('rejects a plan request without a body', () => {
     expect(solve(null).body).toEqual({
       detail: [{ type: 'missing', loc: ['body'], msg: 'Field required' }],
@@ -168,6 +223,14 @@ describe('mock answers match the backend contract', () => {
     ['places without an area', 'GET', '/pois', {}, null],
     ['a plan', 'POST', '/solver/itinerary', {}, plan],
     ['a walking plan', 'POST', '/solver/itinerary', {}, { ...plan, transit: false }],
+    [
+      'a plan with searches',
+      'POST',
+      '/solver/itinerary',
+      {},
+      { ...plan, preferences: { searches: ['street art'] } },
+    ],
+    ['a trip', 'POST', '/solver/itinerary/multi-day', {}, trip],
     ['a plan in an unserved area', 'POST', '/solver/itinerary', {}, { ...plan, area: 'gdansk' }],
     ['an invalid plan', 'POST', '/solver/itinerary', {}, { ...plan, multi_day: true }],
   ]
@@ -175,5 +238,33 @@ describe('mock answers match the backend contract', () => {
   test.each(cases)('%s', (_, method, path, query, body) => {
     const response = handle(mock, method, path, new URLSearchParams(query), body)
     expect(contract.checkResponse(method, path, response)).toEqual([])
+  })
+})
+
+describe('a request that breaks while its body arrives', () => {
+  /** What `respond` passes on when reading the body fails with `error`. */
+  async function passedOn(error: Error): Promise<unknown[]> {
+    const body = Readable.from(
+      (async function* () {
+        yield Buffer.from('{"area":')
+        throw error
+      })(),
+    )
+    const req = Object.assign(body, { method: 'POST', url: '/solver/itinerary' })
+    const errors: unknown[] = []
+    await respond(mock, req as unknown as IncomingMessage, {} as ServerResponse, (e) =>
+      errors.push(e),
+    )
+    return errors
+  }
+
+  test('is dropped when the browser aborted it', async () => {
+    const aborted = Object.assign(new Error('aborted'), { code: 'ECONNRESET' })
+    expect(await passedOn(aborted)).toEqual([])
+  })
+
+  test('is passed to Vite when anything else went wrong', async () => {
+    const error = new Error('broken')
+    expect(await passedOn(error)).toEqual([error])
   })
 })

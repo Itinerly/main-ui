@@ -1,7 +1,18 @@
-export { AlternativeList, RouteSort } from './AlternativeList'
-export { useStopHover } from './hover'
+export { AlternativeList } from './AlternativeList'
 export { ItineraryDetail } from './ItineraryDetail'
-export { type Day, type Plan, planNotice, type SortKey, type Stop, toPlan } from './model'
+export { stopKey, useRouteInView, useStopInView, viewedRoute } from './inView'
+export {
+  type Day,
+  type Plan,
+  planNotices,
+  routeLetter,
+  type Stop,
+  toMultiDayPlan,
+  toPlan,
+} from './model'
 export { planCoordinates, RouteLayers } from './RouteLayers'
 export { RouteLegend } from './RouteLegend'
+export { useRouteNames } from './routeNames'
+export { SearchOutcomes } from './SearchOutcomes'
 export { TimetableNoticeBanner } from './TimetableNoticeBanner'
+export { useRouteColor } from './useRouteColor'

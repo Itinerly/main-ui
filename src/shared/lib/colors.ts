@@ -2,15 +2,16 @@
  * One colour per alternative, shared by the list and the map. Hues spread around the wheel so
  * routes tell apart at a glance, but softened to sit with the warm palette, and none near the
  * amber of estimated legs; the light shades are a step deeper to keep the same contrast on a
- * light map. Dark ink (`--on-color`) stays legible on every one of them.
+ * light map. Dark ink (`--on-color`) stays legible on every one of them. No shade can carry dark ink
+ * and also be legible as text on a light panel, so there the text has a deeper one (`lightText`).
  */
 const ROUTE_COLORS = [
-  { light: '#527ba3', dark: '#82a2c2' },
-  { light: '#5b8862', dark: '#8bb292' },
-  { light: '#ab6a56', dark: '#cc9483' },
-  { light: '#7d6aa6', dark: '#a99bc9' },
-  { light: '#a3657f', dark: '#c595aa' },
-  { light: '#4f8783', dark: '#80b0aa' },
+  { light: '#5782ac', lightText: '#4c7298', dark: '#82a2c2' },
+  { light: '#5b8962', lightText: '#517857', dark: '#8bb292' },
+  { light: '#b06d59', lightText: '#9c604e', dark: '#cc9483' },
+  { light: '#8874b5', lightText: '#77659f', dark: '#a99bc9' },
+  { light: '#ac6b86', lightText: '#975d75', dark: '#c595aa' },
+  { light: '#4f8884', lightText: '#467774', dark: '#80b0aa' },
 ] as const
 
 export type Theme = 'light' | 'dark'
@@ -33,7 +34,7 @@ export const MAP_INK: Record<
     estimate: string
   }
 > = {
-  light: { text: '#3a352f', halo: '#f3efe8', estimate: '#a8723f' },
+  light: { text: '#3a352f', halo: '#f3efe8', estimate: '#8e6035' },
   dark: { text: '#e2dbd0', halo: '#1c1b19', estimate: '#c2956b' },
 }
 
@@ -85,6 +86,29 @@ export const BASEMAP: Record<
 export function routeColor(index: number, theme: Theme): string {
   const pair = ROUTE_COLORS[index % ROUTE_COLORS.length] ?? ROUTE_COLORS[0]
   return pair[theme]
+}
+
+/** A route's colour for text on the panel, such as its name. */
+export function routeTextColor(index: number, theme: Theme): string {
+  const shades = ROUTE_COLORS[index % ROUTE_COLORS.length] ?? ROUTE_COLORS[0]
+  return theme === 'light' ? shades.lightText : shades.dark
+}
+
+/** What the days of an open trip that are not shown fade to, and how much colour they keep. */
+const OTHER_DAY_GREY: Record<Theme, string> = { light: '#9a9389', dark: '#64605a' }
+const OTHER_DAY_TINT = 0.25
+
+/** The colour of an open route's other days: grey, with a tint of the route's own colour. */
+export function otherDayColor(color: string, theme: Theme): string {
+  const channel = (from: number) => {
+    const [own, grey] = [color, OTHER_DAY_GREY[theme]].map((hex) =>
+      Number.parseInt(hex.slice(from, from + 2), 16),
+    ) as [number, number]
+    return Math.round(grey + (own - grey) * OTHER_DAY_TINT)
+      .toString(16)
+      .padStart(2, '0')
+  }
+  return `#${channel(1)}${channel(3)}${channel(5)}`
 }
 
 /**

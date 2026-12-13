@@ -1,4 +1,6 @@
-export { CATEGORIES, CATEGORY_ORDER } from './categories'
+export { CATEGORIES, CATEGORY_ORDER, primaryCategory } from './categories'
 export { ExplorePanel } from './ExplorePanel'
 export { PoiLayer, PoiPopup } from './PoiLayer'
+export { usePlaceSearch, useSearchedPois } from './placeSearch'
+export { byPopularity, closedOn, findByName, poiName } from './poi'
 export { usePois } from './queries'

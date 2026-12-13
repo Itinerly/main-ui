@@ -33,6 +33,11 @@ export class ApiError extends Error {
   get isEngineDown(): boolean {
     return this.status === 502 || this.status === 504
   }
+
+  /** The request was understood, but nothing can be planned from it. No single field is wrong. */
+  get isUnplannable(): boolean {
+    return this.status === 422 && this.fieldErrors === undefined
+  }
 }
 
 /** An error body: one of the contract's, or whatever text came instead of JSON. */
@@ -73,8 +78,9 @@ export function toApiError(status: number, body: ErrorBody | null): ApiError {
   }
   return new ApiError({
     status,
-    // Our wording for statuses people will see often; the backend's title otherwise.
-    title: DEFAULT_TITLES[status] ?? body.title ?? titleFor(status),
+    // The backend's title is the HTTP status phrase. "Bad Gateway" tells a traveller nothing, so
+    // server errors and the statuses people will see often get our wording.
+    title: status >= 500 ? titleFor(status) : (DEFAULT_TITLES[status] ?? body.title),
     detail: body.detail,
   })
 }

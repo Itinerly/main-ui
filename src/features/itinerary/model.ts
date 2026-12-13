@@ -13,16 +13,18 @@ import type {
   LegResponse,
   MultiDayItineraryResponse,
   MultiDaySolutionResponse,
+  SearchOutcome,
   SolutionResponse,
-  StopReason,
   TimetableNotice,
 } from '@/api'
 import type { LngLat } from '@/features/map'
 import { lineColor } from '@/shared/lib/colors'
-import { humanize } from '@/shared/lib/format'
+import { formatDistance, formatMinutes, humanize } from '@/shared/lib/format'
 
 export interface Plan {
   alternatives: Alternative[]
+  /** How each of the traveller's own searches was read. Empty without any. */
+  searches: SearchOutcome[]
 }
 
 export interface Alternative {
@@ -49,6 +51,8 @@ export interface Day {
   /** `hops[i]` goes from `stops[i]` to `stops[i + 1]`. */
   hops: Hop[]
   notice: TimetableNotice | null
+  score: number
+  totals: Totals
 }
 
 export interface Stop {
@@ -62,8 +66,6 @@ export interface Stop {
   departure: string
   visitMinutes: number
   waitMinutes: number
-  /** Why the place fits the traveller's preferences, strongest first. Empty for start and end. */
-  reasons: StopReason[]
 }
 
 export interface Hop {
@@ -95,9 +97,20 @@ export interface Line {
   toStop: string | null
 }
 
-type DayLike = Pick<SolutionResponse | DaySolutionResponse, 'route' | 'schedule' | 'legs'> & {
-  timetable_notice?: TimetableNotice | null
-}
+type RawTotals = Pick<
+  SolutionResponse | DaySolutionResponse | MultiDaySolutionResponse,
+  | 'total_utility'
+  | 'total_visit_time_minutes'
+  | 'total_travel_time_minutes'
+  | 'total_walking_time_minutes'
+  | 'total_wait_time_minutes'
+  | 'total_transfers'
+>
+
+type DayLike = Pick<SolutionResponse | DaySolutionResponse, 'route' | 'schedule' | 'legs'> &
+  RawTotals & {
+    timetable_notice?: TimetableNotice | null
+  }
 
 const VEHICLES: Record<string, string> = {
   BUS: 'Bus',
@@ -172,7 +185,6 @@ function toDay(raw: DayLike): Day {
       departure: s.departure_time,
       visitMinutes: s.visit_duration_minutes,
       waitMinutes: s.wait_minutes,
-      reasons: s.reasons,
     }
   })
 
@@ -191,62 +203,92 @@ function toDay(raw: DayLike): Day {
     }
   })
 
-  return { stops, hops, notice: raw.timetable_notice ?? null }
+  return {
+    stops,
+    hops,
+    notice: raw.timetable_notice ?? null,
+    score: raw.total_utility,
+    totals: toTotals(raw, placeNumber),
+  }
 }
 
-type RawTotals = Pick<
-  SolutionResponse | MultiDaySolutionResponse,
-  | 'total_utility'
-  | 'total_visit_time_minutes'
-  | 'total_travel_time_minutes'
-  | 'total_walking_time_minutes'
-  | 'total_wait_time_minutes'
-  | 'total_transfers'
->
+function toTotals(raw: RawTotals, places: number): Totals {
+  return {
+    places,
+    visitMinutes: raw.total_visit_time_minutes,
+    travelMinutes: raw.total_travel_time_minutes,
+    walkingMinutes: raw.total_walking_time_minutes,
+    waitMinutes: raw.total_wait_time_minutes,
+    transfers: raw.total_transfers,
+  }
+}
 
 /** Convert a one-day answer (`POST /solver/itinerary`) into a Plan. */
 export function toPlan(response: ItineraryResponse): Plan {
-  return toAlternatives(response.alternatives.map((r) => ({ days: [r], totals: r })))
+  return {
+    alternatives: toAlternatives(response.alternatives.map((r) => ({ days: [r], totals: r }))),
+    searches: response.personalization.searches,
+  }
 }
 
 /** Convert a multi-day answer (`POST /solver/itinerary/multi-day`) into a Plan. */
 export function toMultiDayPlan(response: MultiDayItineraryResponse): Plan {
-  return toAlternatives(response.alternatives.map((r) => ({ days: r.days, totals: r })))
+  return {
+    alternatives: toAlternatives(response.alternatives.map((r) => ({ days: r.days, totals: r }))),
+    searches: response.personalization.searches,
+  }
 }
 
-function toAlternatives(items: { days: DayLike[]; totals: RawTotals }[]): Plan {
-  const alternatives = items.map(({ days: rawDays, totals }, index): Alternative => {
+function toAlternatives(items: { days: DayLike[]; totals: RawTotals }[]): Alternative[] {
+  return items.map(({ days: rawDays, totals }, index): Alternative => {
     const days = rawDays.map(toDay)
     return {
       id: String(index + 1),
       number: index + 1,
       score: totals.total_utility,
       days,
-      totals: {
-        places: days.reduce((sum, d) => sum + d.stops.filter((s) => s.kind === 'place').length, 0),
-        visitMinutes: totals.total_visit_time_minutes,
-        travelMinutes: totals.total_travel_time_minutes,
-        walkingMinutes: totals.total_walking_time_minutes,
-        waitMinutes: totals.total_wait_time_minutes,
-        transfers: totals.total_transfers,
-      },
+      totals: toTotals(
+        totals,
+        days.reduce((sum, d) => sum + d.totals.places, 0),
+      ),
     }
   })
-  return { alternatives }
 }
 
-export type SortKey = 'score' | 'travel' | 'walking'
-
-export function sortAlternatives(alternatives: Alternative[], key: SortKey): Alternative[] {
-  const by: Record<SortKey, (a: Alternative, b: Alternative) => number> = {
-    score: (a, b) => b.score - a.score,
-    travel: (a, b) => a.totals.travelMinutes - b.totals.travelMinutes,
-    walking: (a, b) => a.totals.walkingMinutes - b.totals.walkingMinutes,
-  }
-  return [...alternatives].sort(by[key])
+/** An alternative's part on one day, or all of it (null). */
+export function onDay(
+  alternative: Alternative,
+  day: number | null,
+): Pick<Alternative, 'days' | 'score' | 'totals'> {
+  const only = day === null ? undefined : alternative.days[day]
+  return only ? { days: [only], score: only.score, totals: only.totals } : alternative
 }
 
-/** The first timetable notice of any day, if the plan has one. Same for all alternatives. */
-export function planNotice(plan: Plan): TimetableNotice | null {
-  return plan.alternatives[0]?.days.find((d) => d.notice)?.notice ?? null
+/** Best first, by the score of the whole trip. */
+export function byScore(alternatives: Alternative[]): Alternative[] {
+  return [...alternatives].sort((a, b) => b.score - a.score)
+}
+
+/** `'A'` for the first route in the list, `'B'` for the next: what a route is called in short. */
+export function routeLetter(plan: Plan, id: string): string {
+  const rank = byScore(plan.alternatives).findIndex((a) => a.id === id)
+  return String.fromCharCode(65 + Math.max(0, rank))
+}
+
+/** `'7h 50m · 7 places · 12.3 km'`: how much there is to one day, or to all of them, in one line. */
+export function daysSummary({ days, totals }: Pick<Alternative, 'days' | 'totals'>): string {
+  const meters = days.reduce((sum, d) => d.hops.reduce((s, hop) => s + hop.meters, sum), 0)
+  return [
+    formatMinutes(totals.visitMinutes + totals.travelMinutes + totals.waitMinutes),
+    totals.places === 1 ? '1 place' : `${totals.places} places`,
+    meters > 0 && formatDistance(meters),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+/** The timetable notices of one day, or of every day (null). The same for all alternatives. */
+export function planNotices(plan: Plan, day: number | null): TimetableNotice[] {
+  const [first] = plan.alternatives
+  return first ? onDay(first, day).days.flatMap((d) => d.notice ?? []) : []
 }

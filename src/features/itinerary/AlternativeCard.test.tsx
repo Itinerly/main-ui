@@ -1,97 +1,134 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { AlternativeCard } from './AlternativeCard'
-import { useHover } from './hover'
-import type { Alternative } from './model'
+import type { Alternative, Day, Stop, Totals } from './model'
 
-const alternative: Alternative = {
-  id: 'abc',
-  number: 2,
-  score: 81.6,
-  totals: {
-    places: 2,
-    visitMinutes: 150,
-    travelMinutes: 40,
-    walkingMinutes: 25,
-    waitMinutes: 0,
-    transfers: 1,
-  },
-  days: [
-    {
-      notice: null,
-      hops: [],
-      stops: [
-        {
-          id: 's',
-          name: 'Your start',
-          kind: 'start',
-          number: null,
-          position: null,
-          arrival: '',
-          departure: '',
-          visitMinutes: 0,
-          waitMinutes: 0,
-          reasons: [],
-        },
-        {
-          id: 'a',
-          name: 'Imperial Castle',
-          kind: 'place',
-          number: 1,
-          position: null,
-          arrival: '',
-          departure: '',
-          visitMinutes: 60,
-          waitMinutes: 0,
-          reasons: [],
-        },
-        {
-          id: 'b',
-          name: 'Citadel Park',
-          kind: 'place',
-          number: 2,
-          position: null,
-          arrival: '',
-          departure: '',
-          visitMinutes: 90,
-          waitMinutes: 0,
-          reasons: [],
-        },
-      ],
-    },
-  ],
-}
-
-afterEach(() => {
-  cleanup()
-  useHover.getState().clear()
+const totals = (places: number, visitMinutes: number): Totals => ({
+  places,
+  visitMinutes,
+  travelMinutes: 40,
+  walkingMinutes: 25,
+  waitMinutes: 0,
+  transfers: 1,
 })
 
+const stop = (name: string, number: number | null): Stop => ({
+  id: name,
+  name,
+  kind: number === null ? 'start' : 'place',
+  number,
+  position: null,
+  arrival: '',
+  departure: '',
+  visitMinutes: 60,
+  waitMinutes: 0,
+})
+
+const day = (names: string[], score: number): Day => ({
+  notice: null,
+  hops: [],
+  stops: [stop('Your start', null), ...names.map((name, i) => stop(name, i + 1))],
+  score,
+  totals: totals(names.length, names.length * 75),
+})
+
+const friday = day(['Imperial Castle', 'Citadel Park'], 81.6)
+const saturday = day(['Palm House'], 20)
+
+const oneDay: Alternative = {
+  id: 'abc',
+  number: 2,
+  score: friday.score,
+  totals: friday.totals,
+  days: [friday],
+}
+const trip: Alternative = {
+  ...oneDay,
+  score: 101.6,
+  totals: totals(3, 225),
+  days: [friday, saturday],
+}
+
+function renderCard(
+  alternative: Alternative,
+  day: number | null = null,
+  { inView = false, onView = () => {}, onOpen = () => {} } = {},
+) {
+  const dates = ['2026-12-11', '2026-12-12'].slice(0, alternative.days.length)
+  render(
+    <AlternativeCard
+      alternative={alternative}
+      name="Most parks"
+      dates={dates}
+      day={day}
+      letter="B"
+      href="/x"
+      inView={inView}
+      onView={onView}
+      onOpen={onOpen}
+    />,
+  )
+}
+
+const listed = () => screen.getAllByRole('listitem').map((li) => li.textContent)
+const stats = () => screen.getAllByRole('definition').map((dd) => dd.textContent)
+
+afterEach(cleanup)
+
 describe('AlternativeCard', () => {
-  test('shows the route, its score, its places in order and its totals', () => {
-    render(<AlternativeCard alternative={alternative} href="/x" onOpen={() => {}} />)
-    expect(screen.getByRole('heading', { name: 'Route 2' })).toBeDefined()
+  test('shows its name, its score, its places in order and its totals', () => {
+    renderCard(oneDay)
+    expect(screen.getByRole('heading', { name: 'Most parks' })).toBeDefined()
     expect(screen.getByText('Score 82')).toBeDefined()
-    const places = screen.getAllByRole('listitem').map((li) => li.textContent)
-    expect(places).toEqual(['1Imperial Castle', '2Citadel Park'])
+    expect(listed()).toEqual(['1Imperial Castle', '2Citadel Park'])
     expect(screen.queryByText('Your start')).toBeNull()
-    const totals = screen.getAllByRole('definition').map((dd) => dd.textContent)
-    expect(totals).toEqual(['2', '2h 30m', '40m', '25m'])
+    expect(stats()).toEqual(['2', '2h 30m', '40 min', '25 min'])
   })
 
-  test('hovering lights it up on the map, leaving clears it', () => {
-    render(<AlternativeCard alternative={alternative} href="/x" onOpen={() => {}} />)
-    const card = screen.getByRole('link')
-    fireEvent.mouseEnter(card)
-    expect(useHover.getState()).toMatchObject({ ids: ['abc'], source: 'list' })
-    fireEvent.mouseLeave(card)
-    expect(useHover.getState().ids).toEqual([])
+  test("a whole trip lists each day's places on a row of its own, with the trip's totals", () => {
+    renderCard(trip)
+    expect(listed()).toEqual(['Fri 11Imperial Castle · Citadel Park', 'Sat 12Palm House'])
+    expect(screen.getByText('Score 102')).toBeDefined()
+    expect(stats()[0]).toBe('3')
   })
 
-  test('a plain click opens it in the app', () => {
+  test("one day of a trip shows only that day's places, score and totals", () => {
+    renderCard(trip, 1)
+    expect(listed()).toEqual(['1Palm House'])
+    expect(screen.getByText('Score 20')).toBeDefined()
+    expect(stats()).toEqual(['1', '1h 15m', '40 min', '25 min'])
+  })
+
+  test('says so when a day has no places', () => {
+    renderCard({ ...trip, days: [friday, day([], 0)] })
+    expect(listed()[1]).toBe('Sat 12No places fit this day')
+  })
+
+  test('hovering changes nothing', () => {
+    const onView = mock(() => {})
+    renderCard(oneDay, null, { onView })
+    fireEvent.mouseEnter(screen.getByRole('link'))
+    expect(onView).not.toHaveBeenCalled()
+  })
+
+  test('a click brings it into view, and one more opens it', () => {
+    const onView = mock(() => {})
     const onOpen = mock(() => {})
-    render(<AlternativeCard alternative={alternative} href="/x" onOpen={onOpen} />)
-    fireEvent.click(screen.getByRole('link'))
+    renderCard(oneDay, null, { onView, onOpen })
+    fireEvent.click(screen.getByRole('link'), { detail: 1 })
+    expect(onView).toHaveBeenCalledWith('abc')
+    expect(onOpen).not.toHaveBeenCalled()
+
+    cleanup()
+    renderCard(oneDay, null, { inView: true, onView, onOpen })
+    fireEvent.click(screen.getByRole('link'), { detail: 1 })
+    expect(onOpen).toHaveBeenCalledWith('abc')
+  })
+
+  test('the keyboard opens it at once', () => {
+    const onOpen = mock(() => {})
+    renderCard(oneDay, null, { onOpen })
+    fireEvent.click(screen.getByRole('link'), { detail: 0 })
     expect(onOpen).toHaveBeenCalledWith('abc')
   })
 })

@@ -1,4 +1,5 @@
 import { ArrowUpRight, X } from 'lucide-react'
+import type { ReactNode } from 'react'
 import type { Poi } from '@/api'
 import { cn } from '@/shared/lib/utils'
 import { CATEGORIES } from './categories'
@@ -38,15 +39,22 @@ function Fact({
   )
 }
 
-/** Everything worth knowing about one place, sized for a map popup. */
-export function PoiCard({ poi, onClose }: { poi: Poi; onClose: () => void }) {
+export interface PoiCardProps {
+  poi: Poi
+  onClose: () => void
+  /** What can be done with the place, under what is known about it. */
+  actions?: ReactNode
+}
+
+/** Everything worth knowing about one place, sized for a map popup, or on phones for a sheet. */
+export function PoiCard({ poi, onClose, actions }: PoiCardProps) {
   const description = poi.description_en ?? poi.description_pl
   const hours = hoursToday(poi)
   const wheelchair = poi.attributes.wheelchair
   return (
-    <article className="flex w-[340px] max-w-[calc(100vw-48px)] flex-col gap-3.5 rounded-card border border-edge bg-card px-[22px] py-5 text-foreground shadow-[0_18px_48px_rgb(0_0_0/0.45)]">
+    <article className="flex flex-col gap-3 overflow-y-auto overscroll-contain border-edge bg-card p-4 text-foreground shadow-[0_18px_48px_rgb(0_0_0/0.45)] max-md:rounded-t-panel max-md:border-t max-md:pb-safe md:max-h-[calc(100dvh-120px)] md:w-[340px] md:rounded-card md:border">
       <header className="flex items-start gap-3">
-        <h2 className="flex-1 font-serif text-[27px] leading-[1.1] font-normal">{poiName(poi)}</h2>
+        <h2 className="flex-1 font-serif text-[24px] leading-[1.1] font-normal">{poiName(poi)}</h2>
         <button
           type="button"
           aria-label="Close"
@@ -69,7 +77,7 @@ export function PoiCard({ poi, onClose }: { poi: Poi; onClose: () => void }) {
       </ul>
 
       {description && (
-        <p className="line-clamp-5 text-[13.5px] leading-[1.55] text-secondary-foreground">
+        <p className="line-clamp-3 shrink-0 text-[13.5px] md:line-clamp-5 leading-[1.55] text-secondary-foreground">
           {description}
         </p>
       )}
@@ -83,6 +91,8 @@ export function PoiCard({ poi, onClose }: { poi: Poi; onClose: () => void }) {
         <Fact label="Wheelchair">{wheelchair ? WHEELCHAIR[wheelchair] : NOT_LISTED}</Fact>
         <Fact label="Address">{poi.address ?? NOT_LISTED}</Fact>
       </dl>
+
+      {actions}
 
       <a
         href={poi.google_maps_url}

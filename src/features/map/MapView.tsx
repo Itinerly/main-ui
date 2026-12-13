@@ -1,13 +1,15 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { type StyleSpecification, setWorkerUrl } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 import MapGL, { AttributionControl, useMap } from 'react-map-gl/maplibre'
 import { useArea } from '@/features/area'
 import { env } from '@/shared/config/env'
 import { BASEMAP } from '@/shared/lib/colors'
+import { useIsPhone } from '@/shared/lib/media'
 import { useTheme } from '@/shared/lib/theme'
 import { restyleBasemap } from './basemap'
+import { fitToCoordinates } from './fit'
 
 /**
  * MapLibre finds its worker next to its own file, which Vite's bundling moves. Hand it a
@@ -44,6 +46,25 @@ function useBasemapStyle(): { style: StyleSpecification | string | undefined; se
 }
 
 /**
+ * Takes the map to the city when another one is picked. It comes before the features' layers, so
+ * that a plan opened in that city still has the last word on what is in view.
+ */
+function FollowArea() {
+  const { slug, bounds } = useArea()
+  const { current: map } = useMap()
+  const shown = useRef(slug)
+  useEffect(() => {
+    if (!map || shown.current === slug) return
+    shown.current = slug
+    fitToCoordinates(map, [
+      [bounds.min_lon, bounds.min_lat],
+      [bounds.max_lon, bounds.max_lat],
+    ])
+  }, [map, slug, bounds])
+  return null
+}
+
+/**
  * The one map. It lives in the app shell and is never unmounted, so moving between pages
  * never reloads tiles. Features add what they need as children (sources, layers, markers).
  * Zoom buttons and the legend are drawn by the shell over it (`MapControls`).
@@ -51,6 +72,7 @@ function useBasemapStyle(): { style: StyleSpecification | string | undefined; se
 export function MapView({ children }: { children?: ReactNode }) {
   const { bounds } = useArea()
   const { style, settled } = useBasemapStyle()
+  const phone = useIsPhone()
   if (!settled) return null
   return (
     <MapGL
@@ -65,7 +87,13 @@ export function MapView({ children }: { children?: ReactNode }) {
       style={{ width: '100%', height: '100%' }}
       attributionControl={false}
     >
-      <AttributionControl position="top-right" compact />
+      {/* On phones it rides on the sheet's top edge (see index.css). A control keeps its corner. */}
+      <AttributionControl
+        key={phone ? 'phone' : 'wide'}
+        position={phone ? 'bottom-right' : 'top-right'}
+        compact
+      />
+      <FollowArea />
       {children}
     </MapGL>
   )
