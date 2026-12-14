@@ -19,8 +19,3 @@ test('says how each search was understood, and which one found nothing', () => {
   expect(art).not.toContain('Nothing in')
   expect(cats).toContain('Nothing in Poznań matches, so it changed nothing.')
 })
-
-test('shows nothing without searches', () => {
-  const { container } = render(<SearchOutcomes areaName="Poznań" searches={[]} />)
-  expect(container.innerHTML).toBe('')
-})

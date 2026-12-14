@@ -1,27 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import type { Poi } from '@/api'
+import { makePoi } from '../../../test/fixtures'
 import { byPopularity, findByName, typicalVisit } from './poi'
-
-function makePoi(id: string, overrides: Partial<Poi> = {}): Poi {
-  return {
-    id,
-    categories: ['museum'],
-    location: { lat: 52.4, lon: 16.9 },
-    name_pl: null,
-    name_en: id,
-    description_en: null,
-    description_pl: null,
-    address: null,
-    timezone: 'Europe/Warsaw',
-    opening_hours: null,
-    visit_duration: null,
-    wikidata_id: null,
-    google_maps_url: 'https://www.google.com/maps',
-    statistics: null,
-    attributes: { free_entry: null, wheelchair: null, good_for_children: null },
-    ...overrides,
-  }
-}
 
 const stats = (sitelinks: number, views: number) => ({
   wikidata_sitelinks: sitelinks,

@@ -17,9 +17,6 @@
   --background: #e9e4dc;
   --panel: #f6f3ee;
   --card: #fbf9f6;
-  --card-foreground: #2e2a25;
-  --popover: #fbf9f6;
-  --popover-foreground: #2e2a25;
   --control: #efeae3;
   /* Behind a segmented control; the active segment sits raised on it. */
   --sunken: #e6e0d7;
@@ -39,10 +36,7 @@
   --link: #6e5b43;
   --primary: #2e2a25;
   --primary-foreground: #f6f3ee;
-  --secondary: #efeae3;
-  --muted: #efeae3;
   --accent: #ebe5dc;
-  --accent-foreground: #2e2a25;
   --success: #4e7a58;
   --warning: #8e6035;
   --destructive: #b04a3c;
@@ -52,9 +46,7 @@
   --control-border: #d8d0c4;
   --edge: #cfc7ba;
   --divider: #e2dbcf;
-  --input: #d8d0c4;
   --ring: #8a7558;
-  --switch-off: #d3cbbf;
   /* The walking rail in a timeline, and the ring of a start or end marker. */
   --rail: #a69f94;
   --marker-ring: #b5ada1;
@@ -69,9 +61,6 @@
   --background: #121110;
   --panel: #1b1a18;
   --card: #222120;
-  --card-foreground: #e2dbd0;
-  --popover: #222120;
-  --popover-foreground: #e2dbd0;
   --control: #242220;
   --sunken: #201f1d;
   --raised: #2e2c29;
@@ -87,10 +76,7 @@
   --link: #cfc5b7;
   --primary: #e2dbd0;
   --primary-foreground: #1b1a18;
-  --secondary: #242220;
-  --muted: #242220;
   --accent: #2c2a27;
-  --accent-foreground: #e2dbd0;
   --success: #9dbfa2;
   --warning: #c2956b;
   --destructive: #d48c80;
@@ -99,9 +85,7 @@
   --control-border: #302e2b;
   --edge: #3a3835;
   --divider: #33312e;
-  --input: #302e2b;
   --ring: #cfc5b7;
-  --switch-off: #3a3835;
   --rail: #69655f;
   --marker-ring: #58544f;
   --overlay: rgb(30 29 27 / 0.94);
@@ -118,9 +102,6 @@
   --color-foreground: var(--foreground);
   --color-heading: var(--heading);
   --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
   --color-control: var(--control);
   --color-sunken: var(--sunken);
   --color-raised: var(--raised);
@@ -128,16 +109,13 @@
   --color-avoid: var(--avoid);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-label: var(--label);
   --color-faint: var(--faint);
   --color-subtle: var(--subtle);
   --color-link: var(--link);
   --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
   --color-success: var(--success);
   --color-destructive: var(--destructive);
   --color-warning: var(--warning);
@@ -146,27 +124,18 @@
   --color-control-border: var(--control-border);
   --color-edge: var(--edge);
   --color-divider: var(--divider);
-  --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-switch-off: var(--switch-off);
   --color-rail: var(--rail);
   --color-marker-ring: var(--marker-ring);
   --color-overlay: var(--overlay);
   --color-overlay-foreground: var(--overlay-foreground);
   --color-on-color: var(--on-color);
-  /*
-   * The radius scale. Named steps say what they are for; the shadcn steps (sm…xl) map onto
-   * them so the primitives in shared/ui follow it too.
-   */
+  /* The radius scale, by what each step is for. `cn` knows these names too. */
   --radius-badge: 6px;
   --radius-segment: 7px;
   --radius-control: 10px;
   --radius-card: 14px;
   --radius-panel: 18px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
 }
 
 @theme {

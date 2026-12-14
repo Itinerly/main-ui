@@ -5,6 +5,7 @@ import type { Area } from '@/api'
 import { client } from '@/api/client'
 import { areasQuery, useAreaStore } from '@/features/area'
 import { type LastRoute, useLastRouteStore, usePlanner } from '@/features/planner'
+import { area, makeRoute, noTotals, search } from '../../test/fixtures'
 import { Providers } from './Providers'
 import { queryClient } from './queryClient'
 
@@ -13,15 +14,6 @@ const MapPanel = () => null
 mock.module('@/app/MapPanel', () => ({ MapPanel }))
 const { routeTree } = await import('@/routeTree.gen')
 
-const area: Area = {
-  slug: 'poznan',
-  name: 'Poznań',
-  country: 'Poland',
-  timezone: 'Europe/Warsaw',
-  center: { lat: 52.4, lon: 16.92 },
-  bounds: { min_lon: 16.73, min_lat: 52.29, max_lon: 17.07, max_lat: 52.51 },
-  features: { searches: false },
-}
 /** The backend serves only Poznań today. This stands in for the next one. */
 const otherCity: Area = {
   ...area,
@@ -31,42 +23,10 @@ const otherCity: Area = {
   bounds: { min_lon: 19.9, min_lat: 49.9, max_lon: 20.1, max_lat: 50.1 },
 }
 
-const totals = {
-  places: 6,
-  visitMinutes: 240,
-  travelMinutes: 80,
-  walkingMinutes: 50,
-  waitMinutes: 10,
-  transfers: 0,
-}
+const totals = { ...noTotals, places: 6, visitMinutes: 240, travelMinutes: 80, waitMinutes: 10 }
 const lastRoute: LastRoute = {
-  search: {
-    area: 'poznan',
-    date: '2026-12-08',
-    days: [{ lat: 52.4, lon: 16.92, from: '10:00', to: '18:00' }],
-    transit: true,
-    interests: {},
-    places: {},
-    searches: [],
-    wheelchair: false,
-    preferFree: false,
-    preferVariety: false,
-    count: 3,
-    method: 'heuristic',
-    maxPois: 25,
-  },
-  plan: {
-    alternatives: [
-      {
-        id: '2',
-        number: 2,
-        score: 0,
-        totals,
-        days: [{ stops: [], hops: [], notice: null, score: 0, totals }],
-      },
-    ],
-    searches: [],
-  },
+  search: { ...search, date: '2026-12-08' },
+  plan: { alternatives: [{ ...makeRoute(2, 0), totals }], searches: [] },
   alt: '2',
   name: 'Most sights',
 }
@@ -197,6 +157,8 @@ describe('the city', () => {
     await click(/Testowo/)
     expect(cityInHeader().textContent).toBe('Testowo')
     expect(usePlanner.getState().draft.places ?? {}).toEqual({})
+
+    cleanup()
     useAreaStore.setState({ slug: null })
     localStorage.setItem(
       'itinerly-area',

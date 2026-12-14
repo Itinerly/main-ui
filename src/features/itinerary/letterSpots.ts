@@ -5,7 +5,7 @@ const SAMPLES = 200
 /** How far a letter stays from another route's line: just enough not to cover it. */
 const MIN_CLEAR_PX = 14
 
-export interface LetterSpot {
+interface LetterSpot {
   position: LngLat
   /** The closest point of any other route. Null when there is no other route. */
   nearest: LngLat | null

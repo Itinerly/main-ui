@@ -1,16 +1,11 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import type { ComponentProps } from 'react'
+import { noTotals } from '../../../test/fixtures'
 import { ItineraryDetail } from './ItineraryDetail'
 import type { Alternative, Day, Stop } from './model'
 
-const totals = {
-  places: 1,
-  visitMinutes: 90,
-  travelMinutes: 10,
-  walkingMinutes: 10,
-  waitMinutes: 0,
-  transfers: 0,
-}
+const totals = { ...noTotals, places: 1, visitMinutes: 90, travelMinutes: 10, walkingMinutes: 10 }
 
 const day = (name: string): Day => ({
   notice: null,
@@ -34,7 +29,11 @@ const day = (name: string): Day => ({
 
 const route = (...days: Day[]): Alternative => ({ id: '1', number: 1, score: 20, totals, days })
 
-function renderDetail(alternative: Alternative, day: number, onDayChange = () => {}) {
+function renderDetail(
+  alternative: Alternative,
+  day: number,
+  more: Partial<ComponentProps<typeof ItineraryDetail>> = {},
+) {
   render(
     <ItineraryDetail
       alternative={alternative}
@@ -42,12 +41,13 @@ function renderDetail(alternative: Alternative, day: number, onDayChange = () =>
       letter="A"
       dates={['2026-12-11', '2026-12-12'].slice(0, alternative.days.length)}
       day={day}
-      onDayChange={onDayChange}
+      onDayChange={() => {}}
       selectedStopId={null}
       onStopClick={() => {}}
       onReadOn={() => {}}
       timeZone="Europe/Warsaw"
       back={null}
+      {...more}
     />,
   )
 }
@@ -55,11 +55,6 @@ function renderDetail(alternative: Alternative, day: number, onDayChange = () =>
 afterEach(cleanup)
 
 describe('ItineraryDetail', () => {
-  test('is titled with the name of the route', () => {
-    renderDetail(route(day('Castle')), 0)
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Most parks')
-  })
-
   test('one day shows only its own stops', () => {
     renderDetail(route(day('Castle'), day('Palm House')), 1)
     expect(screen.queryByText('Castle')).toBeNull()
@@ -67,30 +62,18 @@ describe('ItineraryDetail', () => {
   })
 
   test('a place can be marked, as one that was asked for', () => {
-    const marked = day('Castle')
-    render(
-      <ItineraryDetail
-        alternative={route({ ...marked, stops: [...marked.stops, ...day('Palm House').stops] })}
-        name="Most parks"
-        letter="A"
-        dates={['2026-12-11']}
-        day={0}
-        onDayChange={() => {}}
-        selectedStopId={null}
-        onStopClick={() => {}}
-        onReadOn={() => {}}
-        stopMark={({ id }) => id === 'Castle' && <span>Must visit</span>}
-        timeZone="Europe/Warsaw"
-        back={null}
-      />,
-    )
+    const castle = day('Castle')
+    const both = { ...castle, stops: [...castle.stops, ...day('Palm House').stops] }
+    renderDetail(route(both), 0, {
+      stopMark: ({ id }) => id === 'Castle' && <span>Must visit</span>,
+    })
     expect(screen.getByRole('button', { name: /Castle/ }).textContent).toContain('Must visit')
     expect(screen.getByRole('button', { name: /Palm House/ }).textContent).not.toContain('Must')
   })
 
   test('picking a day asks for it', () => {
     const onDayChange = mock(() => {})
-    renderDetail(route(day('Castle'), day('Palm House')), 0, onDayChange)
+    renderDetail(route(day('Castle'), day('Palm House')), 0, { onDayChange })
     fireEvent.click(screen.getByRole('button', { name: 'Sat 12 Dec' }))
     expect(onDayChange).toHaveBeenCalledWith(1)
   })
@@ -111,7 +94,7 @@ describe('ItineraryDetail', () => {
         { ...castle, ...point, name: 'Your start', kind: 'start' },
         { ...castle, ...point, name: 'Your end', kind: 'end' },
       ],
-      hops: [{ fromId: 'start_0', toId: 'start_0', legs: [], minutes: 0, meters: 0 }],
+      hops: [{ legs: [], minutes: 0, meters: 0 }],
     }
     renderDetail(route(day('Castle'), empty), 1)
     expect(screen.getByText('No places fit this day')).toBeDefined()

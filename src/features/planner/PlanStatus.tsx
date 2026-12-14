@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ApiError } from '@/api'
 import { useArea } from '@/features/area'
+import { counted } from '@/shared/lib/format'
 import { formatDay, formatDayRange } from '@/shared/lib/time'
 import { Button } from '@/shared/ui/button'
 import { RouteLoader } from '@/shared/ui/route-art'
@@ -9,14 +10,13 @@ import { differs, tripDates } from './days'
 import type { DaySettings, PlanSearch } from './search'
 
 /** `Tue 8 Dec · 10:00–18:00 · 3 routes`: what is being planned, in one line. A trip has both its ends. */
-export function planSummary(search: PlanSearch): string {
-  const routes = search.count === 1 ? '1 route' : `${search.count} routes`
+function planSummary(search: PlanSearch): string {
   const { days } = search
   const { from, to } = days[0] as DaySettings
   const lastDate = tripDates(search).at(-1) as string
   const when = days.length > 1 ? formatDayRange(search.date, lastDate) : formatDay(search.date)
   const hours = differs(days, 'from') || differs(days, 'to') ? null : `${from}–${to}`
-  return [when, hours, routes].filter(Boolean).join(' · ')
+  return [when, hours, counted(search.count, 'route')].filter(Boolean).join(' · ')
 }
 
 /** The solver routes every hop through OTP, so planning can take a while. Say so. */
@@ -82,8 +82,6 @@ export function PlanError({ error, onRetry, onEdit }: PlanErrorProps) {
     >
       {api?.isEngineDown ? (
         <p>Public transport routing is not available. Try again, or walk only.</p>
-      ) : api?.status === 0 ? (
-        <p>Check your connection and try again.</p>
       ) : (
         api?.detail && <p>{api.detail}</p>
       )}

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { byScore, type Plan, type Stop } from './model'
+import type { Plan, Stop } from './model'
 
 /**
  * What is in view is what its list is scrolled to, or the last one clicked there or on the map. It
@@ -8,7 +8,7 @@ import { byScore, type Plan, type Stop } from './model'
  *
  * This is how it got there. `open` is the click that opens it.
  */
-export type ViewedBy = 'scroll' | 'click' | 'open'
+type ViewedBy = 'scroll' | 'click' | 'open'
 
 const DOUBLE_CLICK_MS = 400
 let clickedAt = Number.NEGATIVE_INFINITY
@@ -45,7 +45,7 @@ export const viewedRoute = ({ plan, id }: RouteInViewState, of: Plan): string | 
 
 /** The route to light up: at the top of the list, the best one. */
 export const litRoute = (state: RouteInViewState, of: Plan): string | null =>
-  viewedRoute(state, of) ?? byScore(of.alternatives)[0]?.id ?? null
+  viewedRoute(state, of) ?? of.alternatives[0]?.id ?? null
 
 /** Tells a day's stops apart. A start and an end at one place share an id. */
 export const stopKey = ({ kind, id }: Stop): string => (kind === 'place' ? id : kind)

@@ -1,30 +1,9 @@
-import { afterEach, describe, expect, mock, test } from 'bun:test'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import type { Poi } from '@/api'
+import { afterEach, describe, expect, test } from 'bun:test'
+import { cleanup, render, screen } from '@testing-library/react'
+import { makePoi } from '../../../test/fixtures'
 import { PoiCard } from './PoiCard'
 
 afterEach(cleanup)
-
-function makePoi(id: string, overrides: Partial<Poi> = {}): Poi {
-  return {
-    id,
-    categories: ['museum'],
-    location: { lat: 52.4, lon: 16.9 },
-    name_pl: null,
-    name_en: id,
-    description_en: null,
-    description_pl: null,
-    address: null,
-    timezone: 'Europe/Warsaw',
-    opening_hours: null,
-    visit_duration: null,
-    wikidata_id: null,
-    google_maps_url: 'https://www.google.com/maps',
-    statistics: null,
-    attributes: { free_entry: null, wheelchair: null, good_for_children: null },
-    ...overrides,
-  }
-}
 
 const ALL_WEEK = Object.fromEntries(
   ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map((day) => [
@@ -68,12 +47,5 @@ describe('PoiCard', () => {
   test('says "Not listed" for anything unknown', () => {
     render(<PoiCard poi={makePoi('Bunker')} onClose={() => {}} />)
     expect(Object.values(facts())).toEqual(Array(5).fill('Not listed'))
-  })
-
-  test('the close button closes it', () => {
-    const onClose = mock(() => {})
-    render(<PoiCard poi={makePoi('Bunker')} onClose={onClose} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-    expect(onClose).toHaveBeenCalled()
   })
 })

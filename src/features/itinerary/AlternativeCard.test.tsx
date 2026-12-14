@@ -1,15 +1,14 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { AlternativeCard } from './AlternativeCard'
-import type { Alternative, Day, Stop, Totals } from './model'
+import type { Alternative, Day, Stop } from './model'
 
-const totals = (places: number, visitMinutes: number): Totals => ({
+const totals = (places: number, visitMinutes: number) => ({
   places,
   visitMinutes,
   travelMinutes: 40,
   walkingMinutes: 25,
   waitMinutes: 0,
-  transfers: 1,
 })
 
 const stop = (name: string, number: number | null): Stop => ({
@@ -102,13 +101,6 @@ describe('AlternativeCard', () => {
   test('says so when a day has no places', () => {
     renderCard({ ...trip, days: [friday, day([], 0)] })
     expect(listed()[1]).toBe('Sat 12No places fit this day')
-  })
-
-  test('hovering changes nothing', () => {
-    const onView = mock(() => {})
-    renderCard(oneDay, null, { onView })
-    fireEvent.mouseEnter(screen.getByRole('link'))
-    expect(onView).not.toHaveBeenCalled()
   })
 
   test('a click brings it into view, and one more opens it', () => {

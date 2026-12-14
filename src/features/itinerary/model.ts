@@ -3,7 +3,7 @@
  * into it. If the backend's response changes, this is usually the only file to touch.
  *
  * What it reshapes:
- * - legs are matched to stops by list position; here each hop names its own ends;
+ * - legs come apart from the stops; here they are hops, with a time also where none was found;
  * - coordinates arrive as [lat, lon]; here they are GeoJSON [lon, lat];
  * - a one-day answer becomes `days: [day]`, so multi-day needs no new screens.
  */
@@ -19,9 +19,10 @@ import type {
 } from '@/api'
 import type { LngLat } from '@/features/map'
 import { lineColor } from '@/shared/lib/colors'
-import { formatDistance, formatMinutes, humanize } from '@/shared/lib/format'
+import { counted, formatDistance, formatMinutes, humanize } from '@/shared/lib/format'
 
 export interface Plan {
+  /** Best first, by the score of the whole trip, as the backend answers. */
   alternatives: Alternative[]
   /** How each of the traveller's own searches was read. Empty without any. */
   searches: SearchOutcome[]
@@ -30,20 +31,19 @@ export interface Plan {
 export interface Alternative {
   /** `number` as a string, for URLs. The backend gives alternatives no id of their own. */
   id: string
-  /** 1-based, in the order the solver returned them. Also picks the route colour. */
+  /** 1 for the best. Also picks the route's colour and its letter. */
   number: number
   score: number
   days: Day[]
   totals: Totals
 }
 
-export interface Totals {
+interface Totals {
   places: number
   visitMinutes: number
   travelMinutes: number
   walkingMinutes: number
   waitMinutes: number
-  transfers: number
 }
 
 export interface Day {
@@ -69,8 +69,6 @@ export interface Stop {
 }
 
 export interface Hop {
-  fromId: string
-  toId: string
   /** Empty when the backend found no route for this hop. */
   legs: Leg[]
   minutes: number
@@ -89,7 +87,7 @@ export interface Leg {
   line: Line | null
 }
 
-export interface Line {
+interface Line {
   name: string
   color: string | null
   headsign: string | null
@@ -104,10 +102,9 @@ type RawTotals = Pick<
   | 'total_travel_time_minutes'
   | 'total_walking_time_minutes'
   | 'total_wait_time_minutes'
-  | 'total_transfers'
 >
 
-type DayLike = Pick<SolutionResponse | DaySolutionResponse, 'route' | 'schedule' | 'legs'> &
+type DayLike = Pick<SolutionResponse | DaySolutionResponse, 'schedule' | 'legs'> &
   RawTotals & {
     timetable_notice?: TimetableNotice | null
   }
@@ -192,8 +189,6 @@ function toDay(raw: DayLike): Day {
     const to = stops[i + 1] as Stop
     const legs = (raw.legs[i] ?? []).map(toLeg)
     return {
-      fromId: from.id,
-      toId: to.id,
       legs,
       minutes:
         legs.length > 0
@@ -219,7 +214,6 @@ function toTotals(raw: RawTotals, places: number): Totals {
     travelMinutes: raw.total_travel_time_minutes,
     walkingMinutes: raw.total_walking_time_minutes,
     waitMinutes: raw.total_wait_time_minutes,
-    transfers: raw.total_transfers,
   }
 }
 
@@ -264,23 +258,37 @@ export function onDay(
   return only ? { days: [only], score: only.score, totals: only.totals } : alternative
 }
 
-/** Best first, by the score of the whole trip. */
-export function byScore(alternatives: Alternative[]): Alternative[] {
-  return [...alternatives].sort((a, b) => b.score - a.score)
+/** The places visited on these days, in order, without the starts and ends. */
+export function placesOf(days: Day[]): Stop[] {
+  return days.flatMap((day) => day.stops).filter((stop) => stop.kind === 'place')
+}
+
+/** Every point a route passes through, or all of them (null), on one day or on every day (null). */
+export function planCoordinates(plan: Plan, routeId: string | null, day: number | null): LngLat[] {
+  const route = plan.alternatives.find((a) => a.id === routeId)
+  return (route ? [route] : plan.alternatives)
+    .flatMap((a) => onDay(a, day).days)
+    .flatMap((d) => d.hops)
+    .flatMap((hop) => hop.legs)
+    .flatMap((leg) => leg.path)
 }
 
 /** `'A'` for the first route in the list, `'B'` for the next: what a route is called in short. */
-export function routeLetter(plan: Plan, id: string): string {
-  const rank = byScore(plan.alternatives).findIndex((a) => a.id === id)
-  return String.fromCharCode(65 + Math.max(0, rank))
+export function routeLetter({ number }: Pick<Alternative, 'number'>): string {
+  return String.fromCharCode(64 + number)
+}
+
+/** How long a route takes, from leaving its start to reaching its end. */
+export function wholeMinutes({ visitMinutes, travelMinutes, waitMinutes }: Totals): number {
+  return visitMinutes + travelMinutes + waitMinutes
 }
 
 /** `'7h 50m · 7 places · 12.3 km'`: how much there is to one day, or to all of them, in one line. */
 export function daysSummary({ days, totals }: Pick<Alternative, 'days' | 'totals'>): string {
   const meters = days.reduce((sum, d) => d.hops.reduce((s, hop) => s + hop.meters, sum), 0)
   return [
-    formatMinutes(totals.visitMinutes + totals.travelMinutes + totals.waitMinutes),
-    totals.places === 1 ? '1 place' : `${totals.places} places`,
+    formatMinutes(wholeMinutes(totals)),
+    counted(totals.places, 'place'),
     meters > 0 && formatDistance(meters),
   ]
     .filter(Boolean)

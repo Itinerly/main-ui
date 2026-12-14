@@ -1,12 +1,7 @@
-import { Ban, Pin } from 'lucide-react'
 import type { Poi } from '@/api'
 import { Button } from '@/shared/ui/button'
+import { PICK_ORDER, PICKS } from './picks'
 import { ruledOut, usePlacePicks } from './places'
-
-const ACTIONS = [
-  { pick: 'must', label: 'Must visit', Icon: Pin },
-  { pick: 'never', label: 'Never visit', Icon: Ban },
-] as const
 
 /** On a place's card: always visit it, or never. Pressing the chosen one again takes it back. */
 export function PlaceActions({ poi }: { poi: Poi }) {
@@ -16,7 +11,8 @@ export function PlaceActions({ poi }: { poi: Poi }) {
   return (
     <div className="flex flex-col gap-2">
       <div className="grid grid-cols-2 gap-2">
-        {ACTIONS.map(({ pick: action, label, Icon }) => {
+        {PICK_ORDER.map((action) => {
+          const { label, Icon } = PICKS[action]
           const on = picked === action
           return (
             <Button

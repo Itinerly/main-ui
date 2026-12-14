@@ -1,8 +1,8 @@
 import { ChevronRight, Route } from 'lucide-react'
 import { useAreas } from '@/features/area'
-import { useRouteColor } from '@/features/itinerary'
+import { useRouteColor, wholeMinutes } from '@/features/itinerary'
 import { type LastRoute, tripDates } from '@/features/planner'
-import { formatMinutes } from '@/shared/lib/format'
+import { counted, formatMinutes } from '@/shared/lib/format'
 import { formatDay, formatDayRange } from '@/shared/lib/time'
 
 /** `Tue 8 Dec · 5h 30m · 6 places`. A trip has its dates instead of one day's length. */
@@ -12,10 +12,8 @@ function summary({ search, plan, alt }: LastRoute): string {
   const [first, last] = [dates[0] as string, dates.at(-1) as string]
   return [
     dates.length > 1 ? formatDayRange(first, last) : formatDay(first),
-    totals &&
-      dates.length === 1 &&
-      formatMinutes(totals.visitMinutes + totals.travelMinutes + totals.waitMinutes),
-    totals && (totals.places === 1 ? '1 place' : `${totals.places} places`),
+    totals && dates.length === 1 && formatMinutes(wholeMinutes(totals)),
+    totals && counted(totals.places, 'place'),
   ]
     .filter(Boolean)
     .join(' · ')

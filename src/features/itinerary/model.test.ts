@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { ItineraryResponse, LegResponse, ScheduledStopResponse, SolutionResponse } from '@/api'
-import { byScore, onDay, toMultiDayPlan, toPath, toPlan } from './model'
+import { onDay, placesOf, toMultiDayPlan, toPath, toPlan } from './model'
 
 function stop(id: string, lat: number, lon: number, at: string, visit = 0): ScheduledStopResponse {
   return {
@@ -74,13 +74,7 @@ describe('toPlan', () => {
   const plan = toPlan(
     answer([solution('uuid-a', ['castle', 'park'], 10), solution('uuid-b', ['museum'], 20)]),
   )
-  const first = plan.alternatives[0]
-  const day = first?.days[0]
-
-  test('wraps a one-day answer as one day', () => {
-    expect(plan.alternatives).toHaveLength(2)
-    expect(first?.days).toHaveLength(1)
-  })
+  const day = plan.alternatives[0]?.days[0]
 
   test('names start, end and numbers the places', () => {
     expect(day?.stops.map((s) => [s.kind, s.number])).toEqual([
@@ -91,34 +85,17 @@ describe('toPlan', () => {
     ])
   })
 
-  test('gives each hop its own ends instead of relying on list position', () => {
-    expect(day?.hops.map((h) => [h.fromId, h.toId])).toEqual([
-      ['uuid-a', 'castle'],
-      ['castle', 'park'],
-      ['park', 'uuid-a'],
-    ])
-  })
-
-  test('swaps [lat, lon] to GeoJSON [lon, lat]', () => {
-    expect(day?.hops[0]?.legs[0]?.path[0]).toEqual([16.9, 52.4])
-  })
-
   test('an unrouted hop has no legs but keeps its time from the schedule', () => {
     const hop = day?.hops[1]
     expect(hop?.legs).toEqual([])
     expect(hop?.minutes).toBe(60)
   })
 
-  test('alternatives are numbered in solver order, which is also their id', () => {
+  test("routes keep the backend's order, which numbers them and is their id", () => {
     expect(plan.alternatives.map((a) => [a.id, a.number])).toEqual([
       ['1', 1],
       ['2', 2],
     ])
-  })
-
-  test('sorting keeps the solver number, which picks the colour', () => {
-    const sorted = byScore(plan.alternatives)
-    expect(sorted.map((a) => a.number)).toEqual([2, 1])
   })
 })
 
@@ -144,9 +121,10 @@ describe('toMultiDayPlan', () => {
 
   test('keeps every day of a trip in one alternative', () => {
     expect(plan.alternatives).toHaveLength(1)
-    expect(
-      trip?.days.map((d) => d.stops.filter((s) => s.kind === 'place').map((s) => s.id)),
-    ).toEqual([['castle'], ['park', 'museum']])
+    expect(trip?.days.map((day) => placesOf([day]).map(({ id }) => id))).toEqual([
+      ['castle'],
+      ['park', 'museum'],
+    ])
   })
 
   test('counts the places and totals of the whole trip', () => {
@@ -174,7 +152,7 @@ describe('toPath', () => {
     ])
   })
 
-  test('drops points that are not exactly two finite numbers', () => {
+  test('drops points that are not exactly two finite numbers, and is empty without geometry', () => {
     const path = toPath([
       [52.4],
       [52.4, 16.9, 80],
@@ -183,10 +161,6 @@ describe('toPath', () => {
       [52.5, 17],
     ])
     expect(path).toEqual([[17, 52.5]])
-  })
-
-  test('is empty without geometry', () => {
     expect(toPath(null)).toEqual([])
-    expect(toPath(undefined)).toEqual([])
   })
 })

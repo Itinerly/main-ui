@@ -66,14 +66,7 @@ export function OwnSearches({ value, onChange }: OwnSearchesProps) {
             add()
           }}
         />
-        <Button
-          type="button"
-          onClick={add}
-          variant="outline"
-          size="icon"
-          aria-label="Add interest"
-          className="size-10"
-        >
+        <Button type="button" onClick={add} variant="outline" size="icon" aria-label="Add interest">
           <Plus strokeWidth={1.8} aria-hidden />
         </Button>
       </div>

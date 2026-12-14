@@ -9,7 +9,7 @@ import { BASEMAP } from '@/shared/lib/colors'
 import { useIsPhone } from '@/shared/lib/media'
 import { useTheme } from '@/shared/lib/theme'
 import { restyleBasemap } from './basemap'
-import { fitToCoordinates } from './fit'
+import { cornersOf, fitToCoordinates } from './fit'
 
 /**
  * MapLibre finds its worker next to its own file, which Vite's bundling moves. Hand it a
@@ -56,10 +56,7 @@ function FollowArea() {
   useEffect(() => {
     if (!map || shown.current === slug) return
     shown.current = slug
-    fitToCoordinates(map, [
-      [bounds.min_lon, bounds.min_lat],
-      [bounds.max_lon, bounds.max_lat],
-    ])
+    fitToCoordinates(map, cornersOf(bounds))
   }, [map, slug, bounds])
   return null
 }
@@ -77,12 +74,7 @@ export function MapView({ children }: { children?: ReactNode }) {
   return (
     <MapGL
       id={MAIN_MAP_ID}
-      initialViewState={{
-        bounds: [
-          [bounds.min_lon, bounds.min_lat],
-          [bounds.max_lon, bounds.max_lat],
-        ],
-      }}
+      initialViewState={{ bounds: cornersOf(bounds) }}
       mapStyle={style}
       style={{ width: '100%', height: '100%' }}
       attributionControl={false}

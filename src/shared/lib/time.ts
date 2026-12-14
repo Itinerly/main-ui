@@ -50,14 +50,7 @@ export function formatClock(iso: string, timeZone: string): string {
   }).format(new Date(iso))
 }
 
-export type Weekday =
-  | 'monday'
-  | 'tuesday'
-  | 'wednesday'
-  | 'thursday'
-  | 'friday'
-  | 'saturday'
-  | 'sunday'
+type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday'
 
 /** The weekday it is in `timeZone`, lower-case, matching the backend's opening-hours keys. */
 export function weekdayIn(timeZone: string, now = new Date()): Weekday {

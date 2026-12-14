@@ -20,8 +20,9 @@ export class ApiError extends Error {
     title: string
     detail?: string
     fieldErrors?: Record<string, string>
+    cause?: unknown
   }) {
-    super(init.detail ? `${init.title}: ${init.detail}` : init.title)
+    super(init.detail ? `${init.title}: ${init.detail}` : init.title, { cause: init.cause })
     this.name = 'ApiError'
     this.status = init.status
     this.title = init.title
@@ -41,7 +42,7 @@ export class ApiError extends Error {
 }
 
 /** An error body: one of the contract's, or whatever text came instead of JSON. */
-export type ErrorBody = Problem | ValidationProblem | string | undefined
+type ErrorBody = Problem | ValidationProblem | string | undefined
 
 const DEFAULT_TITLES: Record<number, string> = {
   0: "Can't reach the server",
@@ -96,7 +97,8 @@ export async function unwrap<
     throw new ApiError({
       status: 0,
       title: titleFor(0),
-      detail: cause instanceof Error ? cause.message : undefined,
+      detail: 'Check your connection and try again.',
+      cause,
     })
   }
   if (result.error !== undefined || !result.response.ok) {

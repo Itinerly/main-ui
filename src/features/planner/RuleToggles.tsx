@@ -1,8 +1,8 @@
 import { Accessibility, Footprints, type LucideIcon, Shapes, Ticket, TramFront } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
-import type { PreferenceSettings } from './search'
+import type { PlanSearch } from './search'
 
-export type Rule = 'transit' | 'wheelchair' | 'preferFree' | 'preferVariety'
+type Rule = 'transit' | 'wheelchair' | 'preferFree' | 'preferVariety'
 
 interface RuleLook {
   label: string
@@ -64,7 +64,7 @@ function RuleToggle({
 }
 
 interface RuleTogglesProps {
-  value: Pick<PreferenceSettings, Rule>
+  value: Pick<PlanSearch, Rule>
   onChange: (rule: Rule, on: boolean) => void
 }
 

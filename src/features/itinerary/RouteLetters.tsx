@@ -29,9 +29,9 @@ export function RouteLetters({ plan, day, numberedId }: RouteLettersProps) {
         new Map(
           plan.alternatives.map((alt) => [
             alt.id,
-            onDay(alt, day).days.flatMap(({ hops }) =>
-              hops.flatMap((hop) => hop.legs.map((leg) => leg.path)),
-            ),
+            onDay(alt, day)
+              .days.flatMap(({ hops }) => hops)
+              .flatMap(({ legs }) => legs.map((leg) => leg.path)),
           ]),
         ),
       ),
@@ -76,7 +76,7 @@ export function RouteLetters({ plan, day, numberedId }: RouteLettersProps) {
           className="grid size-6 place-items-center rounded-full border-2 border-panel text-xs font-bold text-on-color"
           style={{ background: routeColor(number - 1, theme) }}
         >
-          {routeLetter(plan, id)}
+          {routeLetter({ number })}
         </span>
       </Marker>
     )

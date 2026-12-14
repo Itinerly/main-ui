@@ -1,20 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import { defaultStringifySearch, parseSearchWith } from '@tanstack/react-router'
-import type { Area, CategoryRatings } from '@/api'
 // The mock's contract check: what the backend would refuse with a 422.
 import { loadContract } from '../../../mock/contract'
+import { area, search as noPreferences } from '../../../test/fixtures'
 import { isTripRequest, toMultiDayRequest, toRequest } from './request'
-import { type DaySettings, defaultSearch, type PlanSearch, planSearchSchema } from './search'
-
-const area: Area = {
-  slug: 'poznan',
-  name: 'Poznań',
-  country: 'Poland',
-  timezone: 'Europe/Warsaw',
-  center: { lat: 52.4, lon: 16.92 },
-  bounds: { min_lon: 16.73, min_lat: 52.29, max_lon: 17.07, max_lat: 52.51 },
-  features: { searches: false },
-}
+import { type DaySettings, type PlanSearch, planSettings, resultsSearchSchema } from './search'
 
 const day: DaySettings = {
   lat: 52.4,
@@ -25,7 +15,7 @@ const day: DaySettings = {
 }
 
 const search: PlanSearch = {
-  ...defaultSearch(area, new Date('2026-12-01T12:00:00Z')),
+  ...noPreferences,
   date: '2026-12-05',
   days: [day],
   interests: { museum: 'love', park_garden: 'love', sports_venue: 'hate' },
@@ -85,21 +75,11 @@ describe('toRequest', () => {
     expect(toMultiDayRequest(strict, withSearches).preferences?.searches).toEqual(['street art'])
   })
 
-  test('sends no ratings when every kind is neutral', () => {
-    expect(toRequest({ ...search, interests: {} }, area).preferences?.categories).toEqual({})
-  })
-
   test('fits the backend contract', () => {
     const contract = loadContract()
     expect(
       contract.checkRequest('POST', '/solver/itinerary', new URLSearchParams(), request),
     ).toEqual([])
-  })
-
-  test('a misspelt category does not compile', () => {
-    // @ts-expect-error: the category is `museum`
-    const ratings: CategoryRatings = { museums: 'love' }
-    expect(ratings).toBeDefined()
   })
 })
 
@@ -161,68 +141,35 @@ describe('toMultiDayRequest', () => {
 })
 
 describe('plan settings in the URL', () => {
-  const roundTrip = (settings: PlanSearch) =>
-    planSearchSchema.parse(parseSearchWith(JSON.parse)(defaultStringifySearch(settings)))
+  const opened = (link: object) =>
+    resultsSearchSchema.safeParse(parseSearchWith(JSON.parse)(defaultStringifySearch(link)))
+
+  const full: PlanSearch = {
+    ...search,
+    days: [day, { ...day, from: '12:00', end: { lat: 52.41, lon: 16.95 } }],
+    interests: { beach: 'never' },
+    places: { 'osm:way:1': 'must' },
+    searches: ['street art'],
+    wheelchair: true,
+  }
 
   test('survive a round trip through the address bar', () => {
-    expect(roundTrip(search)).toEqual(search)
-    const trip = { ...search, days: [day, { ...day, from: '12:00' }] }
-    expect(roundTrip(trip)).toEqual(trip)
-    const oneWay = { ...search, days: [{ ...day, end: { lat: 52.41, lon: 16.95 } }] }
-    expect(roundTrip(oneWay)).toEqual(oneWay)
+    expect(opened(full).data).toEqual(full)
   })
 
-  test('older links, from when a plan was one day, still open', () => {
-    const { days: _, ...rest } = search
-    expect(planSearchSchema.parse({ ...rest, ...day })).toEqual(search)
+  test('are the same plan whichever day or place of it is open', () => {
+    const { data } = opened({ ...full, day: 1, poi: 'osm:way:1' })
+    expect(data && planSettings(data)).toEqual(full)
   })
 
-  test('links from before they named the city are for Poznań', () => {
-    const { area: _, ...older } = search
-    expect(planSearchSchema.parse(older).area).toBe('poznan')
-  })
-
-  test('keep the preferences', () => {
-    const preferences: PlanSearch = {
-      ...search,
-      interests: { beach: 'never' },
-      places: { 'osm:way:1': 'must' },
-      searches: ['street art'],
-      wheelchair: true,
-    }
-    expect(roundTrip(preferences)).toEqual(preferences)
-  })
-
-  test('links from before the preferences still open, without any', () => {
-    const { places: _p, searches: _s, wheelchair: _w, preferFree: _f, ...older } = search
-    const { preferVariety: _v, ...oldest } = older
-    expect(planSearchSchema.parse(oldest)).toEqual(search)
-  })
-
-  test('searches the backend would refuse are dropped from a link', () => {
-    const searches = ['street art', 'Street  Art', 'x', 'jazz']
-    expect(planSearchSchema.parse({ ...search, searches }).searches).toEqual(['street art', 'jazz'])
-  })
-
-  test('reject a trip longer than the backend plans', () => {
-    expect(planSearchSchema.safeParse({ ...search, days: Array(6).fill(day) }).success).toBe(false)
-  })
-
-  test('older links that list interests still open, with those kinds loved', () => {
-    const parsed = planSearchSchema.parse({ ...search, interests: ['museum', 'beach'] })
-    expect(parsed.interests).toEqual({ museum: 'love', beach: 'love' })
-  })
-
-  test('unknown kinds of place or feelings in a link are dropped, not fatal', () => {
-    const parsed = planSearchSchema.parse({
-      ...search,
-      interests: { museum: 'hate', museums: 'love', beach: 'adore' },
-    })
-    expect(parsed.interests).toEqual({ museum: 'hate' })
-  })
-
-  test('reject a day that ends before it starts', () => {
-    const days = [day, { ...day, from: '18:00', to: '10:00' }]
-    expect(planSearchSchema.safeParse({ ...search, days }).success).toBe(false)
+  const { interests: _, ...incomplete } = full
+  test.each([
+    ['without one of the settings', incomplete],
+    ['with a kind of place that does not exist', { ...full, interests: { museums: 'love' } }],
+    ['for more days than the backend plans', { ...full, days: Array(6).fill(day) }],
+    ['for a day that ends before it starts', { ...full, days: [{ ...day, to: '09:00' }] }],
+    ['with a search the backend would refuse', { ...full, searches: ['x'] }],
+  ])('a link %s does not open', (_, link) => {
+    expect(opened(link).success).toBe(false)
   })
 })

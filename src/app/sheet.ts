@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { usePlanner, usePlanQuery } from '@/features/planner'
+import { type PlanState, useActivePlan } from '@/features/planner'
 import { useWindowHeightPx } from '@/shared/lib/media'
 import { useShownPath } from './shownPath'
 
@@ -20,7 +20,7 @@ const MOST_HALF = 0.65
 /** How far ahead a flick carries the sheet. */
 const FLICK_MS = 160
 
-export interface SheetPage {
+interface SheetPage {
   /** A page starts at its own `initial` height; the one picked by hand lasts until the next page. */
   key: string
   initial: Snap
@@ -38,13 +38,10 @@ const RESULTS: Record<'problem' | 'solving' | 'routes' | 'route', SheetPage> = {
 }
 
 /** Which sheet a page gets: the whole screen until there are routes to look at on the map. */
-export function sheetPage(
-  pathname: string,
-  plan: { solving: boolean; routes: number } | null,
-): SheetPage {
+export function sheetPage(pathname: string, state: PlanState | null): SheetPage {
   if (!pathname.startsWith('/plan/results')) return { ...STEP, key: pathname }
-  if (plan?.solving) return RESULTS.solving
-  if (!plan?.routes) return RESULTS.problem
+  if (state?.status === 'solving') return RESULTS.solving
+  if (state?.status !== 'solved' || state.plan.alternatives.length === 0) return RESULTS.problem
   return /^\/plan\/results\/./.test(pathname) ? RESULTS.route : RESULTS.routes
 }
 
@@ -98,14 +95,9 @@ export const useSheetStore = create<SheetState>((set) => ({
 /** The sheet of the open page: its heights, the one it is at, and moving it to another. */
 export function useSheet() {
   const pathname = useShownPath()
-  const active = usePlanner((s) => s.active)
-  const { data, isPending } = usePlanQuery(active?.search ?? null)
+  const { state } = useActivePlan()
   const contentPx = useSheetStore((s) => s.contentPx)
-  const page = fitted(
-    sheetPage(pathname, active && { solving: isPending, routes: data?.alternatives.length ?? 0 }),
-    contentPx,
-    useWindowHeightPx(),
-  )
+  const page = fitted(sheetPage(pathname, state), contentPx, useWindowHeightPx())
   const picked = useSheetStore((s) => s.picked)
   const rest = useSheetStore((s) => s.rest)
   const snap = picked?.key === page.key ? picked.snap : page.initial

@@ -1,8 +1,14 @@
 import { describe, expect, test } from 'bun:test'
+import type { PlanState } from '@/features/planner'
+import { makeRoute } from '../../test/fixtures'
 import { fitted, restingSnap, sheetPage, snapHeightPx } from './sheet'
 
 const SCREEN_PX = 800
-const solved = { solving: false, routes: 3 }
+const planned = (...alternatives: ReturnType<typeof makeRoute>[]): PlanState => ({
+  status: 'solved',
+  plan: { alternatives, searches: [] },
+})
+const solved = planned(makeRoute(1, 20))
 
 describe('the sheet a page gets on phones', () => {
   test.each(['/plan', '/plan/places', '/explore'])('%s covers the map', (pathname) => {
@@ -11,14 +17,16 @@ describe('the sheet a page gets on phones', () => {
   })
 
   test('the map shows once a plan is being solved, and above its routes', () => {
-    for (const plan of [{ solving: true, routes: 0 }, solved]) {
-      const page = sheetPage('/plan/results', plan)
+    for (const state of [{ status: 'solving' } as const, solved]) {
+      const page = sheetPage('/plan/results', state)
       expect(snapHeightPx(page.initial, page, SCREEN_PX)).toBe(SCREEN_PX / 2)
     }
   })
 
-  test('a plan without routes has nothing to show on the map', () => {
-    expect(sheetPage('/plan/results', { solving: false, routes: 0 }).initial).toBe('full')
+  test('a plan that failed or has no routes has nothing to show on the map', () => {
+    for (const state of [planned(), { status: 'failed', error: new Error() } as const]) {
+      expect(sheetPage('/plan/results', state).initial).toBe('full')
+    }
   })
 
   test('an open route is a page of its own, so the list opens at its own height again', () => {

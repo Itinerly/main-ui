@@ -1,6 +1,6 @@
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'react'
 import { routeTextColor } from '@/shared/lib/colors'
-import { formatMinutes } from '@/shared/lib/format'
+import { counted, formatMinutes } from '@/shared/lib/format'
 import { useTheme } from '@/shared/lib/theme'
 import { formatClock, formatDay } from '@/shared/lib/time'
 import { DaySwitch } from '@/shared/ui/day-switch'
@@ -115,7 +115,7 @@ export function ItineraryDetail({
                 {label}
               </h2>
               <span className="text-[13px] text-muted-foreground">
-                {solved.totals.places === 1 ? '1 place' : `${solved.totals.places} places`}
+                {counted(solved.totals.places, 'place')}
                 {solved.totals.places > 0 &&
                   ` · ${formatMinutes(solved.totals.visitMinutes)} visiting`}
               </span>

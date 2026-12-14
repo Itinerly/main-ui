@@ -47,7 +47,7 @@ export function typicalVisit(poi: Poi): string | null {
   return visit ? `${Math.round(visit.avg_m)} min` : null
 }
 
-export type TodayHours =
+type TodayHours =
   | { kind: 'unknown' }
   | { kind: 'closed' }
   | { kind: 'open'; windows: { start: string; end: string }[] }

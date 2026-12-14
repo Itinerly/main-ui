@@ -24,16 +24,16 @@ import type {
   MultiDayItineraryResponse,
   Poi,
 } from '../src/api/types'
-import { type Contract, type FieldProblem, loadContract } from './contract'
+import { type Contract, type FieldProblem, loadContract } from './contract.ts'
 
-export interface MockData {
+interface MockData {
   areas: Area[]
   pois: Poi[]
   plans: { transit: ItineraryResponse; walk: ItineraryResponse }
   trips: { transit: MultiDayItineraryResponse; walk: MultiDayItineraryResponse }
 }
 
-export interface Mock {
+interface Mock {
   data: MockData
   contract: Contract
 }
@@ -47,7 +47,7 @@ export interface MockResponse {
 /** Long enough to see the loading state; the real solver takes 15 s or more. */
 const SOLVE_DELAY_MS = 1500
 
-export function loadMockData(dir = new URL('./', import.meta.url)): MockData {
+function loadMockData(dir = new URL('./', import.meta.url)): MockData {
   const read = <T>(name: string): T => JSON.parse(readFileSync(new URL(name, dir), 'utf8'))
   return {
     areas: read('areas.json'),

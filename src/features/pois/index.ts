@@ -1,6 +1,7 @@
 export { CATEGORIES, CATEGORY_ORDER, primaryCategory } from './categories'
 export { ExplorePanel } from './ExplorePanel'
+export { PlacesError } from './PlacesError'
 export { PoiLayer, PoiPopup } from './PoiLayer'
 export { usePlaceSearch, useSearchedPois } from './placeSearch'
-export { byPopularity, closedOn, findByName, poiName } from './poi'
+export { closedOn, findByName, poiName } from './poi'
 export { usePois } from './queries'

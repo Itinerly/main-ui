@@ -40,7 +40,7 @@ routes/     thin pages: read the URL, put features together
 app/        the shell: sidebar (header, mode switch), map panel, which map layers show where
 features/   one folder per thing the user does
 api/        generated types, a typed client, one error shape
-shared/     UI primitives (shadcn), small helpers, config, theme
+shared/     UI primitives, small helpers, config, theme
 ```
 
 Biome enforces it (`noRestrictedImports` in [`biome.json`](biome.json)):
@@ -51,32 +51,46 @@ Biome enforces it (`noRestrictedImports` in [`biome.json`](biome.json)):
 
 ### Features
 
-| Feature     | Owns                                                                                                                                                     |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `start`     | The start page: its banner, how planning works, the way back to the last route                                                                           |
-| `planner`   | The form, its settings (`PlanSearch`) and each day's (`days.ts`), turning them into a request, the plan query, the start and end pins, the planner store |
-| `itinerary` | The app's own plan model (`model.ts`), the route cards, the days' timelines, the route lines on the map, and what is lit up on both                      |
-| `pois`      | Places: categories and their icons, the Explore list, the clickable place layer and its card                                                             |
-| `map`       | The one map instance, its recoloured basemap, its zoom buttons, small helpers (fit to bounds, registering icons)                                         |
-| `area`      | The cities to plan in, from `GET /areas`: the picker, and the one picked (`useArea()`)                                                                   |
+| Feature     | Owns                                                                                                                                                                   |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `start`     | The start page: its banner, how planning works, the way back to the last route                                                                                         |
+| `planner`   | The form, its settings (`PlanSearch`) and each day's (`days.ts`), turning them into a request, the plan query and its state, the start and end pins, the planner store |
+| `itinerary` | The app's own plan model (`model.ts`), the route cards, the days' timelines, the route lines on the map, and what is lit up on both                                    |
+| `pois`      | Places: categories and their icons, the Explore list, the clickable place layer and its card                                                                           |
+| `map`       | The one map instance, its recoloured basemap, its zoom buttons, small helpers (fit to bounds, clicks on a layer, registering icons)                                    |
+| `area`      | The cities to plan in, from `GET /areas`: the picker, and the one picked (`useArea()`)                                                                                 |
 
 To add one: create `src/features/<name>/` with an `index.ts` that exports its public parts,
 then use it from a route or from `app/`.
 
 ### Where state lives
 
-| What                                                                                                   | Where                                                     | Why                                     |
-| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- | --------------------------------------- |
-| The plan settings, chosen route, day, selected place                                                   | The URL (TanStack Router search params, checked with zod) | Refresh, back and shared links all work |
-| What the backend answered                                                                              | TanStack Query, keyed by the settings                     | The same plan never solves twice        |
-| The form as you left it, the day and the point it edits, the plan drawn on the map, the last Plan page | `usePlanner` (zustand)                                    | Survives a trip to Explore              |
-| The last route opened, with its whole plan                                                             | `useLastRouteStore` (zustand, saved in `localStorage`)    | The start page reopens it unsolved      |
-| What is typed in Explore's search                                                                      | `usePlaceSearch` (zustand)                                | Shared by its list and the map's places |
-| Which route of the list is in view                                                                     | `useRouteInView` (zustand)                                | Shared by the cards and the map lines   |
-| Which stop of the open route is in view                                                                | `useStopInView` (zustand)                                 | Shared by its timeline and the map      |
-| How high the phone's sheet is                                                                          | `useSheet` (zustand, per page)                            | The map keeps clear of it               |
-| The cities: slug, name, country, timezone, centre, bounds                                              | `GET /areas`, loaded by the root route before any page    | Nothing about a city is hardcoded       |
-| Which city is picked                                                                                   | `useAreaStore` (zustand, in `localStorage`), or the link  | The whole app is in one city at a time  |
+| What                                                                                                                               | Where                                                     | Why                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------- |
+| The plan settings, chosen route, day, selected place                                                                               | The URL (TanStack Router search params, checked with zod) | Refresh, back and shared links all work |
+| What the backend answered                                                                                                          | TanStack Query, keyed by the settings                     | The same plan never solves twice        |
+| The form as you left it, the day and the point it edits, the plan drawn on the map and the places picked on it, the last Plan page | `usePlanner` (zustand)                                    | Survives a trip to Explore              |
+| The last route opened, with its whole plan                                                                                         | `useLastRouteStore` (zustand, saved in `localStorage`)    | The start page reopens it unsolved      |
+| What is typed in Explore's search                                                                                                  | `usePlaceSearch` (zustand)                                | Shared by its list and the map's places |
+| Which route of the list is in view                                                                                                 | `useRouteInView` (zustand)                                | Shared by the cards and the map lines   |
+| Which stop of the open route is in view                                                                                            | `useStopInView` (zustand)                                 | Shared by its timeline and the map      |
+| How high the phone's sheet is                                                                                                      | `useSheet` (zustand, per page)                            | The map keeps clear of it               |
+| The cities: slug, name, country, timezone, centre, bounds                                                                          | `GET /areas`, loaded by the root route before any page    | Nothing about a city is hardcoded       |
+| Which city is picked                                                                                                               | `useAreaStore` (zustand, in `localStorage`), or the link  | The whole app is in one city at a time  |
+
+### The states of a plan
+
+A plan that was asked for is `solving`, `failed`, a `misfit` (its must-visit places are why there is
+no route) or `solved`. `planState` (`features/planner/planState.ts`) reads that from the plan's
+query, and nothing else looks at that query's `isPending` or `error`:
+
+- the layout route of the results (`routes/plan/results/route.tsx`) has a page for each state, so
+  its child pages, the list and an open route, are only ever about a solved plan;
+- the map and the phone's sheet go by the plan on the map: `useActivePlan()`.
+
+The form has no state of its own but which mistakes to show: its values are the planner store's
+`draft`, which may hold mistakes, and `planSearchSchema` finds them. The same schema checks the
+address, so a link with a setting missing or wrong says so instead of guessing.
 
 ### Days
 
@@ -161,15 +175,16 @@ the one picked, or the first while none is.
 
 Change it with `switchArea` only. It drops the form, the plan on the map and Explore's search, which
 belong to the old city; picking the same one again keeps them. A plan's settings name their city
-(`PlanSearch.area`), so opening a plan link or the last route switches to it. Links from before that
-are Poznań's. A link to a city that is not served says so and plans nothing.
+(`PlanSearch.area`), so opening a plan link or the last route switches to it. A link to a city that
+is not served says so and plans nothing.
 
 ### When it goes wrong
 
-A page with nothing else to show uses `ErrorCard` (`shared/ui/status-card.tsx`); a message among
-other things is a `Notice`. When the must-visit places are why there is no plan, the results are
-replaced by `PlacesDoNotFit`, where places can be removed and the day made longer. The backend says
-so in two ways, which `placesMisfit` reads: no alternatives, or a 422 problem with no field errors.
+A page with nothing else to show uses `ErrorCard` (`shared/ui/status-card.tsx`), a link that leads
+nowhere `DeadEnd` (`app/DeadEnd.tsx`); a message among other things is a `Notice`. When the
+must-visit places are why there is no plan, the results are replaced by `PlacesDoNotFit`, where
+places can be removed and the day made longer. The backend says so in two ways, which `planState`
+reads: no alternatives, or a 422 problem with no field errors.
 
 ### Route names
 
@@ -187,21 +202,22 @@ whole trip, because the backend takes them once per request. The form has the ru
 requested.
 
 Places are also picked on their card, on Explore or on an open route (`PlaceActions`), and Explore's
-list and the open route's timeline mark the picked ones as the places page does (`PlaceMark`). On a plan's results the picks change that plan: they wait in the draft, which
-remembers the plan they were made on (`pickedOn`), and the `ReplanBar` solves it again
-(`usePlacePicks` in `places.ts`). The backend refuses a must-visit place that the rules leave out,
+list and the open route's timeline mark the picked ones as the places page does (`PlaceMark`). On a
+plan's results the picks change that plan: they wait in the store's `picks`, beside the plan they
+were made on, until the `ReplanBar` solves it again or the form takes them over (`usePlacePicks` in
+`places.ts`). The backend refuses a must-visit place that the rules leave out,
 so `ruledOut` makes the same checks, and the places page does not plan until it is fixed.
 
 The traveller's own searches depend on the area's `features.searches`. Where it is false the field
-is not shown and searches from an old link are not sent. To see them in the mock, set it to true in
+is not shown and searches from a link are not sent. To see them in the mock, set it to true in
 `mock/areas.json`, without committing that.
 
 ### The map
 
-One MapLibre map lives in the shell and is never unmounted. `app/MapLayers.tsx` decides what
-it shows. Both tabs show the same map, and one value decides it: the planner store's `active` plan.
-Every `/plan` page sets it (`showPlan` on the results, `clearPlan` on the form and its places step)
-and Explore never does, so it shows what the Plan tab was left on.
+One MapLibre map lives in the shell and is never unmounted. `app/MapLayers.tsx` decides what it
+shows. Both tabs show the same map, and one value decides it: the planner store's `active` plan.
+Every `/plan` page sets it (`showPlan` in the results' layout, `clearPlan` on the form and its
+places step) and Explore never does, so it shows what the Plan tab was left on.
 
 - No plan: the start pin, and the end pin once the end is set (drag one, or double-click the map to
   move the one last picked or moved).
@@ -218,8 +234,9 @@ and Explore never does, so it shows what the Plan tab was left on.
 third-party OpenMapTiles style (`VITE_MAP_STYLE_*`); `features/map/basemap.ts` recolours it to
 the palette in `src/shared/lib/colors.ts` when it loads.
 
-Layers are react-map-gl `<Source>`/`<Layer>` children. The route in view changes paint expressions, never
-the data, so nothing is redrawn.
+Layers are react-map-gl `<Source>`/`<Layer>` children. `RouteLayers` has one part for comparing routes
+and one for an open route, over the same `RouteLines`: the route in view and the open day change
+paint expressions and filters, never the data, so nothing is redrawn.
 
 ### Installed and offline
 
@@ -306,8 +323,8 @@ against its spec. The repository needs:
   route and map colours come from `src/shared/lib/colors.ts`, place category colours from
   `src/features/pois/categories.ts`. No hex or Tailwind palette colours anywhere else, but for the
   dark panel's in `pwa.config.ts` and `index.html`, which are read before any CSS.
-- Shared UI primitives are shadcn components in `src/shared/ui`, owned and edited here.
-  Add one with `bunx --bun shadcn@latest add <name>`.
+- Shared UI primitives in `src/shared/ui` are plain elements with the app's look. A link that should
+  look like a button takes `buttonClass()`.
 - User-facing text is plain and specific: say what happened and what to do next.
 
 ## Configuration
@@ -332,4 +349,5 @@ checked once at startup, exposed as one `env` object.
 
 `bun test` runs everything under `src/` with a happy-dom browser. Test the model, request
 building, errors and time maths as plain functions; test components with Testing Library by
-what the user sees.
+what the user sees. Start from the data in [`test/fixtures.tsx`](test/fixtures.tsx) and name only
+what the test is about. Don't test markup, class names, or what the types already say.

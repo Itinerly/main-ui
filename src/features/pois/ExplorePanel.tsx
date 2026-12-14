@@ -3,11 +3,11 @@ import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef } from 'r
 import type { Poi } from '@/api'
 import { flyToPlace, useMainMap } from '@/features/map'
 import { cn } from '@/shared/lib/utils'
-import { Notice } from '@/shared/ui/notice'
 import { SearchInput } from '@/shared/ui/search-input'
 import { CATEGORIES, primaryCategory } from './categories'
+import { PlacesError } from './PlacesError'
 import { usePlaceSearch, useSearchedPois } from './placeSearch'
-import { byPopularity, poiName, typicalVisit } from './poi'
+import { poiName, typicalVisit } from './poi'
 import { usePois } from './queries'
 
 /** Only drawn again when it changes itself: there are over a thousand, and a click changes two. */
@@ -79,10 +79,9 @@ export function ExplorePanel({ selectedId, onSelect, rowMark }: ExplorePanelProp
   const list = useRef<HTMLOListElement>(null)
   const typed = usePlaceSearch((s) => s.typed)
   const setTyped = usePlaceSearch((s) => s.setTyped)
-  const ranked = useMemo(() => (pois ? byPopularity(pois) : []), [pois])
   // A place keeps its rank in the whole city while a search hides the ones above it.
-  const ranks = useMemo(() => new Map(ranked.map((poi, i) => [poi.id, i + 1])), [ranked])
-  const found = useSearchedPois(ranked)
+  const ranks = useMemo(() => new Map(pois?.map((poi, i) => [poi.id, i + 1])), [pois])
+  const found = useSearchedPois(pois)
 
   useEffect(() => {
     if (!selectedId) return
@@ -139,21 +138,7 @@ export function ExplorePanel({ selectedId, onSelect, rowMark }: ExplorePanelProp
 
       {error && (
         <div className="px-4">
-          <Notice
-            tone="error"
-            title="Could not load places"
-            action={
-              <button
-                type="button"
-                className="font-medium text-link hover:text-foreground"
-                onClick={() => refetch()}
-              >
-                Try again
-              </button>
-            }
-          >
-            {error.message}
-          </Notice>
+          <PlacesError error={error} onRetry={() => refetch()} />
         </div>
       )}
 

@@ -1,16 +1,17 @@
 import type { FeatureCollection, Point } from 'geojson'
-import { type ReactNode, useEffect, useMemo } from 'react'
+import type { Map as MapLibreMap } from 'maplibre-gl'
+import { type ReactNode, useMemo } from 'react'
 import { createPortal } from 'react-dom'
-import { Layer, Popup, Source, useMap } from 'react-map-gl/maplibre'
+import { Layer, Popup, Source } from 'react-map-gl/maplibre'
 import type { Poi } from '@/api'
-import { useMapImages } from '@/features/map'
+import { type ScreenPoint, useMapClicks, useMapImages } from '@/features/map'
 import { MAP_INK } from '@/shared/lib/colors'
 import { useIsPhone } from '@/shared/lib/media'
 import { useTheme } from '@/shared/lib/theme'
 import { CATEGORIES, primaryCategory } from './categories'
 import { DOT_ICON, iconName, POI_ICONS } from './mapIcons'
 import { PoiCard, type PoiCardProps } from './PoiCard'
-import { byPopularity, poiName } from './poi'
+import { poiName } from './poi'
 
 const LAYER = 'pois'
 const SELECTED_LAYER = 'pois-selected'
@@ -46,7 +47,14 @@ export function PoiPopup({ poi, onClose, actions }: PoiCardProps) {
   )
 }
 
+/** The id of the place drawn at a point on the map. */
+function placeAt(map: MapLibreMap, { x, y }: ScreenPoint): string | null {
+  const layers = [LAYER, SELECTED_LAYER].filter((id) => map.getLayer(id))
+  return map.queryRenderedFeatures([x, y], { layers })[0]?.properties.id ?? null
+}
+
 interface PoiLayerProps {
+  /** Best known first. */
   pois: Poi[]
   selectedId: string | null
   onSelect: (id: string | null) => void
@@ -58,12 +66,11 @@ interface PoiLayerProps {
 export function PoiLayer({ pois, selectedId, onSelect, cardActions }: PoiLayerProps) {
   const ready = useMapImages(POI_ICONS)
   const theme = useTheme()
-  const { current: mapRef } = useMap()
 
   const data = useMemo<FeatureCollection<Point>>(
     () => ({
       type: 'FeatureCollection',
-      features: byPopularity(pois).map((poi, rank) => {
+      features: pois.map((poi, rank) => {
         const category = primaryCategory(poi.categories)
         return {
           type: 'Feature',
@@ -81,26 +88,10 @@ export function PoiLayer({ pois, selectedId, onSelect, cardActions }: PoiLayerPr
     [pois],
   )
 
-  useEffect(() => {
-    const map = mapRef?.getMap()
-    if (!map) return
-    const layers = () => [LAYER, SELECTED_LAYER].filter((id) => map.getLayer(id))
-    const onClick = (event: { point: { x: number; y: number } }) => {
-      const [hit] = map.queryRenderedFeatures([event.point.x, event.point.y], { layers: layers() })
-      onSelect((hit?.properties?.id as string | undefined) ?? null)
-    }
-    const onMove = (event: { point: { x: number; y: number } }) => {
-      const hits = map.queryRenderedFeatures([event.point.x, event.point.y], { layers: layers() })
-      map.getCanvas().style.cursor = hits.length > 0 ? 'pointer' : ''
-    }
-    map.on('click', onClick)
-    map.on('mousemove', onMove)
-    return () => {
-      map.off('click', onClick)
-      map.off('mousemove', onMove)
-      map.getCanvas().style.cursor = ''
-    }
-  }, [mapRef, onSelect])
+  useMapClicks(true, {
+    isOver: (map, point) => placeAt(map, point) !== null,
+    onClick: (map, { point }) => onSelect(placeAt(map, point)),
+  })
 
   const selected = selectedId ? pois.find((poi) => poi.id === selectedId) : undefined
 

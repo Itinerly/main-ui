@@ -10,6 +10,11 @@ export function formatMinutes(minutes: number): string {
   return mins === 0 ? `${hours}h` : `${hours}h ${mins}m`
 }
 
+/** `(1, 'place')` -> `'1 place'`, `(1200, 'place')` -> `'1,200 places'`. */
+export function counted(count: number, noun: string): string {
+  return `${count.toLocaleString('en-GB')} ${count === 1 ? noun : `${noun}s`}`
+}
+
 /** `1234` -> `'1.2 km'`, `450` -> `'450 m'`. */
 export function formatDistance(meters: number): string {
   return meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${Math.round(meters)} m`

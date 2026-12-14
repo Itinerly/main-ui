@@ -4,13 +4,15 @@ export { stopKey, useRouteInView, useStopInView, viewedRoute } from './inView'
 export {
   type Day,
   type Plan,
+  planCoordinates,
   planNotices,
   routeLetter,
   type Stop,
   toMultiDayPlan,
   toPlan,
+  wholeMinutes,
 } from './model'
-export { planCoordinates, RouteLayers } from './RouteLayers'
+export { RouteLayers } from './RouteLayers'
 export { RouteLegend } from './RouteLegend'
 export { useRouteNames } from './routeNames'
 export { SearchOutcomes } from './SearchOutcomes'

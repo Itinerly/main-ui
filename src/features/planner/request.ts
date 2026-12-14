@@ -8,7 +8,8 @@ import type {
 } from '@/api'
 import { weekdayOf, zonedIso } from '@/shared/lib/time'
 import { tripDates } from './days'
-import type { DaySettings, PlacePick, PlanSearch } from './search'
+import { placesPicked } from './places'
+import type { DaySettings, PlanSearch } from './search'
 
 function toPreferences(search: PlanSearch, area: Area): Preferences {
   const categories: CategoryRatings = {}
@@ -18,14 +19,12 @@ function toPreferences(search: PlanSearch, area: Area): Preferences {
     if (level === 'never') excluded.push(category as PoiCategory)
     else if (level) categories[category as PoiCategory] = level
   }
-  const picked = (pick: PlacePick) =>
-    Object.keys(search.places).filter((id) => search.places[id] === pick)
   return {
     categories,
     excluded_categories: excluded,
-    must_visit: picked('must'),
-    forbidden: picked('never'),
-    // A link made while searches were on can outlive them, and the backend then fails.
+    must_visit: placesPicked(search.places, 'must'),
+    forbidden: placesPicked(search.places, 'never'),
+    // A link made while the city took searches can outlive that, and the backend then fails.
     searches: area.features.searches ? search.searches : [],
     prefer_free_entry: search.preferFree,
     prefer_variety: search.preferVariety,

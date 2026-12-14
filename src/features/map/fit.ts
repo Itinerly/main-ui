@@ -1,7 +1,14 @@
 import type { MapRef } from 'react-map-gl/maplibre'
+import type { Area } from '@/api'
 import { isPhone } from '@/shared/lib/media'
 
 export type LngLat = [number, number]
+
+/** An area's south-west and north-east corners. */
+export const cornersOf = (bounds: Area['bounds']): [LngLat, LngLat] => [
+  [bounds.min_lon, bounds.min_lat],
+  [bounds.max_lon, bounds.max_lat],
+]
 
 /** How close the map comes to a stop that is opened. */
 export const STOP_ZOOM = 15

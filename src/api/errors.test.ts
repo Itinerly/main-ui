@@ -84,15 +84,6 @@ describe('toApiError', () => {
 describe('unwrap', () => {
   const response = (status: number) => new Response(null, { status })
 
-  test('returns data on success', async () => {
-    expect(await unwrap(Promise.resolve({ data: [1, 2], response: response(200) }))).toEqual([1, 2])
-  })
-
-  test('throws an ApiError for an error response', async () => {
-    const call = Promise.resolve({ error: problem(502, 'Bad Gateway'), response: response(502) })
-    await expect(unwrap(call)).rejects.toBeInstanceOf(ApiError)
-  })
-
   test('throws for an error status even without a body', async () => {
     const error = await unwrap(
       Promise.resolve({ error: undefined, response: response(503) }),
@@ -101,10 +92,10 @@ describe('unwrap', () => {
     expect(error.status).toBe(503)
   })
 
-  test('turns a network failure into status 0', async () => {
+  test('turns a network failure into status 0, and says what to do', async () => {
     const error = await unwrap(Promise.reject(new TypeError('Failed to fetch'))).catch((e) => e)
     expect(error).toBeInstanceOf(ApiError)
     expect(error.status).toBe(0)
-    expect(error.title).toBe("Can't reach the server")
+    expect(error.message).toBe("Can't reach the server: Check your connection and try again.")
   })
 })

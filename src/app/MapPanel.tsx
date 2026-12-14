@@ -1,5 +1,5 @@
 import { useSearch } from '@tanstack/react-router'
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react'
 import { useArea } from '@/features/area'
 import {
   planCoordinates,
@@ -10,13 +10,14 @@ import {
 } from '@/features/itinerary'
 import {
   centreOn,
+  cornersOf,
   fitToCoordinates,
   MapControls,
   MapView,
   setMapCovered,
   useMainMap,
 } from '@/features/map'
-import { useDraft, useDraftDay, usePlanner, usePlanQuery, usePlanSolving } from '@/features/planner'
+import { useActivePlan, useDraftDays, usePlanner } from '@/features/planner'
 import { useIsPhone, useWindowHeightPx } from '@/shared/lib/media'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
@@ -32,41 +33,30 @@ function useCentre(): () => void {
   const exploring = useExploring()
   const { bounds } = useArea()
   const map = useMainMap()
-  const { days } = useDraft()
-  const draftDay = useDraftDay()
-  const active = usePlanner((s) => s.active)
-  const { data: plan } = usePlanQuery(active?.search ?? null)
+  const draft = useDraftDays()
+  const { active, plan } = useActivePlan()
 
   return () => {
     if (!map) return
-    if (!exploring && active && plan && plan.alternatives.length > 0) {
+    if (exploring) {
+      fitToCoordinates(map, cornersOf(bounds))
+      return
+    }
+    if (active && plan && plan.alternatives.length > 0) {
       const { focusedId, day } = active
       const routeId = focusedId ?? viewedRoute(useRouteInView.getState(), plan)
       fitToCoordinates(map, planCoordinates(plan, routeId, focusedId ? null : day))
       return
     }
-    if (!exploring) {
-      const all = active ? active.search.days : days
-      const day = active ? active.day : draftDay
-      const points = (day === null ? all : all.slice(day, day + 1)).flatMap((d) =>
-        d.end ? [d, d.end] : [d],
-      )
-      const [first] = points
-      if (!first) return
-      if (points.every((s) => s.lat === first.lat && s.lon === first.lon)) {
-        centreOn(map, [first.lon, first.lat], 14)
-      } else {
-        fitToCoordinates(
-          map,
-          points.map((s) => [s.lon, s.lat]),
-        )
-      }
-      return
-    }
-    fitToCoordinates(map, [
-      [bounds.min_lon, bounds.min_lat],
-      [bounds.max_lon, bounds.max_lat],
-    ])
+    const { days, day } = active ? { days: active.search.days, day: active.day } : draft
+    const points = days
+      .filter((_, i) => day === null || i === day)
+      .flatMap((d) => (d.end ? [d, d.end] : [d]))
+      .map(({ lat, lon }): [number, number] => [lon, lat])
+    const [first] = points
+    if (!first) return
+    if (points.every(([lon, lat]) => lon === first[0] && lat === first[1])) centreOn(map, first, 14)
+    else fitToCoordinates(map, points)
   }
 }
 
@@ -76,13 +66,13 @@ function useCentre(): () => void {
  * framed again for its new room, unless the user has moved it or is at a stop of the open route:
  * then it only stays centred on what they were looking at.
  */
-function useFollowSheet(centre: () => void) {
+function useFollowSheet(centre: () => void): () => void {
   const phone = useIsPhone()
   const screenPx = useWindowHeightPx()
   const { page, snap } = useSheet()
   const dragging = useSheetStore((s) => s.dragPx !== null)
   const map = useMainMap()
-  const active = usePlanner((s) => s.active)
+  const { active, state } = useActivePlan()
   const placeOpen = useSearch({ strict: false, select: (s) => s.poi !== undefined })
 
   // A full sheet hides the map, which waits behind it as it will look once it is pulled down.
@@ -109,10 +99,7 @@ function useFollowSheet(centre: () => void) {
     }
   }, [map])
 
-  const latestCentre = useRef(centre)
-  useEffect(() => {
-    latestCentre.current = centre
-  })
+  const centreNow = useEffectEvent(centre)
   useEffect(() => {
     if (!map || dragging || followed.current === coveredPx) return
     const risenPx = coveredPx - followed.current
@@ -121,19 +108,19 @@ function useFollowSheet(centre: () => void) {
     if (map.isMoving() || placeOpen) return
     if (movedByUser.current || useStopInView.getState().key)
       map.panBy([0, risenPx / 2], { duration: 300 })
-    else latestCentre.current()
+    else centreNow()
   }, [map, dragging, coveredPx, placeOpen])
 
   // The pins of the plan being solved are all there is to see: not behind the sheet.
-  const solving = usePlanSolving()
+  const solving = state?.status === 'solving'
   useEffect(() => {
-    if (map && phone && solving) latestCentre.current()
+    if (map && phone && solving) centreNow()
   }, [map, phone, solving])
 
-  return useCallback(() => {
+  return () => {
     movedByUser.current = false
-    latestCentre.current()
-  }, [])
+    centre()
+  }
 }
 
 /** On phones, while the start or end is picked on the map: how, and the way back to the form. */
@@ -157,8 +144,7 @@ function PickHint() {
 
 /** The route legend while routes are drawn, and the zoom and centre buttons. */
 function MapOverlays() {
-  const active = usePlanner((s) => s.active)
-  const { data: plan } = usePlanQuery(active?.search ?? null)
+  const { plan } = useActivePlan()
   const centre = useFollowSheet(useCentre())
   return (
     <>
@@ -180,7 +166,7 @@ function MapOverlays() {
  * (only its canvas, so the start and end pins stay bright and pulse).
  */
 export function MapPanel() {
-  const solving = usePlanSolving()
+  const solving = useActivePlan().state?.status === 'solving'
   return (
     <div
       className={cn(

@@ -64,7 +64,7 @@ export function LegConnector({ hop }: { hop: Hop }) {
     <div
       className={cn(
         // So far in that the 2px rail sits under the centre of the 30px markers.
-        'ml-[23px] flex flex-col gap-1 border-l-2 pl-[26px] max-md:py-1 md:ml-[29px] md:py-2',
+        'ml-[29px] flex flex-col gap-1 border-l-2 py-2 pl-[26px]',
         unrouted || estimated
           ? 'border-dotted border-warning'
           : rides.length > 0

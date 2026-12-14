@@ -1,36 +1,16 @@
-import { ChevronLeft } from 'lucide-react'
 import { useState } from 'react'
-import { ApiError, type Poi } from '@/api'
-import type { Plan } from '@/features/itinerary'
+import type { Poi } from '@/api'
 import { closedOn, usePois } from '@/features/pois'
 import { formatMinutes } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Notice } from '@/shared/ui/notice'
 import { differs, hoursLong, moveEnds, tripDates } from './days'
 import { SettingCard, Stepper } from './fields'
-import { PickedPlace } from './PickedPlace'
+import { type PickedPlace, PickedPlaces } from './PickedPlaces'
+import { PlacesHeader } from './PlacesHeader'
 import { placeName, placesPicked } from './places'
+import type { Misfit } from './planState'
 import type { DaySettings, PlanSearch } from './search'
-
-/** Why the must-visit places kept a plan from being made. */
-type Misfit =
-  /** Each can be visited, but no route has the time for all of them. */
-  | 'time'
-  /** One of them cannot be visited at all: closed, or too far for the hours given. */
-  | 'unreachable'
-
-/**
- * Whether planning failed because of the must-visit places, or null. The backend says it in two
- * ways: no routes at all, or a refusal (a 422 that is not about a field of the request).
- */
-export function placesMisfit(
-  search: PlanSearch,
-  { data, error }: { data: Plan | undefined; error: Error | null },
-): Misfit | null {
-  if (placesPicked(search.places, 'must').length === 0) return null
-  if (error) return error instanceof ApiError && error.isUnplannable ? 'unreachable' : null
-  return data?.alternatives.length === 0 ? 'time' : null
-}
 
 /** How long the places take to visit, or null when that is not known for each of them. */
 function visitMinutes(ids: string[], pois: Poi[] | undefined): number | null {
@@ -96,29 +76,21 @@ export function PlacesDoNotFit({ search, misfit, onBack, onReplan }: PlacesDoNot
       return { ...s, places: rest }
     })
 
-  const note = (id: string) => {
+  const row = (id: string): PickedPlace => {
+    const name = pois ? placeName(id, pois) : 'Loading…'
     const poi = pois?.find((p) => p.id === id)
     if (poi && dates.every((date) => closedOn(poi, date))) {
-      return { note: dates.length > 1 ? 'Closed on these days' : 'Closed that day', problem: true }
+      const note = dates.length > 1 ? 'Closed on these days' : 'Closed that day'
+      return { id, name, note, problem: true }
     }
     const visit = poi?.visit_duration
-    return { note: visit ? `About ${formatMinutes(visit.avg_m)}` : 'Must visit' }
+    return { id, name, note: visit ? `About ${formatMinutes(visit.avg_m)}` : 'Must visit' }
   }
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <div className="flex flex-col gap-3 px-4 pt-1 pb-3">
-        <header className="flex items-center gap-1">
-          <button
-            type="button"
-            aria-label="Back to the plan"
-            onClick={onBack}
-            className="-my-1 -ml-2 grid size-8 shrink-0 place-items-center rounded-control text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            <ChevronLeft className="size-5" strokeWidth={1.8} aria-hidden />
-          </button>
-          <h1 className="font-serif text-[24px] leading-none font-normal">Any special places?</h1>
-        </header>
+        <PlacesHeader onBack={onBack} />
 
         <Notice
           tone="error"
@@ -131,26 +103,12 @@ export function PlacesDoNotFit({ search, misfit, onBack, onReplan }: PlacesDoNot
           {explain(misfit, search, pois)}
         </Notice>
 
-        {ids.length === 0 ? (
-          <p className="rounded-card border border-dashed border-control-border px-3.5 py-2.5 text-[13px] text-subtle">
-            No must-visit places left. We choose the places for you.
-          </p>
-        ) : (
-          <ul
-            aria-label="Must visit"
-            className="flex flex-col divide-y divide-divider rounded-card border border-control-border bg-control"
-          >
-            {ids.map((id) => (
-              <PickedPlace
-                key={id}
-                pick="must"
-                name={pois ? placeName(id, pois) : 'Loading…'}
-                {...note(id)}
-                onRemove={() => remove(id)}
-              />
-            ))}
-          </ul>
-        )}
+        <PickedPlaces
+          pick="must"
+          places={ids.map(row)}
+          empty="No must-visit places left. We choose the places for you."
+          onRemove={remove}
+        />
 
         <SettingCard>
           <span className="flex flex-col gap-0.5">

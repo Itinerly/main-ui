@@ -3,7 +3,7 @@ import { Button } from '@/shared/ui/button'
 import { ErrorCard } from '@/shared/ui/status-card'
 import { AlternativeCard } from './AlternativeCard'
 import { litRoute, useRouteInView, viewedRoute } from './inView'
-import { byScore, type Plan, routeLetter } from './model'
+import { type Plan, routeLetter } from './model'
 import { useScrolledTo } from './useScrolledTo'
 
 interface AlternativeListProps {
@@ -49,7 +49,7 @@ export function AlternativeList({
     clicked,
     onOpen,
   )
-  const alternatives = byScore(plan.alternatives)
+  const { alternatives } = plan
   if (alternatives.length === 0) {
     return (
       <ErrorCard
@@ -70,7 +70,7 @@ export function AlternativeList({
             name={names.get(alternative.id) ?? `Route ${alternative.number}`}
             dates={dates}
             day={day}
-            letter={routeLetter(plan, alternative.id)}
+            letter={routeLetter(alternative)}
             href={hrefFor(alternative.id)}
             inView={alternative.id === inViewId}
             onView={(id) => view(plan, id, 'click')}

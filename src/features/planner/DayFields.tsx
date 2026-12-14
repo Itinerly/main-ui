@@ -4,29 +4,15 @@ import { useArea } from '@/features/area'
 import { formatWeekday } from '@/shared/lib/time'
 import { cn } from '@/shared/lib/utils'
 import { Input } from '@/shared/ui/input'
-import {
-  type DayField,
-  type DayPoint,
-  differs,
-  editDays,
-  groupDays,
-  movePoint,
-  pointOf,
-} from './days'
+import { type DayField, type DayPoint, differs, groupDays, movePoint, pointOf } from './days'
 import { FieldLabel, PickerInput, SettingCard } from './fields'
 import type { DaySettings } from './search'
-import { usePlanner } from './store'
+import { useDraftDays, usePlanner } from './store'
 
 /**
  * The settings each day has of its own. Every field here edits the picked day, or every day at
- * once when `day` is null, and says so when the days do not all have the same value.
+ * once while none is, and says so when the days do not all have the same value.
  */
-export interface DayFieldProps {
-  dates: string[]
-  days: DaySettings[]
-  day: number | null
-  onChange: (days: DaySettings[]) => void
-}
 
 export function DiffersNote() {
   return <span className="text-xs text-warning">Differs</span>
@@ -35,15 +21,14 @@ export function DiffersNote() {
 /** "10:00 Fri, Sun · 12:00 Sat": what each day has, under a field that stands for all of them. */
 function DayValues({
   id,
-  dates,
-  days,
   field,
   show,
-}: Pick<DayFieldProps, 'dates' | 'days'> & {
+}: {
   id: string
   field: DayField
   show: (settings: DaySettings) => string
 }) {
+  const { days, dates } = useDraftDays()
   const values = groupDays(days, field).map(
     (group) =>
       `${show(group.settings)} ${group.days.map((i) => formatWeekday(dates[i] as string)).join(', ')}`,
@@ -59,9 +44,12 @@ export function TimeField({
   field,
   label,
   onBlur,
-  ...props
-}: DayFieldProps & { field: 'from' | 'to'; label: string; onBlur: () => void }) {
-  const { dates, days, day, onChange } = props
+}: {
+  field: 'from' | 'to'
+  label: string
+  onBlur: () => void
+}) {
+  const { days, day, edit } = useDraftDays()
   const valuesId = useId()
   const varied = differs(days, field)
   const mixed = varied && day === null
@@ -79,23 +67,15 @@ export function TimeField({
         display={mixed ? 'Varies' : undefined}
         className={cn(varied && 'border-warning')}
         value={mixed ? '' : (days[day ?? 0]?.[field] ?? '')}
-        onChange={(event) => onChange(editDays(days, day, { [field]: event.target.value }))}
+        onChange={(event) => edit({ [field]: event.target.value })}
         onBlur={onBlur}
       />
-      {mixed && (
-        <DayValues
-          id={valuesId}
-          dates={dates}
-          days={days}
-          field={field}
-          show={(d) => d[field] || 'Not set'}
-        />
-      )}
+      {mixed && <DayValues id={valuesId} field={field} show={(d) => d[field] || 'Not set'} />}
     </div>
   )
 }
 
-interface PointFieldsProps extends DayFieldProps {
+interface PointFieldsProps {
   /** Show the map to pick a point on, where the form covers it. */
   onPickOnMap?: () => void
 }
@@ -112,10 +92,6 @@ const POINTS = {
  */
 function PointField({
   point,
-  dates,
-  days,
-  day,
-  onChange,
   only = false,
   beside,
   onPickOnMap,
@@ -126,6 +102,7 @@ function PointField({
   beside?: ReactNode
 }) {
   const { center } = useArea()
+  const { days, day, edit } = useDraftDays()
   const active = usePlanner((s) => s.draftPoint === point)
   const selectPoint = usePlanner((s) => s.selectDraftPoint)
   const openEnd = usePlanner((s) => s.openDraftEnd)
@@ -151,7 +128,7 @@ function PointField({
           label: 'Remove the end point',
           Icon: Trash2,
           onClick: () => {
-            onChange(editDays(days, day, { end: undefined }))
+            edit({ end: undefined })
             openEnd(false)
           },
         }
@@ -159,7 +136,7 @@ function PointField({
           label: 'Back to the centre',
           Icon: LocateFixed,
           onClick: () => {
-            onChange(editDays(days, day, movePoint('start', center)))
+            edit(movePoint('start', center))
             selectPoint('start')
           },
         }
@@ -222,8 +199,6 @@ function PointField({
       {mixed && (
         <DayValues
           id={valuesId}
-          dates={dates}
-          days={days}
           field={point}
           show={(d) => {
             const p = pointOf(d, point)
@@ -240,8 +215,8 @@ function PointField({
  * until the user adds it; adding it alone changes nothing in the plan, and removing it puts the
  * end back at the start.
  */
-export function PointFields(props: PointFieldsProps) {
-  const { days, day } = props
+export function PointFields({ onPickOnMap }: PointFieldsProps) {
+  const { days, day } = useDraftDays()
   const open = usePlanner((s) => s.draftEndOpen || s.draftPoint === 'end')
   const openEnd = usePlanner((s) => s.openDraftEnd)
   const showEnd = open || days.some((d, i) => (day === null || i === day) && d.end)
@@ -249,7 +224,7 @@ export function PointFields(props: PointFieldsProps) {
     <>
       <PointField
         point="start"
-        {...props}
+        onPickOnMap={onPickOnMap}
         only={!showEnd}
         beside={
           !showEnd && (
@@ -272,18 +247,13 @@ export function PointFields(props: PointFieldsProps) {
           )
         }
       />
-      {showEnd && <PointField point="end" {...props} />}
+      {showEnd && <PointField point="end" onPickOnMap={onPickOnMap} />}
     </>
   )
 }
 
-export function TravelLimit({
-  dates,
-  days,
-  day,
-  onChange,
-  onBlur,
-}: DayFieldProps & { onBlur: () => void }) {
+export function TravelLimit({ onBlur }: { onBlur: () => void }) {
+  const { days, day, edit } = useDraftDays()
   const valuesId = useId()
   const varied = differs(days, 'travelLimitMinutes')
   const mixed = varied && day === null
@@ -306,10 +276,9 @@ export function TravelLimit({
             aria-describedby={mixed ? valuesId : undefined}
             className="h-9 w-24 border-transparent bg-transparent px-2 text-right text-sm text-secondary-foreground placeholder:text-secondary-foreground hover:border-control-border focus-visible:border-ring"
             value={limit ?? ''}
-            onChange={({ target }) => {
-              const travelLimitMinutes = target.value === '' ? undefined : Number(target.value)
-              onChange(editDays(days, day, { travelLimitMinutes }))
-            }}
+            onChange={({ target: { value } }) =>
+              edit({ travelLimitMinutes: value === '' ? undefined : Number(value) })
+            }
             onBlur={onBlur}
           />
           {limit !== undefined && <span aria-hidden>min</span>}
@@ -318,8 +287,6 @@ export function TravelLimit({
       {mixed && (
         <DayValues
           id={valuesId}
-          dates={dates}
-          days={days}
           field="travelLimitMinutes"
           show={(d) => (d.travelLimitMinutes ? `${d.travelLimitMinutes} min` : 'No limit')}
         />

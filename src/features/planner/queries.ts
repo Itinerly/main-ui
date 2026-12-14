@@ -9,7 +9,7 @@ import type { PlanSearch } from './search'
 import { usePlanner } from './store'
 
 /** Where a plan is kept in the query cache. */
-export const planKey = (search: PlanSearch | null) => ['plan', search]
+const planKey = (search: PlanSearch | null) => ['plan', search]
 
 async function solve(search: PlanSearch, area: Area, signal: AbortSignal): Promise<Plan> {
   return isTripRequest(search)
@@ -47,13 +47,6 @@ export function usePlanQuery(search: PlanSearch | null) {
     gcTime: 30 * 60_000,
     retry: false,
   })
-}
-
-/** True while the plan on the map is still being solved, before it has any answer. */
-export function usePlanSolving(): boolean {
-  const active = usePlanner((s) => s.active)
-  const { data, fetchStatus } = usePlanQuery(active?.search ?? null)
-  return fetchStatus === 'fetching' && data === undefined
 }
 
 /** Stop solving a plan and stop showing it. Planning it again starts from scratch. */

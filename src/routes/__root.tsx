@@ -2,11 +2,11 @@ import type { QueryClient } from '@tanstack/react-query'
 import {
   createRootRouteWithContext,
   type ErrorComponentProps,
-  Link,
   Outlet,
   useRouter,
 } from '@tanstack/react-router'
 import { ApiError } from '@/api'
+import { DeadEnd } from '@/app/DeadEnd'
 import { MapPanel } from '@/app/MapPanel'
 import { Shell } from '@/app/Shell'
 import { SidePanel } from '@/app/SidePanel'
@@ -54,11 +54,7 @@ function StartupError({ error }: ErrorComponentProps) {
         title={api?.title ?? 'Something went wrong'}
         actions={<Button onClick={() => router.invalidate()}>Try again</Button>}
       >
-        {api
-          ? api.status === 0
-            ? 'Check your connection and try again.'
-            : api.detail
-          : error instanceof Error && error.message}
+        {api ? api.detail : error instanceof Error && error.message}
       </ErrorCard>
     </div>
   )
@@ -66,19 +62,7 @@ function StartupError({ error }: ErrorComponentProps) {
 
 function NotFound() {
   return (
-    <div className="px-4 pt-1">
-      <ErrorCard
-        className="mt-6 md:mt-24"
-        title="There is nothing at this address"
-        actions={
-          <Button asChild>
-            <Link to="/plan">Plan a trip</Link>
-          </Button>
-        }
-      >
-        The link may be old, or mistyped.
-      </ErrorCard>
-    </div>
+    <DeadEnd title="There is nothing at this address">The link may be old, or mistyped.</DeadEnd>
   )
 }
 

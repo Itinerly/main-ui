@@ -18,7 +18,6 @@ export type Area = Schemas['AreaResponse']
 export type PoiCategory = Schemas['PoiCategory']
 export type Poi = Schemas['PoiResponse']
 
-export type PreferenceStrength = Schemas['PreferenceStrength']
 /**
  * What the traveller likes. openapi-typescript drops `propertyNames`, so the generated
  * `categories` takes any string; narrowed here so a misspelt category does not compile.
@@ -26,7 +25,7 @@ export type PreferenceStrength = Schemas['PreferenceStrength']
 export type Preferences = Omit<Schemas['PreferencesSchema'], 'categories'> & {
   categories?: CategoryRatings
 }
-export type CategoryRatings = Partial<Record<PoiCategory, PreferenceStrength>>
+export type CategoryRatings = Partial<Record<PoiCategory, Schemas['PreferenceStrength']>>
 export type ItineraryRequest = Omit<Schemas['ItineraryRequest'], 'preferences'> & {
   preferences?: Preferences
 }

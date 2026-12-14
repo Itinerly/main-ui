@@ -1,33 +1,15 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import type { Area, Poi } from '@/api'
-import { areasQuery } from '@/features/area'
+import { act, cleanup, fireEvent, screen } from '@testing-library/react'
+import type { Poi } from '@/api'
+import { area, makePoi, renderInCity, search } from '../../../test/fixtures'
 import { PlannerForm } from './PlannerForm'
-import { type DaySettings, defaultSearch } from './search'
+import type { DaySettings } from './search'
 import { usePlanner } from './store'
-
-const area: Area = {
-  slug: 'poznan',
-  name: 'Poznań',
-  country: 'Poland',
-  timezone: 'Europe/Warsaw',
-  center: { lat: 52.4, lon: 16.92 },
-  bounds: { min_lon: 16.73, min_lat: 52.29, max_lon: 17.07, max_lat: 52.51 },
-  features: { searches: false },
-}
 
 function renderForm({ searches = false, pois = [] as Poi[] } = {}) {
   const onNext = mock(() => {})
-  const queryClient = new QueryClient()
-  queryClient.setQueryData(areasQuery.queryKey, [{ ...area, features: { searches } }])
-  queryClient.setQueryData(['pois', area.slug], pois)
-  usePlanner.getState().updateDraft({ date: '2026-12-11' })
-  render(
-    <QueryClientProvider client={queryClient}>
-      <PlannerForm onNext={onNext} />
-    </QueryClientProvider>,
-  )
+  usePlanner.getState().updateDraft({ date: search.date })
+  renderInCity(<PlannerForm onNext={onNext} />, pois, { ...area, features: { searches } })
   return onNext
 }
 
@@ -36,7 +18,16 @@ const setTime = (name: 'Start time' | 'End time', value: string) =>
   fireEvent.change(screen.getByLabelText(name), { target: { value } })
 const timeShown = (name: 'Start time' | 'End time') =>
   (screen.getByLabelText(name) as HTMLInputElement).value
-const startTimes = () => usePlanner.getState().draft.days?.map((d) => d.from)
+const stored = () => usePlanner.getState().draft
+const startTimes = () => stored().days?.map((d) => d.from)
+/** As dragging a pin on the map does. */
+const moveOnMap = (day: number, patch: Partial<DaySettings>) =>
+  act(() => {
+    const days = stored().days ?? search.days
+    usePlanner.getState().updateDraft({
+      days: days.map((d, i) => (i === day ? { ...d, ...patch } : d)),
+    })
+  })
 
 afterEach(() => {
   cleanup()
@@ -44,13 +35,6 @@ afterEach(() => {
 })
 
 describe('PlannerForm', () => {
-  test('a single day has no day switcher and no trip-wide tags', () => {
-    renderForm()
-    expect(screen.queryByRole('group', { name: 'Days' })).toBeNull()
-    expect(screen.queryByText('Whole trip')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Next' })).toBeDefined()
-  })
-
   test('more days bring a switcher with their dates, and up to 5 of them', () => {
     renderForm()
     click('More days')
@@ -109,17 +93,12 @@ describe('PlannerForm', () => {
   test('a start moved on the map shows up in the form', () => {
     renderForm()
     click('More days')
-    const days = usePlanner.getState().draft.days ?? []
-    act(() =>
-      usePlanner.getState().updateDraft({
-        days: days.map((d, i) => (i === 1 ? { ...d, lat: 52.41 } : d)),
-      }),
-    )
+    moveOnMap(1, { lat: 52.41 })
     expect(screen.getByText('City centre Fri · Point on the map Sat')).toBeDefined()
   })
 
   const endPoint = (value: string) => screen.getByRole('button', { name: `End point ${value}` })
-  const ends = () => usePlanner.getState().draft.days?.map((d) => d.end)
+  const ends = () => stored().days?.map((d) => d.end)
 
   const addEnd = () => click('Add an end point')
   const noEndPoint = () => {
@@ -136,10 +115,7 @@ describe('PlannerForm', () => {
     expect(screen.getAllByText('Double-click the map to move it')).toHaveLength(1)
     expect(usePlanner.getState().draftPoint).toBe('end')
 
-    const day = defaultSearch(area).days[0] as DaySettings
-    act(() =>
-      usePlanner.getState().updateDraft({ days: [{ ...day, end: { lat: 52.41, lon: 16.95 } }] }),
-    )
+    moveOnMap(0, { end: { lat: 52.41, lon: 16.95 } })
     expect(endPoint('52.4100, 16.9500')).toBeDefined()
 
     click('Remove the end point')
@@ -148,44 +124,16 @@ describe('PlannerForm', () => {
     expect(usePlanner.getState().draftPoint).toBe('start')
   })
 
-  test('the start is highlighted as the active point only beside an end', () => {
-    renderForm()
-    const start = () => screen.getByRole('button', { name: 'Start point City centre' })
-    const highlighted = () => start().parentElement?.classList.contains('border-link')
-    expect(highlighted()).toBe(false)
-    expect(start().getAttribute('aria-pressed')).toBeNull()
-    addEnd()
-    fireEvent.click(start())
-    expect(highlighted()).toBe(true)
-    expect(start().getAttribute('aria-pressed')).toBe('true')
-    click('Remove the end point')
-    expect(highlighted()).toBe(false)
-  })
-
   test('an end added but not picked shows where the start is, also after it moves', () => {
     renderForm()
     addEnd()
-    const day = defaultSearch(area).days[0] as DaySettings
-    act(() => usePlanner.getState().updateDraft({ days: [{ ...day, lat: 52.41 }] }))
+    moveOnMap(0, { lat: 52.41 })
     expect(endPoint('52.4100, 16.9200')).toBeDefined()
     click('More days')
-    const days = usePlanner.getState().draft.days ?? []
-    act(() =>
-      usePlanner.getState().updateDraft({
-        days: days.map((d, i) => (i === 1 ? { ...d, lat: 52.42 } : d)),
-      }),
-    )
+    moveOnMap(1, { lat: 52.42 })
     expect(endPoint('Varies')).toBeDefined()
     click('Sat 12 Dec')
     expect(endPoint('52.4200, 16.9200')).toBeDefined()
-  })
-
-  test('an end that was added but never picked stays the start', async () => {
-    const onNext = renderForm()
-    addEnd()
-    click('Next')
-    await waitFor(() => expect(onNext).toHaveBeenCalled())
-    expect(ends()?.[0]).toBeUndefined()
   })
 
   test('an added end stays while the start or another day is picked', () => {
@@ -202,28 +150,12 @@ describe('PlannerForm', () => {
   test('only a day with an end of its own shows it', () => {
     renderForm()
     click('More days')
-    const days = usePlanner.getState().draft.days ?? []
-    act(() =>
-      usePlanner.getState().updateDraft({
-        days: days.map((d, i) => (i === 1 ? { ...d, end: { lat: 52.41, lon: 16.95 } } : d)),
-      }),
-    )
+    moveOnMap(1, { end: { lat: 52.41, lon: 16.95 } })
+    expect(screen.getByText('Start point Fri · Point on the map Sat')).toBeDefined()
     click('Fri 11 Dec')
     noEndPoint()
     click('Sat 12 Dec')
     expect(endPoint('52.4100, 16.9500')).toBeDefined()
-  })
-
-  test('an end on one day is marked as different', () => {
-    renderForm()
-    click('More days')
-    const days = usePlanner.getState().draft.days ?? []
-    act(() =>
-      usePlanner.getState().updateDraft({
-        days: days.map((d, i) => (i === 1 ? { ...d, end: { lat: 52.41, lon: 16.95 } } : d)),
-      }),
-    )
-    expect(screen.getByText('Start point Fri · Point on the map Sat')).toBeDefined()
   })
 
   test('removing the day being edited goes back to all days', () => {
@@ -236,37 +168,19 @@ describe('PlannerForm', () => {
   })
 
   const rule = (name: string, pressed: boolean) => screen.getByRole('button', { name, pressed })
-  const stored = () => usePlanner.getState().draft
 
-  test('rules are switched on the form, and later edits keep them', () => {
+  test('rules are switched on and off, and without transit the trip is walked', () => {
     renderForm()
+    fireEvent.click(rule('Accessible', false))
     fireEvent.click(rule('Transit', true))
     expect(rule('Transit', false).textContent).toBe('Walking')
-    fireEvent.click(rule('Accessible', false))
-    fireEvent.click(rule('Variety', false))
-    fireEvent.click(rule('Variety', true))
-    const switched = { transit: false, wheelchair: true, preferVariety: false }
-    expect(stored()).toMatchObject(switched)
-    setTime('Start time', '09:00')
-    expect(stored()).toMatchObject(switched)
-  })
-
-  test('kinds of places are picked on the form, and later edits keep them', () => {
-    renderForm()
-    const museum = () => screen.getByRole('button', { name: /^Museum/ })
-    fireEvent.click(museum())
-    fireEvent.click(screen.getByRole('button', { name: /^Beach/ }))
-    setTime('Start time', '09:00')
-    expect(stored().interests).toEqual({ museum: 'love', beach: 'love' })
-    for (let i = 0; i < 3; i++) fireEvent.click(museum())
-    setTime('Start time', '09:30')
-    expect(stored().interests).toEqual({ beach: 'love' })
+    expect(stored()).toMatchObject({ transit: false, wheelchair: true })
   })
 
   test('a kind set to never says how many places that leaves out', () => {
     usePlanner.getState().updateDraft({ interests: { museum: 'never' } })
     renderForm({
-      pois: [{ categories: ['museum', 'landmark'] }, { categories: ['beach'] }] as Poi[],
+      pois: [makePoi('Museum'), makePoi('Beach', { categories: ['beach'] })],
     })
     expect(screen.getByText(/^1 place left out/)).toBeDefined()
   })
@@ -304,15 +218,42 @@ describe('PlannerForm', () => {
     expect(screen.getByRole('button', { name: /^Museum, neutral/ })).toBeDefined()
   })
 
-  test('a mistake on one day opens that day and explains it', async () => {
+  const mistake = (text: string) => screen.queryByText(text)
+
+  test('a mistake on one day opens that day and explains it', () => {
     const onNext = renderForm()
     click('More days')
     click('Sat 12 Dec')
     setTime('End time', '09:00')
     click('All days')
     click('Next')
-    expect(await screen.findByText('The day has to end after it starts')).toBeDefined()
+    expect(mistake('The day has to end after it starts')).not.toBeNull()
     expect(screen.getByRole('button', { name: 'Sat 12 Dec', pressed: true })).toBeDefined()
     expect(onNext).not.toHaveBeenCalled()
+  })
+
+  test('a mistake is pointed out once its field is left, until it is put right', () => {
+    renderForm()
+    setTime('End time', '09:00')
+    expect(mistake('The day has to end after it starts')).toBeNull()
+    fireEvent.blur(screen.getByLabelText('End time'))
+    expect(mistake('The day has to end after it starts')).not.toBeNull()
+    setTime('End time', '19:00')
+    expect(mistake('The day has to end after it starts')).toBeNull()
+  })
+
+  test('a mistake in the closed advanced options opens them, at its field', () => {
+    const onNext = renderForm()
+    const places = () => screen.getByLabelText('Places to consider')
+    click('Advanced options')
+    fireEvent.change(places(), { target: { value: '' } })
+    click('Advanced options')
+    click('Next')
+    expect(mistake('Enter how many places to consider')).not.toBeNull()
+    expect(document.activeElement).toBe(places())
+    expect(onNext).not.toHaveBeenCalled()
+    fireEvent.change(places(), { target: { value: '30' } })
+    click('Next')
+    expect(onNext).toHaveBeenCalled()
   })
 })

@@ -2,6 +2,7 @@ import { Ban, Frown } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { PoiCategory } from '@/api'
 import { CATEGORIES, CATEGORY_ORDER } from '@/features/pois'
+import { counted } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import type { InterestLevel, Interests } from './search'
 
@@ -43,7 +44,7 @@ const ICON: Record<InterestLevel, () => ReactNode> = {
 }
 
 /** "2 loved · 1 avoided · 1 never", or null when every kind is neutral. */
-export function interestSummary(interests: Interests): string | null {
+function interestSummary(interests: Interests): string | null {
   const levels = Object.values(interests)
   const count = (level: InterestLevel) => levels.filter((l) => l === level).length
   const counts = { loved: count('love'), avoided: count('hate'), never: count('never') }
@@ -113,7 +114,7 @@ export function InterestChips({ value, onChange, leftOut }: InterestChipsProps) 
       </div>
       <p className="text-xs text-muted-foreground">
         {Object.values(value).includes('never') && leftOut !== undefined
-          ? `${leftOut.toLocaleString('en-GB')} ${leftOut === 1 ? 'place' : 'places'} left out, also when another kind fits.`
+          ? `${counted(leftOut, 'place')} left out, also when another kind fits.`
           : 'Each click changes it: loved, avoided, never.'}
       </p>
     </section>

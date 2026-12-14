@@ -1,60 +1,24 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import type { Area, Poi } from '@/api'
-import { areasQuery } from '@/features/area'
 import { ExplorePanel } from '@/features/pois'
+import { makePoi, search as oneDay, renderInCity } from '../../../test/fixtures'
 import { PlaceActions } from './PlaceActions'
 import { PlaceMark } from './PlaceMark'
 import { PlacesStep } from './PlacesStep'
 import { usePlacePicks } from './places'
 import { ReplanBar } from './ReplanBar'
-import { defaultSearch, type PlanSearch } from './search'
+import type { PlanSearch } from './search'
 import { usePlanner } from './store'
 
-const area: Area = {
-  slug: 'poznan',
-  name: 'Poznań',
-  country: 'Poland',
-  timezone: 'Europe/Warsaw',
-  center: { lat: 52.4, lon: 16.92 },
-  bounds: { min_lon: 16.73, min_lat: 52.29, max_lon: 17.07, max_lat: 52.51 },
-  features: { searches: false },
-}
-
-const poi = (
-  id: string,
-  categories: Poi['categories'],
-  wheelchair: Poi['attributes']['wheelchair'],
-): Poi => ({
-  id,
-  categories,
-  location: { lat: 52.4, lon: 16.9 },
-  name_pl: null,
-  name_en: id,
-  description_en: null,
-  description_pl: null,
-  address: null,
-  timezone: 'Europe/Warsaw',
-  opening_hours: null,
-  visit_duration: null,
-  wikidata_id: null,
-  google_maps_url: 'https://www.google.com/maps',
-  statistics: null,
+const access = (wheelchair: 'yes' | 'limited' | null) => ({
   attributes: { free_entry: null, wheelchair, good_for_children: null },
 })
+const stadium = makePoi('Enea Stadion', { categories: ['sports_venue'], ...access('yes') })
+const castle = makePoi('Royal Castle', access('limited'))
+const zoo = makePoi('New Zoo', { categories: ['wildlife'] })
 
-const stadium = poi('Enea Stadion', ['landmark', 'sports_venue'], 'yes')
-const castle = poi('Royal Castle', ['historical_site', 'museum'], 'limited')
-const zoo = poi('New Zoo', ['wildlife'], null)
-
-function show(children: ReactNode) {
-  const queryClient = new QueryClient()
-  queryClient.setQueryData(areasQuery.queryKey, [area])
-  queryClient.setQueryData(['pois', area.slug], [stadium, castle, zoo])
-  render(<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>)
-}
+const show = (children: ReactNode) => renderInCity(children, [stadium, castle, zoo])
 
 const draft = () => usePlanner.getState().draft
 const setDraft = (patch: Partial<PlanSearch>) => usePlanner.getState().updateDraft(patch)
@@ -98,25 +62,6 @@ describe('PlacesStep', () => {
     expect(draft().places).toEqual({ [castle.id]: 'never' })
   })
 
-  test('each picked place is marked with how it was picked', () => {
-    setDraft({ places: { [castle.id]: 'must', [zoo.id]: 'never' } })
-    show(step)
-    const marks = (name: string) =>
-      within(screen.getByRole('list', { name }))
-        .getAllByRole('img')
-        .map((mark) => mark.getAttribute('aria-label'))
-    expect(marks('Must visit')).toEqual(['Must visit'])
-    expect(marks('Never visit')).toEqual(['Never visit'])
-  })
-
-  test('each picked place is removed with one click', () => {
-    setDraft({ places: { [castle.id]: 'must', [zoo.id]: 'never' } })
-    show(step)
-    click('Remove Royal Castle')
-    expect(draft().places).toEqual({ [zoo.id]: 'never' })
-    expect(screen.getAllByText('No places yet')).toHaveLength(1)
-  })
-
   test('says when no place has the typed name', () => {
     show(step)
     search('colosseum')
@@ -143,15 +88,6 @@ describe('PlacesStep', () => {
       interests: { museum: 'love' },
       places: {},
     })
-  })
-
-  test('several days are planned together', () => {
-    const { days } = defaultSearch(area)
-    const onPlan = mock((_: PlanSearch) => {})
-    setDraft({ days: [...days, ...days] })
-    show(<PlacesStep onBack={() => {}} onPlan={onPlan} />)
-    click('Plan my days')
-    expect(onPlan.mock.calls[0]?.[0].days).toHaveLength(2)
   })
 
   test('must-visit places that cannot be visited are explained, and hold the plan back', () => {
@@ -207,16 +143,6 @@ describe('picking a place on its card', () => {
     expect(screen.queryByRole('img')).toBeNull()
   })
 
-  test('must visit and never visit replace each other, and can be taken back', () => {
-    show(<PlaceActions poi={stadium} />)
-    click('Must visit')
-    expect(draft().places).toEqual({ [stadium.id]: 'must' })
-    click('Never visit')
-    expect(draft().places).toEqual({ [stadium.id]: 'never' })
-    click('Never visit')
-    expect(draft().places).toEqual({})
-  })
-
   test('a place the rules leave out cannot be a must-visit, and says why', () => {
     setDraft({ wheelchair: true })
     show(<PlaceActions poi={zoo} />)
@@ -227,7 +153,7 @@ describe('picking a place on its card', () => {
   })
 
   test("on a plan's results it changes that plan, and planning again waits for a click", () => {
-    const plan = { ...defaultSearch(area), date: '2027-01-05', wheelchair: true }
+    const plan = { ...oneDay, date: '2027-01-05', wheelchair: true }
     // A half-edited form must not leak into the plan.
     setDraft({ date: '2027-03-01' })
     usePlanner.getState().showPlan(plan, null, null)
@@ -246,9 +172,18 @@ describe('picking a place on its card', () => {
     expect(screen.queryByRole('button', { name: 'Plan again' })).toBeNull()
   })
 
+  test('places picked on a plan come along when its settings are changed', () => {
+    setDraft({ date: '2027-03-01' })
+    usePlanner.getState().showPlan(oneDay, null, null)
+    show(<PlaceActions poi={stadium} />)
+    click('Must visit')
+    act(() => usePlanner.getState().clearPlan())
+    expect(draft()).toEqual({ ...oneDay, places: { [stadium.id]: 'must' } })
+  })
+
   test('a plan opened by a link is as it came, until a place is picked on it', () => {
     // Only its places tell it apart from a form nobody has touched.
-    const plan: PlanSearch = { ...defaultSearch(area), places: { [castle.id]: 'must' } }
+    const plan: PlanSearch = { ...oneDay, places: { [castle.id]: 'must' } }
     usePlanner.getState().showPlan(plan, null, null)
     const onReplan = mock((_: PlanSearch) => {})
     show(

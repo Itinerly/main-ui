@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 import { create } from 'zustand'
 import { useArea } from '@/features/area'
-import { type DayPoint, dayOfTrip } from './days'
-import { defaultSearch, type PlanSearch } from './search'
+import { type DayPoint, dayOfTrip, editDays, tripDates } from './days'
+import { type DaySettings, defaultSearch, type PlacePicks, type PlanSearch, same } from './search'
 
 interface ActivePlan {
   search: PlanSearch
@@ -12,17 +12,10 @@ interface ActivePlan {
 }
 
 interface PlannerState {
-  /** What the user changed in the form, submitted or not. Survives leaving for Explore. */
+  /** What the user changed in the form, with or without mistakes. Survives leaving for Explore. */
   draft: Partial<PlanSearch>
   updateDraft: (patch: Partial<PlanSearch>) => void
   resetDraft: () => void
-  /**
-   * The plan the draft's place picks were last made on, or null when they were made on none. A
-   * plan opened some other way, such as by a link, has not been changed by them.
-   */
-  pickedOn: PlanSearch | null
-  /** Change the draft by picking places, on the plan on the map if there is one. */
-  updatePicks: (search: PlanSearch) => void
   /** The day the form is editing, or null for all of them. The map's pins move its points. */
   draftDay: number | null
   selectDraftDay: (day: number | null) => void
@@ -42,7 +35,11 @@ interface PlannerState {
    */
   active: ActivePlan | null
   showPlan: (search: PlanSearch, focusedId: string | null, day: number | null) => void
+  /** Set a plan up again. The places picked on the one shown come along to the form. */
   clearPlan: () => void
+  /** The places as picked on a plan's results, until it is planned again: all of them, and where. */
+  picks: { on: PlanSearch; places: PlacePicks } | null
+  setPicks: (picks: PlannerState['picks']) => void
 
   /** Forget the form, the plan on the map and the last page. */
   startOver: () => void
@@ -52,19 +49,11 @@ interface PlannerState {
   setLastHref: (href: string) => void
 }
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
-
 export const usePlanner = create<PlannerState>((set, get) => ({
   draft: {},
   updateDraft: (patch) => set((s) => ({ draft: { ...s.draft, ...patch } })),
   resetDraft: () =>
-    set({ draft: {}, pickedOn: null, draftDay: null, draftPoint: 'start', draftEndOpen: false }),
-  pickedOn: null,
-  updatePicks: (search) =>
-    set((s) => ({
-      draft: { ...s.draft, ...search },
-      pickedOn: s.active?.search ?? s.pickedOn,
-    })),
+    set({ draft: {}, picks: null, draftDay: null, draftPoint: 'start', draftEndOpen: false }),
   draftDay: null,
   // Back to the start: the other day may have no end, and would seem to be choosing one.
   selectDraftDay: (draftDay) => set({ draftDay, draftPoint: 'start' }),
@@ -78,7 +67,16 @@ export const usePlanner = create<PlannerState>((set, get) => ({
     const next = { search, focusedId, day }
     if (!same(get().active, next)) set({ active: next })
   },
-  clearPlan: () => set({ active: null }),
+  clearPlan: () => {
+    const { active, picks } = get()
+    if (active && picks && same(picks.on, active.search)) {
+      get().updateDraft({ ...active.search, places: picks.places })
+      set({ picks: null })
+    }
+    set({ active: null })
+  },
+  picks: null,
+  setPicks: (picks) => set({ picks }),
   startOver: () => {
     get().resetDraft()
     set({ active: null, lastHref: '/plan' })
@@ -95,11 +93,16 @@ export function useDraft(): PlanSearch {
   return useMemo(() => ({ ...defaultSearch(area), ...draft }), [area, draft])
 }
 
-/** The day the form is editing, or null for all of them. */
-export function useDraftDay(): number | null {
-  const { days } = useDraft()
-  return dayOfTrip(
-    usePlanner((s) => s.draftDay),
-    days.length,
-  )
+/** The form's days, and editing the picked one (`day`), or every day at once while that is null. */
+export function useDraftDays() {
+  const { date, days } = useDraft()
+  const draftDay = usePlanner((s) => s.draftDay)
+  const updateDraft = usePlanner((s) => s.updateDraft)
+  const day = dayOfTrip(draftDay, days.length)
+  return {
+    days,
+    dates: tripDates({ date, days }),
+    day,
+    edit: (patch: Partial<DaySettings>) => updateDraft({ days: editDays(days, day, patch) }),
+  }
 }

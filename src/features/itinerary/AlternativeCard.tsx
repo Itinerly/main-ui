@@ -1,8 +1,8 @@
 import type { MouseEvent } from 'react'
 import { formatMinutes } from '@/shared/lib/format'
 import { formatDay } from '@/shared/lib/time'
-import { cn } from '@/shared/lib/utils'
-import { type Alternative, type Day, daysSummary, onDay } from './model'
+import { cn, isPlainClick } from '@/shared/lib/utils'
+import { type Alternative, type Day, daysSummary, onDay, placesOf } from './model'
 import { RouteBadge } from './RouteBadge'
 import { Stat } from './Stat'
 import { useRouteColor } from './useRouteColor'
@@ -11,11 +11,9 @@ const MAX_LISTED = 6
 /** Fewer when every day of a trip has its own list. */
 const MAX_LISTED_PER_DAY = 4
 
-const placesOf = (day: Day) => day.stops.filter((s) => s.kind === 'place')
-
 /** One day's places, in order and numbered as on the map. */
 function PlaceList({ day }: { day: Day }) {
-  const places = placesOf(day)
+  const places = placesOf([day])
   if (places.length === 0) return <NoPlaces />
   return (
     <ol className="flex flex-col gap-1">
@@ -40,7 +38,7 @@ function DayRows({ days, dates }: { days: Day[]; dates: string[] }) {
   return (
     <ol className="flex flex-col gap-1.5">
       {days.map((day, i) => {
-        const places = placesOf(day)
+        const places = placesOf([day])
         const more = places.length - MAX_LISTED_PER_DAY
         return (
           <li key={dates[i]} className="flex gap-3 text-sm leading-[1.4]">
@@ -112,8 +110,7 @@ export function AlternativeCard({
   const color = useRouteColor(alternative)
 
   const open = (event: MouseEvent) => {
-    // Let modified clicks open a new tab as links normally do.
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
+    if (!isPlainClick(event)) return
     event.preventDefault()
     // The keyboard brings it into view by reaching it. Its click, and a screen reader's, has no
     // press (`detail` is 0).

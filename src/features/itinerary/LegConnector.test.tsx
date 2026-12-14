@@ -30,8 +30,6 @@ const tram: Leg = {
 }
 
 const hop = (legs: Leg[], minutes = 6): Hop => ({
-  fromId: 'a',
-  toId: 'b',
   legs,
   minutes,
   meters: legs.reduce((sum, leg) => sum + leg.meters, 0),

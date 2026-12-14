@@ -1,10 +1,10 @@
 import { Search } from 'lucide-react'
-import type * as React from 'react'
+import type { ComponentProps } from 'react'
 import { cn } from '@/shared/lib/utils'
 import { Input } from './input'
 
 /** A search field with a magnifying glass. Name it with `aria-label`. */
-function SearchInput({ className, ...props }: Omit<React.ComponentProps<'input'>, 'type'>) {
+export function SearchInput({ className, ...props }: Omit<ComponentProps<'input'>, 'type'>) {
   return (
     <div className="relative">
       <Search
@@ -16,5 +16,3 @@ function SearchInput({ className, ...props }: Omit<React.ComponentProps<'input'>
     </div>
   )
 }
-
-export { SearchInput }

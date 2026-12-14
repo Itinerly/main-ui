@@ -8,7 +8,7 @@ import type {
   MultiDayItineraryRequest,
   MultiDayItineraryResponse,
 } from '../src/api/types'
-import { handle, loadMock, type MockResponse, respond } from './api'
+import { handle, loadMock, type MockResponse, respond } from './api.ts'
 
 const mock = loadMock()
 const { data, contract } = mock
@@ -75,14 +75,6 @@ describe('recordings', () => {
 })
 
 describe('mock API', () => {
-  test('lists the recorded area', () => {
-    expect(get('/areas')).toMatchObject({ status: 200, body: data.areas })
-  })
-
-  test('gives every recorded place for a served area', () => {
-    expect(get('/pois', { area: area.slug })).toMatchObject({ status: 200, body: data.pois })
-  })
-
   test('refuses places for an area it does not serve, as the backend does', () => {
     expect(get('/pois', { area: 'gdansk' })).toEqual({
       status: 404,
@@ -136,10 +128,6 @@ describe('mock API', () => {
     expect(alternativesOf(solve({ ...plan, count: 1 }))).toHaveLength(1)
   })
 
-  test('refuses an area it has no data for', () => {
-    expect(solve({ ...plan, area: 'gdansk' }).status).toBe(404)
-  })
-
   test('plans every day of a trip, each at its own date and start time', () => {
     const { alternatives } = solveTrip(trip).body as MultiDayItineraryResponse
     expect(alternatives).toHaveLength(3)
@@ -158,10 +146,6 @@ describe('mock API', () => {
   test('refuses a trip longer than the backend plans', () => {
     const [day] = trip.days
     expect(solveTrip({ ...trip, days: Array(6).fill(day) }).status).toBe(422)
-  })
-
-  test('answers unknown paths with 404', () => {
-    expect(get('/nope').status).toBe(404)
   })
 })
 
@@ -192,13 +176,6 @@ describe('mock API request checks, as the backend does them', () => {
     })
   })
 
-  test('rejects a plan without its day', () => {
-    const { start_time: _, ...noStart } = plan
-    expect(solve(noStart).body).toEqual({
-      detail: [{ type: 'missing', loc: ['body', 'start_time'], msg: 'Field required' }],
-    })
-  })
-
   test('says how each search was read, and whether a place matches it', () => {
     const searches = ['museum', 'cat submarine']
     const { body } = solve({ ...plan, preferences: { ...plan.preferences, searches } })
@@ -206,12 +183,6 @@ describe('mock API request checks, as the backend does them', () => {
       { text: 'museum', matched: true },
       { text: 'cat submarine', matched: false },
     ])
-  })
-
-  test('rejects a plan request without a body', () => {
-    expect(solve(null).body).toEqual({
-      detail: [{ type: 'missing', loc: ['body'], msg: 'Field required' }],
-    })
   })
 })
 

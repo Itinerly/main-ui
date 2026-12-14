@@ -1,5 +1,6 @@
 export {
   centreOn,
+  cornersOf,
   fitToCoordinates,
   flyToPlace,
   hasRoomForNames,
@@ -11,4 +12,5 @@ export {
 export { MapControls } from './MapControls'
 export { MapView, setUpMapWorker, useMainMap } from './MapView'
 export { saveMap } from './saveMap'
+export { isOnMarker, type ScreenPoint, useMapClicks } from './useMapClicks'
 export { useMapImages } from './useMapImages'

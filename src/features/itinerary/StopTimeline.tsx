@@ -38,8 +38,8 @@ interface StopTimelineProps {
 }
 
 /**
- * The day from start to end: each stop, in a box of its own on wide screens, and how you get to the
- * next one. The stop scrolled to or clicked lights up here, and on the map, which centres on it.
+ * The day from start to end: each stop, in a box of its own, and how you get to the next one. The
+ * stop scrolled to or clicked lights up here, and on the map, which centres on it.
  */
 export function StopTimeline({
   day,
@@ -85,10 +85,10 @@ export function StopTimeline({
                 disabled={!stop.position}
                 aria-pressed={stop.kind === 'place' ? stop.id === selectedId : undefined}
                 className={cn(
-                  'flex w-full items-center gap-3 rounded-card border px-3.5 py-2 text-left text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-ring max-md:px-2 max-md:py-1.5 md:bg-card',
+                  'flex w-full items-center gap-3 rounded-card border bg-card px-3.5 py-2 text-left text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-ring',
                   stopKey(stop) === litKey
-                    ? 'border-(--route) bg-card'
-                    : 'border-transparent md:border-card-border enabled:hover:border-edge enabled:hover:bg-raised',
+                    ? 'border-(--route)'
+                    : 'border-card-border enabled:hover:border-edge enabled:hover:bg-raised',
                 )}
               >
                 <StopMarker stop={stop} />

@@ -1,11 +1,13 @@
 import { Flag } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import type { MapMouseEvent } from 'maplibre-gl'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { Marker, useMap } from 'react-map-gl/maplibre'
+import { isOnMarker } from '@/features/map'
 import { formatWeekday } from '@/shared/lib/time'
 import { cn } from '@/shared/lib/utils'
-import { type DayPoint, editDays, groupDays, movePoint, pointOf, tripDates } from './days'
+import { type DayPoint, groupDays, movePoint, pointOf, tripDates } from './days'
 import type { PlanSearch } from './search'
-import { useDraft, useDraftDay, usePlanner } from './store'
+import { useDraft, useDraftDays, usePlanner } from './store'
 
 interface Pin {
   point: DayPoint
@@ -153,40 +155,31 @@ export function PointPicker({
 }) {
   const { current: mapRef } = useMap()
   const draft = useDraft()
-  const day = useDraftDay()
-  const updateDraft = usePlanner((s) => s.updateDraft)
+  const { day, edit } = useDraftDays()
   const activePoint = usePlanner((s) => s.draftPoint)
   const selectPoint = usePlanner((s) => s.selectDraftPoint)
   const [dragging, setDragging] = useState(false)
 
-  const { days } = draft
-  const moveTo = useCallback(
-    (point: DayPoint, { lat, lng }: { lat: number; lng: number }) => {
-      const position = { lat: round(lat), lon: round(lng) }
-      updateDraft({ days: editDays(days, day, movePoint(point, position)) })
-      selectPoint(point)
-    },
-    [days, day, updateDraft, selectPoint],
-  )
-
+  const moveTo = (point: DayPoint, { lat, lng }: { lat: number; lng: number }) => {
+    edit(movePoint(point, { lat: round(lat), lon: round(lng) }))
+    selectPoint(point)
+  }
+  const pick = useEffectEvent((event: MapMouseEvent) => {
+    if (!isOnMarker(event)) moveTo(activePoint, event.lngLat)
+  })
   useEffect(() => {
     const map = mapRef?.getMap()
     if (!map || !interactive) return
     // Double-click moves a point instead of zooming in, while the form is open.
     map.doubleClickZoom.disable()
-    const onPick = (event: { lngLat: { lat: number; lng: number }; originalEvent: MouseEvent }) => {
-      // A pin's own click reaches the map too.
-      const target = event.originalEvent.target
-      if (target instanceof Element && target.closest('.maplibregl-marker')) return
-      moveTo(activePoint, event.lngLat)
-    }
-    const pick = tapToMove ? 'click' : 'dblclick'
-    map.on(pick, onPick)
+    const gesture = tapToMove ? 'click' : 'dblclick'
+    const onPick = (event: MapMouseEvent) => pick(event)
+    map.on(gesture, onPick)
     return () => {
-      map.off(pick, onPick)
+      map.off(gesture, onPick)
       map.doubleClickZoom.enable()
     }
-  }, [mapRef, interactive, tapToMove, moveTo, activePoint])
+  }, [mapRef, interactive, tapToMove])
 
   // The hand stays closed even where the cursor runs ahead of the pin.
   useEffect(() => {

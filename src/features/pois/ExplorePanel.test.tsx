@@ -1,55 +1,14 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
-import type { Area, Poi } from '@/api'
-import { areasQuery } from '@/features/area'
+import { act, cleanup, fireEvent, renderHook, screen } from '@testing-library/react'
+import { makePoi, renderInCity } from '../../../test/fixtures'
 import { ExplorePanel } from './ExplorePanel'
 import { usePlaceSearch, useSearchedPois } from './placeSearch'
 
-const area: Area = {
-  slug: 'poznan',
-  name: 'Poznań',
-  country: 'Poland',
-  timezone: 'Europe/Warsaw',
-  center: { lat: 52.4, lon: 16.92 },
-  bounds: { min_lon: 16.73, min_lat: 52.29, max_lon: 17.07, max_lat: 52.51 },
-  features: { searches: false },
-}
-
-const poi = (id: string, sitelinks: number): Poi => ({
-  id,
-  categories: ['museum'],
-  location: { lat: 52.4, lon: 16.9 },
-  name_pl: null,
-  name_en: id,
-  description_en: null,
-  description_pl: null,
-  address: null,
-  timezone: 'Europe/Warsaw',
-  opening_hours: null,
-  visit_duration: null,
-  wikidata_id: null,
-  google_maps_url: 'https://www.google.com/maps',
-  statistics: {
-    wikidata_sitelinks: sitelinks,
-    pageviews_en_monthly_median: null,
-    pageviews_pl_monthly_median: null,
-    retrieved_on: '2026-12-01',
-  },
-  attributes: { free_entry: null, wheelchair: null, good_for_children: null },
-})
-
-const pois = [poi('New Zoo', 5), poi('Old Zoo', 10), poi('Royal Castle', 20)]
+/** Best known first. */
+const pois = ['Royal Castle', 'Old Zoo', 'New Zoo'].map((name) => makePoi(name))
 
 beforeEach(() => {
-  const queryClient = new QueryClient()
-  queryClient.setQueryData(areasQuery.queryKey, [area])
-  queryClient.setQueryData(['pois', area.slug], pois)
-  render(
-    <QueryClientProvider client={queryClient}>
-      <ExplorePanel selectedId={null} onSelect={() => {}} />
-    </QueryClientProvider>,
-  )
+  renderInCity(<ExplorePanel selectedId={null} onSelect={() => {}} />, pois)
 })
 afterEach(() => {
   cleanup()

@@ -1,40 +1,28 @@
 import { describe, expect, test } from 'bun:test'
 import type { Poi, PoiCategory } from '@/api'
+import { makeRoute, noTotals } from '../../../test/fixtures'
 import type { Alternative, Stop } from './model'
 import { routeNames } from './routeNames'
 
-const poi = (id: string, category: PoiCategory, sitelinks = 0) =>
-  ({
-    id,
-    categories: [category],
-    name_en: id,
-    statistics: { wikidata_sitelinks: sitelinks },
-  }) as Poi
+const poi = (id: string, category: PoiCategory) =>
+  ({ id, categories: [category], name_en: id }) as Poi
 
+/** Best known first. */
 const POIS = [
-  poi('Castle', 'landmark', 50),
-  poi('Town Hall', 'landmark', 40),
-  poi('Old Zoo', 'wildlife', 5),
-  poi('Citadel', 'historical_site', 20),
+  poi('Castle', 'landmark'),
+  poi('Town Hall', 'landmark'),
+  poi('Citadel', 'historical_site'),
+  poi('Old Zoo', 'wildlife'),
   poi('Wilson Park', 'park_garden'),
   poi('Botanical Garden', 'park_garden'),
   poi('National Museum', 'museum'),
 ]
 
 function route(number: number, places: string[], walkingMinutes: number): Alternative {
-  const totals = {
-    places: places.length,
-    visitMinutes: 0,
-    travelMinutes: walkingMinutes,
-    walkingMinutes,
-    waitMinutes: 0,
-    transfers: 0,
-  }
+  const totals = { ...noTotals, places: places.length, walkingMinutes }
   const stops = places.map((name) => ({ id: name, name, kind: 'place' }) as Stop)
   return {
-    id: String(number),
-    number,
-    score: 0,
+    ...makeRoute(number),
     totals,
     days: [{ stops, hops: [], notice: null, score: 0, totals }],
   }

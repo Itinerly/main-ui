@@ -1,23 +1,21 @@
-import { zodResolver } from '@hookform/resolvers/zod'
 import { CalendarDays, ChevronDown } from 'lucide-react'
-import { useEffect } from 'react'
-import { Controller, type FieldErrors, useController, useForm } from 'react-hook-form'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useArea } from '@/features/area'
 import { usePois } from '@/features/pois'
 import { formatDay, formatDayRange } from '@/shared/lib/time'
+import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/collapsible'
 import { DaySwitch } from '@/shared/ui/day-switch'
 import { Input } from '@/shared/ui/input'
 import { Segmented } from '@/shared/ui/segmented'
 import { DiffersNote, PointFields, TimeField, TravelLimit } from './DayFields'
-import { differs, resizeDays, tripDates } from './days'
+import { differs, resizeDays } from './days'
 import { FieldError, FieldLabel, PickerInput, SettingCard, Stepper, WholeTripTag } from './fields'
 import { InterestChips } from './InterestChips'
 import { OwnSearches } from './OwnSearches'
 import { RuleToggles } from './RuleToggles'
-import { defaultSearch, MAX_DAYS, type PlanSearch, planFormSchema } from './search'
-import { useDraft, useDraftDay, usePlanner } from './store'
+import { MAX_DAYS, type PlanSearch, planSearchSchema } from './search'
+import { useDraft, useDraftDays, usePlanner } from './store'
 
 const METHODS = [
   { value: 'heuristic', label: 'Fast' },
@@ -28,11 +26,25 @@ const METHODS = [
 const MIN_ROUTES = 1
 const MAX_ROUTES = 6
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+/** The fields behind "Advanced options" that can have a mistake. */
+const ADVANCED = ['travelLimitMinutes', 'maxPois']
 
-/** The first day with a mistake, by index. */
-function firstInvalidDay(errors: FieldErrors<PlanSearch>): number {
-  return Array.isArray(errors.days) ? errors.days.findIndex(Boolean) : -1
+/** A value that is not right yet. */
+interface Mistake {
+  /** The setting it is in, and the id of its input. */
+  field: string
+  /** The day it is on, or null for a setting of the whole trip. */
+  day: number | null
+  message: string
+}
+
+function mistakesIn(draft: PlanSearch): Mistake[] {
+  const { error } = planSearchSchema.safeParse(draft)
+  return (error?.issues ?? []).map(({ path, message }) => ({
+    field: String(path.at(-1)),
+    day: path[0] === 'days' && typeof path[1] === 'number' ? path[1] : null,
+    message,
+  }))
 }
 
 interface PlannerFormProps {
@@ -43,8 +55,9 @@ interface PlannerFormProps {
 }
 
 /**
- * The first step: what the user wants from the trip. Picking places is the next one. Keeps its values in the planner store as they change,
- * so leaving for Explore and coming back finds the form exactly as it was.
+ * The first step: what the user wants from the trip. Picking places is the next one. The values are
+ * the planner store's draft, so leaving for Explore and coming back finds the form as it was, and
+ * the map can move its start and end points.
  *
  * With several days, a switcher picks whether the day settings below it edit all of them or
  * one. The settings that are always the whole trip's are tagged as such.
@@ -54,57 +67,49 @@ export function PlannerForm({ onNext, onPickOnMap }: PlannerFormProps) {
   const draft = useDraft()
   const updateDraft = usePlanner((s) => s.updateDraft)
   const resetDraft = usePlanner((s) => s.resetDraft)
-  const day = useDraftDay()
+  const { days, dates, day } = useDraftDays()
   const selectDay = usePlanner((s) => s.selectDraftDay)
+  const multiDay = days.length > 1
+  const [advanced, setAdvanced] = useState(false)
 
   // The places are a big download, needed here only to count the ones left out.
   const { data: pois } = usePois(Object.values(draft.interests).includes('never'))
   const leftOut = pois?.filter((poi) => poi.categories.some((c) => draft.interests[c] === 'never'))
 
-  const form = useForm<PlanSearch>({
-    resolver: zodResolver(planFormSchema),
-    defaultValues: draft,
-    mode: 'onBlur',
-  })
-  const { register, control, handleSubmit, watch, setValue, getValues, formState } = form
-  const errors = formState.errors
-  const daysField = useController({ control, name: 'days' }).field
-  const days = daysField.value
-  const dates = tripDates({ date: watch('date'), days })
-  const multiDay = days.length > 1
-  const dayFields = { dates, days, day, onChange: daysField.onChange }
-  const dayErrors = errors.days?.[day ?? Math.max(firstInvalidDay(errors), 0)]
+  // A mistake shows once its field was left, or after "Next", which goes to it.
+  const [left, setLeft] = useState<string[]>([])
+  const [stoppedAt, setStoppedAt] = useState<Mistake | null>(null)
+  const mistakes = mistakesIn(draft)
+  const shown = stoppedAt ? mistakes : mistakes.filter(({ field }) => left.includes(field))
+  const shownDay = day ?? shown.find((mistake) => mistake.day !== null)?.day
+  const errorOf = (...fields: string[]) =>
+    shown.find((m) => fields.includes(m.field) && (m.day === null || m.day === shownDay))?.message
+  const leave = (field: string) => () => setLeft((fields) => [...new Set([...fields, field])])
 
-  // Form -> store, on every change.
+  const form = useRef<HTMLFormElement>(null)
   useEffect(() => {
-    const subscription = watch((values) => updateDraft(values as Partial<PlanSearch>))
-    return () => subscription.unsubscribe()
-  }, [watch, updateDraft])
+    if (stoppedAt) form.current?.querySelector<HTMLElement>(`#${stoppedAt.field}`)?.focus()
+  }, [stoppedAt])
 
-  // Store -> form, for the start and end points, which the map sets.
-  useEffect(() => {
-    if (!same(getValues('days'), draft.days)) setValue('days', draft.days)
-  }, [draft.days, getValues, setValue])
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    const inSight = mistakes.find((m) => m.day === null || m.day === day)
+    const first = inSight ?? mistakes[0]
+    if (!first) return onNext()
+    setStoppedAt(first)
+    if (ADVANCED.includes(first.field)) setAdvanced(true)
+    // Days that are all the same have the same mistake, and show it together.
+    const alike = !(['from', 'to', 'travelLimitMinutes'] as const).some((f) => differs(days, f))
+    if (!inSight && !(day === null && alike)) selectDay(first.day)
+  }
 
   const changeDayCount = (count: number) => {
     if (day !== null && day >= count) selectDay(null)
-    daysField.onChange(resizeDays(days, count))
-  }
-
-  // Show the day a mistake is on, unless it is on every day or already showing.
-  const showInvalidDay = (invalid: FieldErrors<PlanSearch>) => {
-    const index = firstInvalidDay(invalid)
-    if (index < 0) return
-    const everyDay = !(['from', 'to', 'travelLimitMinutes'] as const).some((f) => differs(days, f))
-    if (day === null ? !everyDay : !invalid.days?.[day]) selectDay(index)
+    updateDraft({ days: resizeDays(days, count) })
   }
 
   return (
-    <form
-      onSubmit={handleSubmit(onNext, showInvalidDay)}
-      className="flex min-h-full flex-col"
-      noValidate
-    >
+    <form ref={form} onSubmit={submit} className="flex min-h-full flex-col" noValidate>
       <div className="flex flex-col gap-3 px-4 pt-1 pb-3">
         <section className="flex flex-col gap-1.5">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
@@ -120,7 +125,9 @@ export function PlannerForm({ onNext, onPickOnMap }: PlannerFormProps) {
                     ? formatDayRange(dates[0], dates.at(-1) as string)
                     : undefined
                 }
-                {...register('date')}
+                value={draft.date}
+                onChange={(event) => updateDraft({ date: event.target.value })}
+                onBlur={leave('date')}
               />
             </div>
             <div className="flex flex-col gap-1.5">
@@ -135,7 +142,7 @@ export function PlannerForm({ onNext, onPickOnMap }: PlannerFormProps) {
               />
             </div>
           </div>
-          <FieldError message={errors.date?.message} />
+          <FieldError message={errorOf('date')} />
         </section>
 
         {multiDay && (
@@ -151,13 +158,13 @@ export function PlannerForm({ onNext, onPickOnMap }: PlannerFormProps) {
 
         <section className="flex flex-col gap-1.5">
           <div className="grid grid-cols-2 gap-2">
-            <TimeField field="from" label="Start" onBlur={daysField.onBlur} {...dayFields} />
-            <TimeField field="to" label="End" onBlur={daysField.onBlur} {...dayFields} />
+            <TimeField field="from" label="Start" onBlur={leave('from')} />
+            <TimeField field="to" label="End" onBlur={leave('to')} />
           </div>
-          <FieldError message={dayErrors?.from?.message ?? dayErrors?.to?.message} />
+          <FieldError message={errorOf('from', 'to')} />
         </section>
 
-        <PointFields {...dayFields} onPickOnMap={onPickOnMap} />
+        <PointFields onPickOnMap={onPickOnMap} />
 
         <section className="flex flex-col gap-1.5" aria-labelledby="preferences-label">
           <FieldLabel id="preferences-label" note={multiDay && <WholeTripTag />}>
@@ -165,114 +172,98 @@ export function PlannerForm({ onNext, onPickOnMap }: PlannerFormProps) {
           </FieldLabel>
           <div className="flex flex-col divide-y divide-divider rounded-card border border-control-border bg-control">
             <div className="p-1">
-              {/* Through the form: it writes all its values to the store, so it must not hold old ones. */}
-              <RuleToggles value={draft} onChange={(rule, on) => setValue(rule, on)} />
+              <RuleToggles value={draft} onChange={(rule, on) => updateDraft({ [rule]: on })} />
             </div>
             <div className="p-2.5">
-              <Controller
-                control={control}
-                name="interests"
-                render={({ field }) => (
-                  <InterestChips
-                    value={field.value}
-                    onChange={field.onChange}
-                    leftOut={leftOut?.length}
-                  />
-                )}
+              <InterestChips
+                value={draft.interests}
+                onChange={(interests) => updateDraft({ interests })}
+                leftOut={leftOut?.length}
               />
             </div>
             {area.features.searches && (
               <div className="p-2.5">
-                <Controller
-                  control={control}
-                  name="searches"
-                  render={({ field }) => (
-                    <OwnSearches value={field.value} onChange={field.onChange} />
-                  )}
+                <OwnSearches
+                  value={draft.searches}
+                  onChange={(searches) => updateDraft({ searches })}
                 />
               </div>
             )}
           </div>
         </section>
 
-        <Collapsible className="flex flex-col border-t border-divider">
-          <CollapsibleTrigger className="group flex h-10 items-center gap-2.5 text-sm text-secondary-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+        <section className="flex flex-col border-t border-divider">
+          <button
+            type="button"
+            aria-expanded={advanced}
+            onClick={() => setAdvanced(!advanced)}
+            className="flex h-10 items-center gap-2.5 text-sm text-secondary-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          >
             Advanced options
             {/* Closed, the section would hide that the days differ. */}
-            {differs(days, 'travelLimitMinutes') && (
-              <span className="group-data-[state=open]:hidden">
-                <DiffersNote />
-              </span>
-            )}
+            {!advanced && differs(days, 'travelLimitMinutes') && <DiffersNote />}
             <ChevronDown
-              className="ml-auto size-4 transition group-data-[state=open]:rotate-180"
+              className={cn('ml-auto size-4 transition', advanced && 'rotate-180')}
               strokeWidth={1.8}
               aria-hidden
             />
-          </CollapsibleTrigger>
-          <CollapsibleContent className="flex flex-col gap-2">
-            <TravelLimit onBlur={daysField.onBlur} {...dayFields} />
-            <FieldError message={dayErrors?.travelLimitMinutes?.message} />
+          </button>
+          {advanced && (
+            <div className="flex flex-col gap-2">
+              <TravelLimit onBlur={leave('travelLimitMinutes')} />
+              <FieldError message={errorOf('travelLimitMinutes')} />
 
-            <SettingCard className="gap-2">
-              <span className="flex items-center gap-2 text-sm whitespace-nowrap">
-                Routes to compare
-                {multiDay && <WholeTripTag />}
-              </span>
-              <Controller
-                control={control}
-                name="count"
-                render={({ field }) => (
-                  <Stepper
-                    value={field.value}
-                    min={MIN_ROUTES}
-                    max={MAX_ROUTES}
-                    onChange={field.onChange}
-                    unit="routes"
-                  />
-                )}
-              />
-            </SettingCard>
+              <SettingCard className="gap-2">
+                <span className="flex items-center gap-2 text-sm whitespace-nowrap">
+                  Routes to compare
+                  {multiDay && <WholeTripTag />}
+                </span>
+                <Stepper
+                  value={draft.count}
+                  min={MIN_ROUTES}
+                  max={MAX_ROUTES}
+                  onChange={(count) => updateDraft({ count })}
+                  unit="routes"
+                />
+              </SettingCard>
 
-            <SettingCard>
-              <span className="flex items-center gap-2 text-sm whitespace-nowrap">
-                Solver
-                {multiDay && <WholeTripTag />}
-              </span>
-              <Controller
-                control={control}
-                name="method"
-                render={({ field }) => (
-                  <Segmented
-                    label="Solver"
-                    options={METHODS}
-                    value={field.value}
-                    onChange={field.onChange}
-                    className="w-[190px]"
-                  />
-                )}
-              />
-            </SettingCard>
+              <SettingCard>
+                <span className="flex items-center gap-2 text-sm whitespace-nowrap">
+                  Solver
+                  {multiDay && <WholeTripTag />}
+                </span>
+                <Segmented
+                  label="Solver"
+                  options={METHODS}
+                  value={draft.method}
+                  onChange={(method) => updateDraft({ method })}
+                  className="w-[190px]"
+                />
+              </SettingCard>
 
-            <SettingCard>
-              <span className="flex items-center gap-2">
-                <label htmlFor="maxPois" className="text-sm">
-                  Places to consider
-                </label>
-                {multiDay && <WholeTripTag />}
-              </span>
-              <Input
-                id="maxPois"
-                type="number"
-                min={1}
-                max={60}
-                className="h-9 w-20 border-transparent bg-transparent px-2 text-right text-sm text-secondary-foreground hover:border-control-border focus-visible:border-ring"
-                {...register('maxPois', { valueAsNumber: true })}
-              />
-            </SettingCard>
-            <FieldError message={errors.maxPois?.message} />
-          </CollapsibleContent>
-        </Collapsible>
+              <SettingCard>
+                <span className="flex items-center gap-2">
+                  <label htmlFor="maxPois" className="text-sm">
+                    Places to consider
+                  </label>
+                  {multiDay && <WholeTripTag />}
+                </span>
+                <Input
+                  id="maxPois"
+                  type="number"
+                  min={1}
+                  max={60}
+                  className="h-9 w-20 border-transparent bg-transparent px-2 text-right text-sm text-secondary-foreground hover:border-control-border focus-visible:border-ring"
+                  // Empty is not a number, which the schema says to fill in.
+                  value={Number.isNaN(draft.maxPois) ? '' : draft.maxPois}
+                  onChange={(event) => updateDraft({ maxPois: event.target.valueAsNumber })}
+                  onBlur={leave('maxPois')}
+                />
+              </SettingCard>
+              <FieldError message={errorOf('maxPois')} />
+            </div>
+          )}
+        </section>
       </div>
 
       <div className="sticky bottom-0 mt-auto flex gap-2 border-t bg-panel px-4 pt-3 pb-safe">
@@ -283,7 +274,8 @@ export function PlannerForm({ onNext, onPickOnMap }: PlannerFormProps) {
           className="cursor-pointer"
           onClick={() => {
             resetDraft()
-            form.reset(defaultSearch(area))
+            setLeft([])
+            setStoppedAt(null)
           }}
         >
           Reset

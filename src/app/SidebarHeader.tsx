@@ -4,9 +4,8 @@ import type { MouseEvent } from 'react'
 import { useArea } from '@/features/area'
 import { usePlanner } from '@/features/planner'
 import { type Theme, useThemeStore } from '@/shared/lib/theme'
-import { cn } from '@/shared/lib/utils'
+import { cn, isPlainClick } from '@/shared/lib/utils'
 import { Brand } from '@/shared/ui/brand'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 import { useShownPath } from './shownPath'
 
 const NEXT_THEME: Record<Theme, Theme> = { light: 'dark', dark: 'light' }
@@ -18,25 +17,21 @@ function ThemeToggle() {
   const setTheme = useThemeStore((s) => s.setTheme)
   const Icon = THEME_ICON[theme]
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          aria-label={`${THEME_LABEL[theme]}. Switch theme`}
-          onClick={() => setTheme(NEXT_THEME[theme])}
-          className="grid size-10 shrink-0 place-items-center rounded-control bg-control text-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <Icon className="size-[18px]" strokeWidth={1.8} aria-hidden />
-        </button>
-      </TooltipTrigger>
-      <TooltipContent>{THEME_LABEL[theme]}</TooltipContent>
-    </Tooltip>
+    <button
+      type="button"
+      title={THEME_LABEL[theme]}
+      aria-label={`${THEME_LABEL[theme]}. Switch theme`}
+      onClick={() => setTheme(NEXT_THEME[theme])}
+      className="grid size-10 shrink-0 place-items-center rounded-control bg-control text-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      <Icon className="size-[18px]" strokeWidth={1.8} aria-hidden />
+    </button>
   )
 }
 
 const tabClass = (active: boolean) =>
   cn(
-    'grid h-8 place-items-center rounded-sm font-serif text-[17px] transition-colors',
+    'grid h-8 place-items-center rounded-badge font-serif text-[17px] transition-colors',
     'focus-visible:outline-2 focus-visible:outline-ring',
     active ? 'bg-raised text-foreground' : 'text-muted-foreground hover:text-foreground',
   )
@@ -51,7 +46,7 @@ export function SidebarHeader() {
 
   // Plan returns to the exact page you left: the form, the list or one route.
   const toPlan = (event: MouseEvent) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
+    if (!isPlainClick(event)) return
     event.preventDefault()
     navigate({ href: lastPlanHref })
   }
@@ -66,19 +61,15 @@ export function SidebarHeader() {
         >
           <Brand />
         </Link>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Link
-              to="/city"
-              aria-label={`${area.name}. Change city`}
-              // The ::after makes it as tall to the touch as the theme switch beside it.
-              className="relative ml-auto rounded-badge bg-control px-[11px] py-2 text-[11px] font-medium uppercase leading-none tracking-[2.6px] text-secondary-foreground transition-colors after:absolute after:-inset-1.5 hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              {area.name}
-            </Link>
-          </TooltipTrigger>
-          <TooltipContent>Change city</TooltipContent>
-        </Tooltip>
+        <Link
+          to="/city"
+          title="Change city"
+          aria-label={`${area.name}. Change city`}
+          // The ::after makes it as tall to the touch as the theme switch beside it.
+          className="relative ml-auto rounded-badge bg-control px-[11px] py-2 text-[11px] font-medium uppercase leading-none tracking-[2.6px] text-secondary-foreground transition-colors after:absolute after:-inset-1.5 hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          {area.name}
+        </Link>
         <ThemeToggle />
       </div>
       <div className="-mx-4 my-2.5 h-px bg-border" />

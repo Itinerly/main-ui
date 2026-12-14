@@ -6,46 +6,26 @@ import { todayIn } from '@/shared/lib/time'
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM')
 
 const category = z.enum(CATEGORY_ORDER as [PoiCategory, ...PoiCategory[]])
-const LEVELS = ['love', 'hate', 'never'] as const
-export type InterestLevel = (typeof LEVELS)[number]
+const interestLevel = z.enum(['love', 'hate', 'never'])
+export type InterestLevel = z.infer<typeof interestLevel>
 
 /**
  * How the traveller feels about each kind of place. A kind left out is neutral. `hate` only
  * makes its places count for less; `never` leaves them all out.
  */
-const interestLevels = z.partialRecord(category, z.enum(LEVELS))
+const interestLevels = z.partialRecord(category, interestLevel)
 export type Interests = z.infer<typeof interestLevels>
 
-/**
- * Interests as a link may carry them. Older links listed the loved kinds as an array; those
- * still open, as loved. Unknown kinds and levels are dropped rather than breaking the link.
- */
-function interestsFromUrl(value: unknown): Interests {
-  const entries: [unknown, unknown][] = Array.isArray(value)
-    ? value.map((c) => [c, 'love'])
-    : value && typeof value === 'object'
-      ? Object.entries(value)
-      : []
-  const interests: Interests = {}
-  for (const [key, level] of entries) {
-    const known = category.safeParse(key)
-    if (known.success && LEVELS.includes(level as InterestLevel)) {
-      interests[known.data] = level as InterestLevel
-    }
-  }
-  return interests
-}
-
-const PICKS = ['must', 'never'] as const
-export type PlacePick = (typeof PICKS)[number]
+const placePick = z.enum(['must', 'never'])
+export type PlacePick = z.infer<typeof placePick>
 
 /** Places picked by hand, by id. One pick per place, so none can be both. */
-const placePicks = z.record(z.string(), z.enum(PICKS))
+const placePicks = z.record(z.string(), placePick)
 export type PlacePicks = z.infer<typeof placePicks>
 
 /** The backend's limits on the traveller's own words (`PreferencesSchema.searches`). */
-export const MAX_SEARCHES = 5
-export const SEARCH_LENGTH = { min: 2, max: 80 } as const
+const MAX_SEARCHES = 5
+const SEARCH_LENGTH = { min: 2, max: 80 } as const
 
 /**
  * The list with one more search, or why it cannot be added. Compared the way the backend does
@@ -63,15 +43,6 @@ export function addSearch(
   }
   if (searches.length >= MAX_SEARCHES) return { error: 'Remove one first: 5 is the most' }
   return { searches: [...searches, text] }
-}
-
-/** Searches as a link may carry them: the ones that cannot be sent are dropped. */
-function searchesFromUrl(value: unknown): string[] {
-  if (!Array.isArray(value)) return []
-  return value.reduce<string[]>((searches, text) => {
-    const added = addSearch(searches, String(text))
-    return added.error === undefined ? added.searches : searches
-  }, [])
 }
 
 /** The most days the backend plans at once (`MultiDayItineraryRequest.days`). */
@@ -102,10 +73,11 @@ const daySchema = z
   })
 export type DaySettings = z.infer<typeof daySchema>
 
-/** The city of plan links from before links said which: there was only this one. */
-const FIRST_AREA = 'poznan'
-
-const fields = {
+/**
+ * Everything a plan request needs, in URL-friendly form: what the form holds, and what lives in the
+ * address bar on /plan/results, so a link or a refresh brings back the same plan.
+ */
+export const planSearchSchema = z.object({
   /** The city, by its slug. */
   area: z.string(),
   /** The first day; the others follow it. */
@@ -113,7 +85,7 @@ const fields = {
   days: z.array(daySchema).min(1).max(MAX_DAYS),
   interests: interestLevels,
   places: placePicks,
-  searches: z.array(z.string()).max(MAX_SEARCHES),
+  searches: z.array(z.string().min(SEARCH_LENGTH.min).max(SEARCH_LENGTH.max)).max(MAX_SEARCHES),
   wheelchair: z.boolean(),
   preferFree: z.boolean(),
   preferVariety: z.boolean(),
@@ -125,53 +97,25 @@ const fields = {
     .int('Use a whole number of places')
     .min(1, 'Consider at least 1 place')
     .max(60, 'Consider at most 60 places'),
+})
+export type PlanSearch = z.infer<typeof planSearchSchema>
+
+/** The address of a plan's results: the plan's settings, and what is open of it. */
+export const resultsSearchSchema = planSearchSchema.extend({
+  /** The day to show, from 0. Without it, the whole trip, or the first day of an open route. */
+  day: z.number().int().min(0).optional(),
+  /** The place on the open route whose card is showing. */
+  poi: z.string().optional(),
+})
+export type ResultsSearch = z.infer<typeof resultsSearchSchema>
+
+/** Only the plan's own settings. They are its cache key, so opening a day or a place keeps it. */
+export function planSettings({ day: _day, poi: _poi, ...settings }: ResultsSearch): PlanSearch {
+  return settings
 }
 
-/** The form's settings, exactly as the form holds them. */
-export const planFormSchema = z.object(fields)
-
-/** Links from before trips could have several days kept their one day's settings at the top. */
-function daysFromUrl(value: unknown): unknown {
-  if (!value || typeof value !== 'object' || 'days' in value) return value
-  const { lat, lon, from, to, travelLimitMinutes, ...trip } = value as Record<string, unknown>
-  return { ...trip, days: [{ lat, lon, from, to, travelLimitMinutes }] }
-}
-
-/**
- * Everything a plan request needs, in URL-friendly form. This is what lives in the address
- * bar on /plan/results, so a link or a refresh brings back the same plan.
- */
-export const planSearchSchema = z.preprocess(
-  daysFromUrl,
-  z.object({
-    ...fields,
-    interests: z.preprocess(interestsFromUrl, interestLevels),
-    // Links from before these settings existed do not have them.
-    area: fields.area.default(FIRST_AREA),
-    places: placePicks.default({}),
-    searches: z.preprocess(searchesFromUrl, fields.searches),
-    wheelchair: z.boolean().default(false),
-    preferFree: z.boolean().default(false),
-    preferVariety: z.boolean().default(false),
-  }),
-)
-
-export type PlanSearch = z.infer<typeof planFormSchema>
-
-export type PreferenceSettings = Pick<
-  PlanSearch,
-  'transit' | 'interests' | 'places' | 'searches' | 'wheelchair' | 'preferFree' | 'preferVariety'
->
-
-export const NO_PREFERENCES: PreferenceSettings = {
-  transit: true,
-  interests: {},
-  places: {},
-  searches: [],
-  wheelchair: false,
-  preferFree: false,
-  preferVariety: false,
-}
+/** Whether two settings, or parts of them, are the same. */
+export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 /** A day out from the area centre, today, 10:00 to 18:00. */
 export function defaultSearch(area: Area, now = new Date()): PlanSearch {
@@ -179,23 +123,15 @@ export function defaultSearch(area: Area, now = new Date()): PlanSearch {
     area: area.slug,
     date: todayIn(area.timezone, now),
     days: [{ lat: area.center.lat, lon: area.center.lon, from: '10:00', to: '18:00' }],
-    ...NO_PREFERENCES,
+    transit: true,
+    interests: {},
+    places: {},
+    searches: [],
+    wheelchair: false,
+    preferFree: false,
+    preferVariety: false,
     count: 3,
     method: 'heuristic',
     maxPois: 25,
   }
-}
-
-const FIELD_NAMES = Object.keys(fields) as (keyof PlanSearch)[]
-
-/**
- * Only the plan's own settings, without what the pages add to the same address (the open
- * day and place). The plan's cache key, so opening either never solves it again.
- */
-export function planSettings(search: PlanSearch): PlanSearch {
-  const settings: Partial<Record<keyof PlanSearch, unknown>> = {}
-  for (const name of FIELD_NAMES) {
-    if (search[name] !== undefined) settings[name] = search[name]
-  }
-  return settings as PlanSearch
 }
