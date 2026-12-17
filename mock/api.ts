@@ -129,7 +129,9 @@ function personalizationOf(
   return {
     searches: (preferences?.searches ?? []).map((text) => ({
       text,
-      matched: places.some((place) => words(text).every((word) => place.has(word))),
+      status: places.some((place) => words(text).every((word) => place.has(word)))
+        ? ('matched' as const)
+        : ('unmatched' as const),
       expansion: { english: text, polish: text },
     })),
   }

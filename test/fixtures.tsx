@@ -17,7 +17,6 @@ export const area: Area = {
   timezone: 'Europe/Warsaw',
   center: { lat: 52.4, lon: 16.92 },
   bounds: { min_lon: 16.73, min_lat: 52.29, max_lon: 17.07, max_lat: 52.51 },
-  features: { searches: false },
 }
 
 /** A museum that nothing is known about but its name. */

@@ -1,6 +1,5 @@
 import { CalendarDays, ChevronDown } from 'lucide-react'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
-import { useArea } from '@/features/area'
 import { usePois } from '@/features/pois'
 import { formatDay, formatDayRange } from '@/shared/lib/time'
 import { cn } from '@/shared/lib/utils'
@@ -63,7 +62,6 @@ interface PlannerFormProps {
  * one. The settings that are always the whole trip's are tagged as such.
  */
 export function PlannerForm({ onNext, onPickOnMap }: PlannerFormProps) {
-  const area = useArea()
   const draft = useDraft()
   const updateDraft = usePlanner((s) => s.updateDraft)
   const resetDraft = usePlanner((s) => s.resetDraft)
@@ -181,14 +179,12 @@ export function PlannerForm({ onNext, onPickOnMap }: PlannerFormProps) {
                 leftOut={leftOut?.length}
               />
             </div>
-            {area.features.searches && (
-              <div className="p-2.5">
-                <OwnSearches
-                  value={draft.searches}
-                  onChange={(searches) => updateDraft({ searches })}
-                />
-              </div>
-            )}
+            <div className="p-2.5">
+              <OwnSearches
+                value={draft.searches}
+                onChange={(searches) => updateDraft({ searches })}
+              />
+            </div>
           </div>
         </section>
 

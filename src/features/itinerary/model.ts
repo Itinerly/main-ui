@@ -29,7 +29,7 @@ export interface Plan {
 }
 
 export interface Alternative {
-  /** `number` as a string, for URLs. The backend gives alternatives no id of their own. */
+  /** The backend's: the same places in the same order keep it when the plan is solved again. */
   id: string
   /** 1 for the best. Also picks the route's colour and its letter. */
   number: number
@@ -69,7 +69,8 @@ export interface Stop {
 }
 
 export interface Hop {
-  /** Empty when the backend found no route for this hop. */
+  /** False when the backend found no route for this hop: no legs, and `minutes` is the schedule's. */
+  routed: boolean
   legs: Leg[]
   minutes: number
   meters: number
@@ -104,7 +105,7 @@ type RawTotals = Pick<
   | 'total_wait_time_minutes'
 >
 
-type DayLike = Pick<SolutionResponse | DaySolutionResponse, 'schedule' | 'legs'> &
+type DayLike = Pick<SolutionResponse | DaySolutionResponse, 'schedule' | 'legs' | 'hop_routing'> &
   RawTotals & {
     timetable_notice?: TimetableNotice | null
   }
@@ -188,12 +189,13 @@ function toDay(raw: DayLike): Day {
   const hops: Hop[] = stops.slice(0, -1).map((from, i) => {
     const to = stops[i + 1] as Stop
     const legs = (raw.legs[i] ?? []).map(toLeg)
+    const routed = raw.hop_routing[i] === 'routed'
     return {
+      routed,
       legs,
-      minutes:
-        legs.length > 0
-          ? legs.reduce((sum, leg) => sum + leg.minutes, 0)
-          : minutesBetween(from.departure, to.arrival),
+      minutes: routed
+        ? legs.reduce((sum, leg) => sum + leg.minutes, 0)
+        : minutesBetween(from.departure, to.arrival),
       meters: legs.reduce((sum, leg) => sum + leg.meters, 0),
     }
   })
@@ -233,11 +235,13 @@ export function toMultiDayPlan(response: MultiDayItineraryResponse): Plan {
   }
 }
 
-function toAlternatives(items: { days: DayLike[]; totals: RawTotals }[]): Alternative[] {
+function toAlternatives(
+  items: { days: DayLike[]; totals: RawTotals & { id: string } }[],
+): Alternative[] {
   return items.map(({ days: rawDays, totals }, index): Alternative => {
     const days = rawDays.map(toDay)
     return {
-      id: String(index + 1),
+      id: totals.id,
       number: index + 1,
       score: totals.total_utility,
       days,

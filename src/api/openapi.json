@@ -21,20 +21,6 @@
         "title": "AreaCenterResponse",
         "type": "object"
       },
-      "AreaFeaturesResponse": {
-        "properties": {
-          "searches": {
-            "description": "Whether `preferences.searches` (free-text interests) can be sent when planning here.",
-            "title": "Searches",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "searches"
-        ],
-        "title": "AreaFeaturesResponse",
-        "type": "object"
-      },
       "AreaResponse": {
         "properties": {
           "bounds": {
@@ -49,10 +35,6 @@
             "description": "English display name of the country the area is in, e.g. `Poland`.",
             "title": "Country",
             "type": "string"
-          },
-          "features": {
-            "$ref": "#/components/schemas/AreaFeaturesResponse",
-            "description": "What a client may offer in this area beyond planning."
           },
           "name": {
             "description": "Display name.",
@@ -76,8 +58,7 @@
           "country",
           "timezone",
           "center",
-          "bounds",
-          "features"
+          "bounds"
         ],
         "title": "AreaResponse",
         "type": "object"
@@ -373,7 +354,7 @@
         "description": "A request for one-day itinerary alternatives, from ``start`` between ``start_time`` and ``end_time``.",
         "properties": {
           "area": {
-            "description": "Slug of a served area (`GET /areas`), e.g. 'poznan'.",
+            "description": "Slug of a served area (`GET /areas`).",
             "minLength": 1,
             "title": "Area",
             "type": "string"
@@ -593,7 +574,6 @@
           }
         },
         "required": [
-          "id",
           "route",
           "schedule",
           "legs",
@@ -602,7 +582,8 @@
           "total_travel_time_minutes",
           "total_visit_time_minutes",
           "total_walking_time_minutes",
-          "total_transfers"
+          "total_transfers",
+          "id"
         ],
         "title": "ItinerarySolutionResponse",
         "type": "object"
@@ -826,7 +807,7 @@
         "description": "A request for multi-day itinerary alternatives; each place is visited at most once over the trip.",
         "properties": {
           "area": {
-            "description": "Slug of a served area (`GET /areas`), e.g. 'poznan'.",
+            "description": "Slug of a served area (`GET /areas`).",
             "minLength": 1,
             "title": "Area",
             "type": "string"
@@ -1356,7 +1337,7 @@
             "type": "boolean"
           },
           "searches": {
-            "description": "What interests the traveller, in their own words ('street art'). Only where the area's `features.searches` is true (`GET /areas`).",
+            "description": "What interests the traveller, in their own words ('street art'). A search the server cannot match right now is left out and reported `unavailable` in `personalization.searches`; the itineraries are planned without it.",
             "items": {
               "maxLength": 80,
               "minLength": 2,
@@ -1498,13 +1479,19 @@
         "description": "How one of the traveller's searches was read.",
         "properties": {
           "expansion": {
-            "$ref": "#/components/schemas/QueryExpansionSchema",
-            "description": "How the search was rewritten before matching places."
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueryExpansionSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How the search was rewritten before matching places; null when `unavailable`."
           },
-          "matched": {
-            "description": "Whether any place in the area matches it; false means it changed nothing, e.g. 'Nothing in Poznan matches 'cat museum'.",
-            "title": "Matched",
-            "type": "boolean"
+          "status": {
+            "$ref": "#/components/schemas/SearchStatus",
+            "description": "`matched`: places match it and it raised their worth. `unmatched`: no place in the area matches it, so it changed nothing, e.g. nothing in Poznań matches 'cat museum'. `unavailable`: the server could not match it right now, so the itineraries were planned without it."
           },
           "text": {
             "description": "The search, as sent with its whitespace collapsed.",
@@ -1514,11 +1501,20 @@
         },
         "required": [
           "text",
-          "matched",
-          "expansion"
+          "status"
         ],
         "title": "SearchOutcomeSchema",
         "type": "object"
+      },
+      "SearchStatus": {
+        "description": "What became of one of the traveller's searches.",
+        "enum": [
+          "matched",
+          "unmatched",
+          "unavailable"
+        ],
+        "title": "SearchStatus",
+        "type": "string"
       },
       "TimeWindowResponse": {
         "properties": {
@@ -1922,7 +1918,7 @@
     },
     "/solver/itinerary": {
       "post": {
-        "description": "Itinerary alternatives for one day, ordered by decreasing utility.\n\nThe service builds a :class:`~itinerly.solver.services.solver_service.SingleDaySolver` from the request and runs\nthe chosen optimizer.",
+        "description": "Itinerary alternatives for one day, ordered by decreasing utility.",
         "operationId": "solve_itinerary",
         "requestBody": {
           "content": {
@@ -1978,7 +1974,7 @@
                 }
               }
             },
-            "description": "The server failed: it is misconfigured, e.g. searches without an OpenAI key, or failed unexpectedly, e.g. the database is unreachable."
+            "description": "The server failed, e.g. it is misconfigured or the database is unreachable."
           },
           "502": {
             "content": {
@@ -1988,7 +1984,7 @@
                 }
               }
             },
-            "description": "The routing engine or search matching is unavailable."
+            "description": "The routing engine is unavailable."
           },
           "504": {
             "content": {
@@ -2009,7 +2005,7 @@
     },
     "/solver/itinerary/multi-day": {
       "post": {
-        "description": "Multi-day itinerary alternatives, ordered by decreasing utility; each place is visited at most once.\n\nThe service builds a :class:`~itinerly.solver.services.solver_service.MultiDaySolver` from the request.",
+        "description": "Multi-day itinerary alternatives, ordered by decreasing utility; each place is visited at most once.",
         "operationId": "solve_multi_day_itinerary",
         "requestBody": {
           "content": {
@@ -2065,7 +2061,7 @@
                 }
               }
             },
-            "description": "The server failed: it is misconfigured, e.g. searches without an OpenAI key, or failed unexpectedly, e.g. the database is unreachable."
+            "description": "The server failed, e.g. it is misconfigured or the database is unreachable."
           },
           "502": {
             "content": {
@@ -2075,7 +2071,7 @@
                 }
               }
             },
-            "description": "The routing engine or search matching is unavailable."
+            "description": "The routing engine is unavailable."
           },
           "504": {
             "content": {

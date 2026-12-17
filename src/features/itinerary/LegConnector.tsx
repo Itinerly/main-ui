@@ -53,7 +53,7 @@ function Ride({ leg }: { leg: Leg }) {
  * is only estimated.
  */
 export function LegConnector({ hop }: { hop: Hop }) {
-  const unrouted = hop.legs.length === 0
+  const unrouted = !hop.routed
   const estimated = hop.legs.some((leg) => leg.estimated)
   const rides = hop.legs.filter((leg) => leg.mode === 'ride')
   const walks = hop.legs.filter((leg) => leg.mode === 'walk')

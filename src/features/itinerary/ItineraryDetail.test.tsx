@@ -78,12 +78,6 @@ describe('ItineraryDetail', () => {
     expect(onDayChange).toHaveBeenCalledWith(1)
   })
 
-  test('there is no switching to all days at once', () => {
-    renderDetail(route(day('Castle'), day('Palm House')), 0)
-    expect(screen.queryByRole('button', { name: 'All days' })).toBeNull()
-    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Fri 11 Dec')
-  })
-
   test('a day without places says so, not that its start has no route to its end', () => {
     const point = { id: 'start_0', number: null, visitMinutes: 0 }
     const [castle] = day('Castle').stops as [Stop]
@@ -94,7 +88,7 @@ describe('ItineraryDetail', () => {
         { ...castle, ...point, name: 'Your start', kind: 'start' },
         { ...castle, ...point, name: 'Your end', kind: 'end' },
       ],
-      hops: [{ legs: [], minutes: 0, meters: 0 }],
+      hops: [{ routed: false, legs: [], minutes: 0, meters: 0 }],
     }
     renderDetail(route(day('Castle'), empty), 1)
     expect(screen.getByText('No places fit this day')).toBeDefined()

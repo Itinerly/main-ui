@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { makePoi } from '../../../test/fixtures'
-import { byPopularity, findByName, typicalVisit } from './poi'
+import { byPopularity, findByName } from './poi'
 
 const stats = (sitelinks: number, views: number) => ({
   wikidata_sitelinks: sitelinks,
@@ -45,14 +45,5 @@ describe('findByName', () => {
   test('every word has to fit, and nothing typed finds nothing', () => {
     expect(find('brama maryjny')).toEqual([])
     expect(find('  ')).toEqual([])
-  })
-})
-
-describe('typicalVisit', () => {
-  test('is the usual stay in minutes, or nothing when unknown', () => {
-    expect(
-      typicalVisit(makePoi('a', { visit_duration: { min_m: 30, avg_m: 59.6, max_m: 90 } })),
-    ).toBe('60 min')
-    expect(typicalVisit(makePoi('a'))).toBeNull()
   })
 })

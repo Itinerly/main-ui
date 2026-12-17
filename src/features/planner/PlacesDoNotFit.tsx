@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import type { Poi } from '@/api'
-import { closedOn, usePois } from '@/features/pois'
+import { usePois } from '@/features/pois'
 import { formatMinutes } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Notice } from '@/shared/ui/notice'
-import { differs, hoursLong, moveEnds, tripDates } from './days'
+import { differs, hoursLong, moveEnds } from './days'
 import { SettingCard, Stepper } from './fields'
 import { type PickedPlace, PickedPlaces } from './PickedPlaces'
 import { PlacesHeader } from './PlacesHeader'
@@ -28,8 +28,9 @@ function explain(misfit: Misfit, search: PlanSearch, pois: Poi[] | undefined): s
   const one = ids.length === 1
   const wayOut = one ? 'Add time or remove it.' : 'Add time or remove a place.'
   if (misfit === 'unreachable') {
+    // The backend says which, but by id and in its own words: not something to show.
     const which = one ? 'It is' : 'At least one of them is'
-    return `${which} closed, or too far away for the time you have. ${wayOut}`
+    return `${which} closed, too far away for the time you have, or left out by your preferences. ${wayOut}`
   }
   const needed = visitMinutes(ids, pois)
   const available = search.days.reduce((sum, day) => sum + hoursLong(day) * 60, 0)
@@ -64,7 +65,6 @@ export function PlacesDoNotFit({ search, misfit, onBack, onReplan }: PlacesDoNot
   const { data: pois } = usePois()
   const [{ days, places }, setChanged] = useState(search)
   const ids = placesPicked(places, 'must')
-  const dates = tripDates(search)
   const [longer, shorter] = [moveEnds(days, 60), moveEnds(days, -60)]
   const changed = days !== search.days || places !== search.places
   const [first] = days as [DaySettings]
@@ -78,12 +78,7 @@ export function PlacesDoNotFit({ search, misfit, onBack, onReplan }: PlacesDoNot
 
   const row = (id: string): PickedPlace => {
     const name = pois ? placeName(id, pois) : 'Loading…'
-    const poi = pois?.find((p) => p.id === id)
-    if (poi && dates.every((date) => closedOn(poi, date))) {
-      const note = dates.length > 1 ? 'Closed on these days' : 'Closed that day'
-      return { id, name, note, problem: true }
-    }
-    const visit = poi?.visit_duration
+    const visit = pois?.find((p) => p.id === id)?.visit_duration
     return { id, name, note: visit ? `About ${formatMinutes(visit.avg_m)}` : 'Must visit' }
   }
 

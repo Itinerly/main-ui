@@ -180,8 +180,8 @@ describe('mock API request checks, as the backend does them', () => {
     const searches = ['museum', 'cat submarine']
     const { body } = solve({ ...plan, preferences: { ...plan.preferences, searches } })
     expect((body as ItineraryResponse).personalization.searches).toMatchObject([
-      { text: 'museum', matched: true },
-      { text: 'cat submarine', matched: false },
+      { text: 'museum', status: 'matched' },
+      { text: 'cat submarine', status: 'unmatched' },
     ])
   })
 })

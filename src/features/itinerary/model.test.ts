@@ -86,15 +86,16 @@ describe('toPlan', () => {
   })
 
   test('an unrouted hop has no legs but keeps its time from the schedule', () => {
+    expect(day?.hops.map((hop) => hop.routed)).toEqual([true, false, true])
     const hop = day?.hops[1]
     expect(hop?.legs).toEqual([])
     expect(hop?.minutes).toBe(60)
   })
 
-  test("routes keep the backend's order, which numbers them and is their id", () => {
+  test("routes keep the backend's order, which numbers them, and its ids", () => {
     expect(plan.alternatives.map((a) => [a.id, a.number])).toEqual([
-      ['1', 1],
-      ['2', 2],
+      ['castle-park', 1],
+      ['museum', 2],
     ])
   })
 })

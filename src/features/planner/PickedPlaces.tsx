@@ -1,5 +1,4 @@
 import { X } from 'lucide-react'
-import { cn } from '@/shared/lib/utils'
 import { PlaceMark } from './PlaceMark'
 import { PICKS } from './picks'
 import type { PlacePick } from './search'
@@ -8,8 +7,6 @@ export interface PickedPlace {
   id: string
   name: string
   note?: string
-  /** The note says why the place cannot be visited. */
-  problem?: boolean
 }
 
 interface PickedPlacesProps {
@@ -34,18 +31,12 @@ export function PickedPlaces({ pick, places, empty, onRemove }: PickedPlacesProp
       aria-label={PICKS[pick].label}
       className="flex flex-col divide-y divide-divider rounded-card border border-control-border bg-control"
     >
-      {places.map(({ id, name, note, problem }) => (
+      {places.map(({ id, name, note }) => (
         <li key={id} className="flex items-center gap-3 py-1 pr-1 pl-3.5">
           <PlaceMark pick={pick} />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate text-sm">{name}</span>
-            {note && (
-              <span
-                className={cn('text-xs', problem ? 'text-destructive' : 'text-muted-foreground')}
-              >
-                {note}
-              </span>
-            )}
+            {note && <span className="text-xs text-muted-foreground">{note}</span>}
           </span>
           <button
             type="button"

@@ -11,11 +11,8 @@ import { ReplanBar } from './ReplanBar'
 import type { PlanSearch } from './search'
 import { usePlanner } from './store'
 
-const access = (wheelchair: 'yes' | 'limited' | null) => ({
-  attributes: { free_entry: null, wheelchair, good_for_children: null },
-})
-const stadium = makePoi('Enea Stadion', { categories: ['sports_venue'], ...access('yes') })
-const castle = makePoi('Royal Castle', access('limited'))
+const stadium = makePoi('Enea Stadion', { categories: ['sports_venue'] })
+const castle = makePoi('Royal Castle')
 const zoo = makePoi('New Zoo', { categories: ['wildlife'] })
 
 const show = (children: ReactNode) => renderInCity(children, [stadium, castle, zoo])
@@ -35,7 +32,6 @@ describe('PlacesStep', () => {
   const search = (value: string) =>
     fireEvent.change(screen.getByLabelText('Search places'), { target: { value } })
   const list = (name: string) => screen.getByRole('list', { name }).textContent
-  const planButton = () => screen.getByRole('button', { name: /^Plan my/ }) as HTMLButtonElement
 
   test('a searched place goes to the list it was picked for, and the search starts over', () => {
     show(step)
@@ -68,15 +64,6 @@ describe('PlacesStep', () => {
     expect(screen.getByRole('status').textContent).toBe('No place has that name.')
   })
 
-  test('a place the preferences leave out can only be a never-visit, and says why', () => {
-    setDraft({ interests: { wildlife: 'never' } })
-    show(step)
-    search('zoo')
-    const must = screen.getByRole('button', { name: 'Must visit: New Zoo' }) as HTMLButtonElement
-    expect(must.disabled).toBe(true)
-    expect(screen.getByText('"Wildlife" is set to never')).toBeDefined()
-  })
-
   test('picking is optional: the plan can be made right away', () => {
     const onPlan = mock((_: PlanSearch) => {})
     setDraft({ date: '2026-12-20', interests: { museum: 'love' } })
@@ -88,18 +75,6 @@ describe('PlacesStep', () => {
       interests: { museum: 'love' },
       places: {},
     })
-  })
-
-  test('must-visit places that cannot be visited are explained, and hold the plan back', () => {
-    setDraft({ places: { [castle.id]: 'must', 'osm:way:gone': 'must' }, wheelchair: true })
-    show(step)
-    expect(list('Must visit')).toContain('Wheelchair access is limited')
-    expect(list('Must visit')).toContain('This place is no longer listed')
-    expect(screen.getByRole('alert').textContent).toContain('2 must-visit places')
-    expect(planButton().disabled).toBe(true)
-    click('Remove Royal Castle')
-    click('Remove Unknown place')
-    expect(planButton().disabled).toBe(false)
   })
 
   test('settings the form would refuse go back to the form', () => {
@@ -141,15 +116,6 @@ describe('picking a place on its card', () => {
     expect(row().getByRole('img', { name: 'Never visit' })).toBeDefined()
     click('Never visit')
     expect(screen.queryByRole('img')).toBeNull()
-  })
-
-  test('a place the rules leave out cannot be a must-visit, and says why', () => {
-    setDraft({ wheelchair: true })
-    show(<PlaceActions poi={zoo} />)
-    expect((screen.getByRole('button', { name: 'Must visit' }) as HTMLButtonElement).disabled).toBe(
-      true,
-    )
-    expect(screen.getByText(/Wheelchair access is not confirmed/)).toBeDefined()
   })
 
   test("on a plan's results it changes that plan, and planning again waits for a click", () => {

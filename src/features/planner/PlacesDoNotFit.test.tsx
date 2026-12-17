@@ -8,10 +8,7 @@ const visit = (minutes: number) => ({
   visit_duration: { min_m: minutes, avg_m: minutes, max_m: minutes },
 })
 const castle = makePoi('Royal Castle', visit(90))
-const museum = makePoi('National Museum', {
-  ...visit(150),
-  opening_hours: { sunday: [{ start: '10:00', end: '17:00' }] },
-})
+const museum = makePoi('National Museum', visit(150))
 
 /** A Friday from 10:00 to 13:00 with both places. */
 const search: PlanSearch = {
@@ -48,10 +45,10 @@ describe('PlacesDoNotFit', () => {
     expect(alert()).toContain('You have 3h.')
   })
 
-  test('points out a place that is closed on the day', () => {
+  test('says why a place the backend refused may not be visitable', () => {
     show('unreachable')
-    expect(alert()).toContain('At least one of them is closed, or too far away')
-    expect(screen.getAllByText('Closed that day')).toHaveLength(1)
+    expect(alert()).toContain('At least one of them is closed, too far away')
+    expect(alert()).toContain('left out by your preferences')
   })
 
   test('plans again with a longer day and without the removed place, once something changed', () => {

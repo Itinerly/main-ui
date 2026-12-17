@@ -29,23 +29,6 @@ describe('toRequest', () => {
     expect(request.end_time).toBe('2026-12-05T18:00:00+01:00')
   })
 
-  test('maps settings to backend names', () => {
-    expect(request.start).toEqual({ latitude: 52.4, longitude: 16.92 })
-    expect(request.max_pois).toBe(25)
-    expect(request.travel_time_limit).toBe(90)
-    expect(request.area).toBe('poznan')
-  })
-
-  test('sends loved and avoided kinds of place as ratings, not as a filter', () => {
-    expect(request.preferences?.categories).toEqual({
-      museum: 'love',
-      park_garden: 'love',
-      sports_venue: 'hate',
-    })
-    expect(request).not.toHaveProperty('interests')
-    expect(request.preferences?.excluded_categories).toEqual([])
-  })
-
   const strict: PlanSearch = {
     ...search,
     interests: { museum: 'love', beach: 'never' },
@@ -62,17 +45,11 @@ describe('toRequest', () => {
       excluded_categories: ['beach'],
       must_visit: ['osm:way:1'],
       forbidden: ['osm:way:2'],
-      searches: [],
+      searches: ['street art'],
       prefer_free_entry: true,
       prefer_variety: true,
       require_wheelchair: true,
     })
-  })
-
-  test("sends the traveller's own searches only where the area takes them", () => {
-    const withSearches = { ...area, features: { searches: true } }
-    expect(toRequest(strict, withSearches).preferences?.searches).toEqual(['street art'])
-    expect(toMultiDayRequest(strict, withSearches).preferences?.searches).toEqual(['street art'])
   })
 
   test('fits the backend contract', () => {

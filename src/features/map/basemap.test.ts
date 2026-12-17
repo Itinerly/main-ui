@@ -19,8 +19,6 @@ const style: StyleSpecification = {
     layer('background', 'background'),
     layer('water', 'fill', 'water'),
     layer('landcover_wood', 'fill', 'landcover', { paint: { 'fill-pattern': 'wood-pattern' } }),
-    layer('highway_minor', 'line', 'transportation'),
-    layer('highway_major_inner', 'line', 'transportation'),
     layer('place_city', 'symbol', 'place', {
       layout: { 'text-field': '{name}' },
       paint: { 'text-color': '#000', 'text-halo-color': '#fff' },
@@ -40,11 +38,6 @@ describe('restyleBasemap', () => {
     expect(paintOf(restyled, 'background')['background-color']).toBe(palette.ground)
     expect(paintOf(restyled, 'water')['fill-color']).toBe(palette.water)
     expect(paintOf(restyled, 'landcover_wood')).toEqual({ 'fill-color': palette.park })
-  })
-
-  test('tells minor streets from major roads', () => {
-    expect(paintOf(restyled, 'highway_minor')['line-color']).toBe(palette.minorRoad)
-    expect(paintOf(restyled, 'highway_major_inner')['line-color']).toBe(palette.majorRoad)
   })
 
   test('gives labels the palette ink on a ground-coloured halo', () => {

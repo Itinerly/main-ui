@@ -6,10 +6,10 @@ import { PlannerForm } from './PlannerForm'
 import type { DaySettings } from './search'
 import { usePlanner } from './store'
 
-function renderForm({ searches = false, pois = [] as Poi[] } = {}) {
+function renderForm({ pois = [] as Poi[] } = {}) {
   const onNext = mock(() => {})
   usePlanner.getState().updateDraft({ date: search.date })
-  renderInCity(<PlannerForm onNext={onNext} />, pois, { ...area, features: { searches } })
+  renderInCity(<PlannerForm onNext={onNext} />, pois, area)
   return onNext
 }
 
@@ -78,16 +78,6 @@ describe('PlannerForm', () => {
     setTime('Start time', '08:30')
     expect(startTimes()).toEqual(['08:30', '08:30'])
     expect(screen.queryByText('Differs')).toBeNull()
-  })
-
-  test('advanced options tag what is shared by the whole trip, but not the travel limit', () => {
-    renderForm()
-    click('More days')
-    click('Advanced options')
-    const row = (text: string) => screen.getByText(text).closest('div')?.textContent
-    expect(row('Routes to compare')).toContain('Whole trip')
-    expect(row('Places to consider')).toContain('Whole trip')
-    expect(row('Max travel')).not.toContain('Whole trip')
   })
 
   test('a start moved on the map shows up in the form', () => {
@@ -185,13 +175,8 @@ describe('PlannerForm', () => {
     expect(screen.getByText(/^1 place left out/)).toBeDefined()
   })
 
-  test('own interests are offered only where the area takes them', () => {
-    renderForm()
-    expect(screen.queryByLabelText('Something else?')).toBeNull()
-  })
-
   test('own interests are added once, however they are typed, and Enter stays on the form', () => {
-    const onNext = renderForm({ searches: true })
+    const onNext = renderForm()
     const field = () => screen.getByLabelText('Something else?')
     const type = (value: string) => fireEvent.change(field(), { target: { value } })
     type('  street   art ')

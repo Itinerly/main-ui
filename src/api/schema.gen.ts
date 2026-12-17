@@ -101,9 +101,6 @@ export interface paths {
         /**
          * Generate one-day itinerary alternatives
          * @description Itinerary alternatives for one day, ordered by decreasing utility.
-         *
-         *     The service builds a :class:`~itinerly.solver.services.solver_service.SingleDaySolver` from the request and runs
-         *     the chosen optimizer.
          */
         post: operations["solve_itinerary"];
         delete?: never;
@@ -124,8 +121,6 @@ export interface paths {
         /**
          * Generate multi-day itinerary alternatives
          * @description Multi-day itinerary alternatives, ordered by decreasing utility; each place is visited at most once.
-         *
-         *     The service builds a :class:`~itinerly.solver.services.solver_service.MultiDaySolver` from the request.
          */
         post: operations["solve_multi_day_itinerary"];
         delete?: never;
@@ -151,14 +146,6 @@ export interface components {
              */
             lon: number;
         };
-        /** AreaFeaturesResponse */
-        AreaFeaturesResponse: {
-            /**
-             * Searches
-             * @description Whether `preferences.searches` (free-text interests) can be sent when planning here.
-             */
-            searches: boolean;
-        };
         /** AreaResponse */
         AreaResponse: {
             /** @description Bounding box of the area's boundary. */
@@ -170,8 +157,6 @@ export interface components {
              * @description English display name of the country the area is in, e.g. `Poland`.
              */
             country: string;
-            /** @description What a client may offer in this area beyond planning. */
-            features: components["schemas"]["AreaFeaturesResponse"];
             /**
              * Name
              * @description Display name.
@@ -327,7 +312,7 @@ export interface components {
         ItineraryRequest: {
             /**
              * Area
-             * @description Slug of a served area (`GET /areas`), e.g. 'poznan'.
+             * @description Slug of a served area (`GET /areas`).
              */
             area: string;
             /**
@@ -525,7 +510,7 @@ export interface components {
         MultiDayItineraryRequest: {
             /**
              * Area
-             * @description Slug of a served area (`GET /areas`), e.g. 'poznan'.
+             * @description Slug of a served area (`GET /areas`).
              */
             area: string;
             /**
@@ -766,7 +751,7 @@ export interface components {
             require_wheelchair: boolean;
             /**
              * Searches
-             * @description What interests the traveller, in their own words ('street art'). Only where the area's `features.searches` is true (`GET /areas`).
+             * @description What interests the traveller, in their own words ('street art'). A search the server cannot match right now is left out and reported `unavailable` in `personalization.searches`; the itineraries are planned without it.
              */
             searches?: string[];
         };
@@ -850,19 +835,22 @@ export interface components {
          * @description How one of the traveller's searches was read.
          */
         SearchOutcomeSchema: {
-            /** @description How the search was rewritten before matching places. */
-            expansion: components["schemas"]["QueryExpansionSchema"];
-            /**
-             * Matched
-             * @description Whether any place in the area matches it; false means it changed nothing, e.g. 'Nothing in Poznan matches 'cat museum'.
-             */
-            matched: boolean;
+            /** @description How the search was rewritten before matching places; null when `unavailable`. */
+            expansion?: components["schemas"]["QueryExpansionSchema"] | null;
+            /** @description `matched`: places match it and it raised their worth. `unmatched`: no place in the area matches it, so it changed nothing, e.g. nothing in Poznań matches 'cat museum'. `unavailable`: the server could not match it right now, so the itineraries were planned without it. */
+            status: components["schemas"]["SearchStatus"];
             /**
              * Text
              * @description The search, as sent with its whitespace collapsed.
              */
             text: string;
         };
+        /**
+         * SearchStatus
+         * @description What became of one of the traveller's searches.
+         * @enum {string}
+         */
+        SearchStatus: "matched" | "unmatched" | "unavailable";
         /** TimeWindowResponse */
         TimeWindowResponse: {
             /**
@@ -1158,7 +1146,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemResponse"];
                 };
             };
-            /** @description The server failed: it is misconfigured, e.g. searches without an OpenAI key, or failed unexpectedly, e.g. the database is unreachable. */
+            /** @description The server failed, e.g. it is misconfigured or the database is unreachable. */
             500: {
                 headers: {
                     [name: string]: unknown;
@@ -1167,7 +1155,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemResponse"];
                 };
             };
-            /** @description The routing engine or search matching is unavailable. */
+            /** @description The routing engine is unavailable. */
             502: {
                 headers: {
                     [name: string]: unknown;
@@ -1228,7 +1216,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemResponse"];
                 };
             };
-            /** @description The server failed: it is misconfigured, e.g. searches without an OpenAI key, or failed unexpectedly, e.g. the database is unreachable. */
+            /** @description The server failed, e.g. it is misconfigured or the database is unreachable. */
             500: {
                 headers: {
                     [name: string]: unknown;
@@ -1237,7 +1225,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemResponse"];
                 };
             };
-            /** @description The routing engine or search matching is unavailable. */
+            /** @description The routing engine is unavailable. */
             502: {
                 headers: {
                     [name: string]: unknown;

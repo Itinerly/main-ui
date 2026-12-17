@@ -22,8 +22,8 @@ function summary({ search, plan, alt }: LastRoute): string {
 /** The route opened last, in its own colour, one click away. */
 export function LastRouteCard({ route, onOpen }: { route: LastRoute; onOpen: () => void }) {
   const city = useAreas().find(({ slug }) => slug === route.search.area)
-  // The colour goes by the route's number, which is what its id is made of.
-  const color = useRouteColor({ number: Number(route.alt) })
+  const number = route.plan.alternatives.find((a) => a.id === route.alt)?.number ?? 1
+  const color = useRouteColor({ number })
   return (
     <button
       type="button"

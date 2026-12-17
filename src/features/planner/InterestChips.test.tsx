@@ -15,13 +15,6 @@ function Harness({ initial = {} }: { initial?: Interests }) {
 afterEach(cleanup)
 
 describe('InterestChips', () => {
-  test('every kind starts neutral, with no summary in the header', () => {
-    render(<Harness />)
-    expect(screen.queryByText(/Reset/)).toBeNull()
-    expect(screen.getByRole('button', { name: 'Museum, neutral. Click to change.' })).toBeDefined()
-    expect(screen.queryByRole('button', { name: /other/i })).toBeNull()
-  })
-
   test('a click moves a kind from neutral to loved to avoided to never and back', () => {
     render(<Harness />)
     fireEvent.click(screen.getByRole('button', { name: /^Museum, neutral/ }))

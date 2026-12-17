@@ -75,12 +75,8 @@ const click = (name: string | RegExp) =>
 afterAll(() => solve.mockRestore())
 
 describe('the start page', () => {
-  test('a first visit says how planning works, and leads to the city picker', async () => {
+  test('a first visit has no last route, and leads to the city picker', async () => {
     const router = await openApp()
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
-      'Your day in the city, planned',
-    )
-    expect(screen.getByText('Compare routes')).toBeDefined()
     expect(screen.queryByText('Your last route')).toBeNull()
     await click('Plan a trip')
     expect(router.state.location.pathname).toBe('/city')

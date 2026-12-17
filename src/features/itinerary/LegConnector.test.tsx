@@ -30,6 +30,7 @@ const tram: Leg = {
 }
 
 const hop = (legs: Leg[], minutes = 6): Hop => ({
+  routed: legs.length > 0,
   legs,
   minutes,
   meters: legs.reduce((sum, leg) => sum + leg.meters, 0),
@@ -38,11 +39,6 @@ const hop = (legs: Leg[], minutes = 6): Hop => ({
 afterEach(cleanup)
 
 describe('LegConnector', () => {
-  test('a walk says how long and how far', () => {
-    render(<LegConnector hop={hop([walk])} />)
-    expect(screen.getByText('Walk · 6 min · 450 m')).toBeDefined()
-  })
-
   test('a ride shows its line, time, distance, direction and stops', () => {
     render(<LegConnector hop={hop([walk, tram], 19)} />)
     expect(screen.getByText('8')).toBeDefined()

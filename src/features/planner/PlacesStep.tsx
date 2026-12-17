@@ -8,20 +8,12 @@ import {
   primaryCategory,
   usePois,
 } from '@/features/pois'
-import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { SearchInput } from '@/shared/ui/search-input'
 import { PickedPlaces } from './PickedPlaces'
 import { PlacesHeader } from './PlacesHeader'
 import { PICK_ORDER, PICKS } from './picks'
-import {
-  conflictTitle,
-  mustVisitConflicts,
-  placeName,
-  placesPicked,
-  ruledOut,
-  usePlacePicks,
-} from './places'
+import { placeName, placesPicked, usePlacePicks } from './places'
 import { type PlacePick, type PlanSearch, planSearchSchema } from './search'
 
 /** Enough to find a place by name, few enough to keep the picked ones in sight. */
@@ -30,20 +22,18 @@ const MAX_RESULTS = 5
 interface ResultProps {
   poi: Poi
   picked: PlacePick | undefined
-  /** Why the preferences leave the place out, so that it cannot be a must-visit. */
-  reason: string | null
   onPick: (pick: PlacePick | null) => void
 }
 
 /** A found place with its two buttons. Pressing the chosen one again takes it back. */
-function Result({ poi, picked, reason, onPick }: ResultProps) {
+function Result({ poi, picked, onPick }: ResultProps) {
   const name = poiName(poi)
   return (
     <li className="flex items-center gap-3 py-2 pr-2 pl-3.5">
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="line-clamp-2 text-sm leading-[1.3]">{name}</span>
-        <span className={cn('text-xs', reason ? 'text-warning' : 'text-muted-foreground')}>
-          {reason ?? CATEGORIES[primaryCategory(poi.categories)].label}
+        <span className="text-xs text-muted-foreground">
+          {CATEGORIES[primaryCategory(poi.categories)].label}
         </span>
       </span>
       <span className="flex shrink-0 gap-1.5">
@@ -58,7 +48,6 @@ function Result({ poi, picked, reason, onPick }: ResultProps) {
               variant={on ? 'default' : 'outline'}
               aria-label={`${label}: ${name}`}
               aria-pressed={on}
-              disabled={pick === 'must' && !on && reason !== null}
               onClick={() => onPick(on ? null : pick)}
             >
               <Icon strokeWidth={1.8} aria-hidden />
@@ -88,8 +77,6 @@ export function PlacesStep({ onBack, onPlan }: PlacesStepProps) {
   const input = useRef<HTMLInputElement>(null)
   const found = useMemo(() => findByName(pois ?? [], typed), [pois, typed])
 
-  const conflicts = mustVisitConflicts(settings, pois)
-  const conflictCount = Object.keys(conflicts).length
   const nameOf = (id: string) => (pois ? placeName(id, pois) : error ? 'Unknown place' : 'Loading…')
 
   // The place moves to its list below, and the search is ready for the next one.
@@ -132,7 +119,6 @@ export function PlacesStep({ onBack, onPlan }: PlacesStepProps) {
                   key={poi.id}
                   poi={poi}
                   picked={settings.places[poi.id]}
-                  reason={ruledOut(poi, settings)}
                   onPick={(next) => pickFound(poi.id, next)}
                 />
               ))}
@@ -163,8 +149,6 @@ export function PlacesStep({ onBack, onPlan }: PlacesStepProps) {
                 places={placesPicked(settings.places, kind).map((id) => ({
                   id,
                   name: nameOf(id),
-                  note: conflicts[id],
-                  problem: true,
                 }))}
                 empty="No places yet"
                 onRemove={(id) => pick(id, null)}
@@ -175,24 +159,10 @@ export function PlacesStep({ onBack, onPlan }: PlacesStepProps) {
       </div>
 
       <div className="sticky bottom-0 mt-auto flex flex-col gap-2.5 border-t bg-panel px-4 pt-3 pb-safe">
-        {/* The backend refuses a must-visit place that the preferences leave out, so fix it first. */}
-        {conflictCount > 0 ? (
-          <p role="alert" className="text-[13px] text-destructive">
-            {conflictTitle(conflictCount)}. Remove {conflictCount === 1 ? 'it' : 'them'}, or go back
-            and change your preferences.
-          </p>
-        ) : (
-          <p className="text-[13px] text-muted-foreground">
-            Optional. Pick nothing and we choose for you.
-          </p>
-        )}
-        <Button
-          type="button"
-          size="lg"
-          className="cursor-pointer"
-          disabled={conflictCount > 0}
-          onClick={plan}
-        >
+        <p className="text-[13px] text-muted-foreground">
+          Optional. Pick nothing and we choose for you.
+        </p>
+        <Button type="button" size="lg" className="cursor-pointer" onClick={plan}>
           {settings.days.length > 1 ? 'Plan my days' : 'Plan my day'}
         </Button>
       </div>

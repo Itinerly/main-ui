@@ -11,7 +11,7 @@ import { tripDates } from './days'
 import { placesPicked } from './places'
 import type { DaySettings, PlanSearch } from './search'
 
-function toPreferences(search: PlanSearch, area: Area): Preferences {
+function toPreferences(search: PlanSearch): Preferences {
   const categories: CategoryRatings = {}
   const excluded: PoiCategory[] = []
   for (const [category, level] of Object.entries(search.interests)) {
@@ -24,8 +24,7 @@ function toPreferences(search: PlanSearch, area: Area): Preferences {
     excluded_categories: excluded,
     must_visit: placesPicked(search.places, 'must'),
     forbidden: placesPicked(search.places, 'never'),
-    // A link made while the city took searches can outlive that, and the backend then fails.
-    searches: area.features.searches ? search.searches : [],
+    searches: search.searches,
     prefer_free_entry: search.preferFree,
     prefer_variety: search.preferVariety,
     require_wheelchair: search.wheelchair,
@@ -36,7 +35,7 @@ function toPreferences(search: PlanSearch, area: Area): Preferences {
 function tripSettings(search: PlanSearch, area: Area) {
   return {
     area: area.slug,
-    preferences: toPreferences(search, area),
+    preferences: toPreferences(search),
     transit: search.transit,
     count: search.count,
     method: search.method,

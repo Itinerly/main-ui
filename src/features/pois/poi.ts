@@ -1,5 +1,5 @@
 import type { Poi } from '@/api'
-import { weekdayIn, weekdayOf } from '@/shared/lib/time'
+import { weekdayIn } from '@/shared/lib/time'
 
 export function poiName(poi: Poi): string {
   return poi.name_en ?? poi.name_pl ?? 'Unnamed place'
@@ -51,11 +51,6 @@ type TodayHours =
   | { kind: 'unknown' }
   | { kind: 'closed' }
   | { kind: 'open'; windows: { start: string; end: string }[] }
-
-/** Whether the place is known to be closed all day on a date. */
-export function closedOn(poi: Poi, date: string): boolean {
-  return poi.opening_hours !== null && (poi.opening_hours[weekdayOf(date)] ?? []).length === 0
-}
 
 /** Opening hours for today in the place's own timezone. */
 export function todayHours(poi: Poi, now = new Date()): TodayHours {
