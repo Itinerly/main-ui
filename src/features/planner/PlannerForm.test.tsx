@@ -177,7 +177,7 @@ describe('PlannerForm', () => {
 
   test('own interests are added once, however they are typed, and Enter stays on the form', () => {
     const onNext = renderForm()
-    const field = () => screen.getByLabelText('Something else?')
+    const field = () => screen.getByLabelText('Another interest')
     const type = (value: string) => fireEvent.change(field(), { target: { value } })
     type('  street   art ')
     // False when the key's own action, submitting the form, was prevented.

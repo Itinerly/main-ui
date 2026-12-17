@@ -1,5 +1,5 @@
 import { Plus, X } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { FieldError } from './fields'
@@ -12,7 +12,6 @@ interface OwnSearchesProps {
 
 /** Interests no chip covers, in the traveller's own words ("street art"). */
 export function OwnSearches({ value, onChange }: OwnSearchesProps) {
-  const inputId = useId()
   const [typed, setTyped] = useState('')
   const [error, setError] = useState<string>()
 
@@ -26,9 +25,6 @@ export function OwnSearches({ value, onChange }: OwnSearchesProps) {
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={inputId} className="text-[13px] text-muted-foreground">
-        Something else?
-      </label>
       {value.length > 0 && (
         <ul className="flex flex-wrap gap-1" aria-label="Your own interests">
           {value.map((text) => (
@@ -51,7 +47,7 @@ export function OwnSearches({ value, onChange }: OwnSearchesProps) {
       )}
       <div className="flex gap-2">
         <Input
-          id={inputId}
+          aria-label="Another interest"
           value={typed}
           placeholder="Street art"
           aria-invalid={error !== undefined}
