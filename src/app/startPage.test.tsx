@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { Area } from '@/api'
 import { client } from '@/api/client'
 import { areasQuery, useAreaStore } from '@/features/area'
@@ -168,7 +168,9 @@ describe('the city', () => {
     serve(area, otherCity)
     await openApp(resultsIn('testowo'))
     expect(cityInHeader().textContent).toBe('Testowo')
-    expect(solve.mock.calls[0]?.[1]).toMatchObject({ body: { area: 'testowo' } })
+    await waitFor(() =>
+      expect(solve.mock.calls[0]?.[1]).toMatchObject({ body: { area: 'testowo' } }),
+    )
   })
 
   test('that is not served is said to be, and nothing is planned', async () => {
