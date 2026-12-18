@@ -33,6 +33,10 @@ export function usePlanQuery(search: PlanSearch | null) {
     queryKey: planKey(search),
     queryFn: async ({ signal }) => {
       if (!search) throw new Error('usePlanQuery ran without settings')
+      // In development StrictMode mounts the page twice and drops the first query at once. Wait for
+      // that before asking: the backend finishes a dropped plan too, which slows down the real one.
+      await new Promise((resolve) => setTimeout(resolve))
+      signal.throwIfAborted()
       try {
         return await solve(search, area, signal)
       } catch (error) {
