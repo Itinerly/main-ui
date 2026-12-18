@@ -4,6 +4,7 @@ import {
   CATEGORIES,
   findByName,
   PlacesError,
+  placeName,
   poiName,
   primaryCategory,
   usePois,
@@ -13,7 +14,7 @@ import { SearchInput } from '@/shared/ui/search-input'
 import { PickedPlaces } from './PickedPlaces'
 import { PlacesHeader } from './PlacesHeader'
 import { PICK_ORDER, PICKS } from './picks'
-import { placeName, placesPicked, usePlacePicks } from './places'
+import { placesPicked, usePlacePicks } from './places'
 import { type PlacePick, type PlanSearch, planSearchSchema } from './search'
 
 /** Enough to find a place by name, few enough to keep the picked ones in sight. */

@@ -527,6 +527,14 @@
             "title": "Schedule",
             "type": "array"
           },
+          "skipped_must_visit": {
+            "description": "Ids of the must-visit POIs that did not fit.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped Must Visit",
+            "type": "array"
+          },
           "solved": {
             "default": false,
             "title": "Solved",
@@ -583,7 +591,8 @@
           "total_visit_time_minutes",
           "total_walking_time_minutes",
           "total_transfers",
-          "id"
+          "id",
+          "skipped_must_visit"
         ],
         "title": "ItinerarySolutionResponse",
         "type": "object"
@@ -946,6 +955,14 @@
             ],
             "title": "Optimality Gap"
           },
+          "skipped_must_visit": {
+            "description": "Ids of the must-visit POIs that did not fit.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped Must Visit",
+            "type": "array"
+          },
           "solved": {
             "default": false,
             "title": "Solved",
@@ -989,7 +1006,8 @@
           "days",
           "total_utility",
           "total_travel_time_minutes",
-          "total_visit_time_minutes"
+          "total_visit_time_minutes",
+          "skipped_must_visit"
         ],
         "title": "MultiDaySolutionResponse",
         "type": "object"
@@ -1280,7 +1298,7 @@
       },
       "PreferencesSchema": {
         "additionalProperties": false,
-        "description": "What the traveller likes for this trip. Every field is optional; empty means no preference.\n\nRatings and searches change how much each place is worth. Exclusions, wheelchair access, must-visit and\nforbidden places are hard rules that are never broken.",
+        "description": "What the traveller likes for this trip. Every field is optional; empty means no preference.\n\nRatings and searches change how much each place is worth. Exclusions, wheelchair access and forbidden\nplaces are hard rules that are never broken. Must-visit places come before all others.",
         "properties": {
           "categories": {
             "additionalProperties": {
@@ -1311,7 +1329,7 @@
             "type": "array"
           },
           "must_visit": {
-            "description": "Ids of POIs every itinerary must include.",
+            "description": "Ids of POIs to visit before any other, at most `max_pois`. When they do not all fit, the itinerary visits as many as it can and lists the rest in `skipped_must_visit`; one that cannot be visited at all (too far, closed) is a 422.",
             "items": {
               "type": "string"
             },
@@ -1390,26 +1408,6 @@
         "title": "ProblemResponse",
         "type": "object"
       },
-      "QueryExpansionSchema": {
-        "additionalProperties": false,
-        "description": "A search rewritten as a short description of a matching place; the English one is what places are matched\nagainst.",
-        "properties": {
-          "english": {
-            "title": "English",
-            "type": "string"
-          },
-          "polish": {
-            "title": "Polish",
-            "type": "string"
-          }
-        },
-        "required": [
-          "english",
-          "polish"
-        ],
-        "title": "QueryExpansionSchema",
-        "type": "object"
-      },
       "ScheduledStopSchema": {
         "additionalProperties": false,
         "description": "A scheduled visit to an attraction (or start/end location).",
@@ -1478,30 +1476,28 @@
         "additionalProperties": false,
         "description": "How one of the traveller's searches was read.",
         "properties": {
-          "expansion": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/QueryExpansionSchema"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "How the search was rewritten before matching places; null when `unavailable`."
-          },
           "status": {
             "$ref": "#/components/schemas/SearchStatus",
-            "description": "`matched`: places match it and it raised their worth. `unmatched`: no place in the area matches it, so it changed nothing, e.g. nothing in Poznań matches 'cat museum'. `unavailable`: the server could not match it right now, so the itineraries were planned without it."
+            "description": "`matched`: places match it and it raised their worth. `unmatched`: no place in the area matches it, so it raised nothing, e.g. nothing in Poznań matches 'cat museum'. `unavailable`: the server could not match it right now, so the itineraries were planned without it."
           },
           "text": {
             "description": "The search, as sent with its whitespace collapsed.",
             "title": "Text",
             "type": "string"
+          },
+          "top_matches": {
+            "description": "Ids of the at most 3 POIs that match it best, best first; an itinerary need not visit them. Empty unless `matched`.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Top Matches",
+            "type": "array"
           }
         },
         "required": [
           "text",
-          "status"
+          "status",
+          "top_matches"
         ],
         "title": "SearchOutcomeSchema",
         "type": "object"
@@ -1734,7 +1730,7 @@
           },
           "404": {
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemResponse"
                 }
@@ -1754,7 +1750,7 @@
           },
           "500": {
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemResponse"
                 }
@@ -1839,7 +1835,7 @@
           },
           "500": {
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemResponse"
                 }
@@ -1881,7 +1877,7 @@
           },
           "404": {
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemResponse"
                 }
@@ -1901,7 +1897,7 @@
           },
           "500": {
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemResponse"
                 }
@@ -1943,7 +1939,7 @@
           },
           "404": {
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemResponse"
                 }
@@ -1957,18 +1953,13 @@
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
                 }
-              },
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
               }
             },
-            "description": "Invalid request: a field error (`HTTPValidationError`), or a problem when the request cannot be planned, e.g. a must-visit place that cannot be visited."
+            "description": "Validation Error"
           },
           "500": {
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemResponse"
                 }
@@ -1978,7 +1969,7 @@
           },
           "502": {
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemResponse"
                 }
@@ -1988,7 +1979,7 @@
           },
           "504": {
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemResponse"
                 }
@@ -2030,7 +2021,7 @@
           },
           "404": {
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemResponse"
                 }
@@ -2044,18 +2035,13 @@
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
                 }
-              },
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
               }
             },
-            "description": "Invalid request: a field error (`HTTPValidationError`), or a problem when the request cannot be planned, e.g. a must-visit place that cannot be visited."
+            "description": "Validation Error"
           },
           "500": {
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemResponse"
                 }
@@ -2065,7 +2051,7 @@
           },
           "502": {
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemResponse"
                 }
@@ -2075,7 +2061,7 @@
           },
           "504": {
             "content": {
-              "application/problem+json": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemResponse"
                 }

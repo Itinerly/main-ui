@@ -5,6 +5,12 @@ export function poiName(poi: Poi): string {
   return poi.name_en ?? poi.name_pl ?? 'Unnamed place'
 }
 
+/** The name of the place with this id. */
+export function placeName(id: string, pois: Poi[]): string {
+  const poi = pois.find((p) => p.id === id)
+  return poi ? poiName(poi) : 'Unknown place'
+}
+
 function sitelinks(poi: Poi): number {
   return poi.statistics?.wikidata_sitelinks ?? 0
 }

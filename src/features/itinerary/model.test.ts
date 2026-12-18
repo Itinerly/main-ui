@@ -54,6 +54,7 @@ function solution(startId: string, places: string[], utility: number): SolutionR
           ],
     ),
     hop_routing: ids.slice(0, -1).map((_, i) => (i === 1 ? 'unrouted' : 'routed')),
+    skipped_must_visit: [],
     total_utility: utility,
     total_travel_time_minutes: 30,
     total_visit_time_minutes: 120,
@@ -106,6 +107,7 @@ describe('toMultiDayPlan', () => {
       {
         id: 'castle-park-museum',
         days: [solution('a', ['castle'], 5), solution('a', ['park', 'museum'], 7)],
+        skipped_must_visit: ['zoo'],
         total_utility: 12,
         total_travel_time_minutes: 60,
         total_visit_time_minutes: 240,
@@ -126,6 +128,10 @@ describe('toMultiDayPlan', () => {
       ['castle'],
       ['park', 'museum'],
     ])
+  })
+
+  test('keeps the must-visit places that fit on none of the days', () => {
+    expect(trip?.skipped).toEqual(['zoo'])
   })
 
   test('counts the places and totals of the whole trip', () => {

@@ -52,6 +52,12 @@ describe('toRequest', () => {
     })
   })
 
+  test('considers at least every must-visit place', () => {
+    const places = { a: 'must', b: 'must', c: 'never' } as const
+    expect(toRequest({ ...search, places, maxPois: 1 }, area).max_pois).toBe(2)
+    expect(toRequest({ ...search, places, maxPois: 25 }, area).max_pois).toBe(25)
+  })
+
   test('fits the backend contract', () => {
     const contract = loadContract()
     expect(

@@ -41,7 +41,7 @@ export type MultiDaySolutionResponse = Received<Schemas['MultiDaySolutionRespons
 export type DaySolutionResponse = Received<Schemas['DaySolutionResponse']>
 export type LegResponse = Received<Schemas['LegSchema']>
 export type ScheduledStopResponse = Schemas['ScheduledStopSchema']
-/** How one of the traveller's own searches was read, and whether any place matched it. */
+/** Whether one of the traveller's own searches matched any place, and which ones best. */
 export type SearchOutcome = Schemas['SearchOutcomeSchema']
 export type TimetableNotice = Schemas['TimetableNoticeSchema']
 

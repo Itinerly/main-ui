@@ -20,13 +20,12 @@ describe('planState', () => {
     expect(planState(withMust, answer(makeRoute(1, 20))).status).toBe('solved')
   })
 
-  test('the must-visit places do not fit in both ways the backend says it', () => {
-    expect(planState(withMust, answer())).toEqual({ status: 'misfit', misfit: 'time' })
-    expect(planState(withMust, failure(422))).toEqual({ status: 'misfit', misfit: 'unreachable' })
+  test('a must-visit place that cannot be visited is a misfit', () => {
+    expect(planState(withMust, failure(422)).status).toBe('misfit')
   })
 
   test('nothing else is blamed on them', () => {
-    expect(planState(withoutMust, answer()).status).toBe('solved')
+    expect(planState(withMust, answer()).status).toBe('solved')
     expect(planState(withoutMust, failure(422)).status).toBe('failed')
     expect(planState(withMust, failure(502)).status).toBe('failed')
     expect(planState(withMust, failure(422, { count: 'Too many' })).status).toBe('failed')

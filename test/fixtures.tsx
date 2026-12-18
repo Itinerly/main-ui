@@ -71,6 +71,7 @@ export const makeRoute = (number: number, ...scores: number[]): Alternative => (
   score: scores.reduce((sum, score) => sum + score, 0),
   totals: noTotals,
   days: scores.map((score) => ({ stops: [], hops: [], notice: null, score, totals: noTotals })),
+  skipped: [],
 })
 
 /** Renders with the city and its places loaded. */

@@ -1,12 +1,12 @@
 import { afterEach, expect, test } from 'bun:test'
-import { cleanup, fireEvent, render } from '@testing-library/react'
-import { makeRoute } from '../../../test/fixtures'
+import { cleanup, fireEvent } from '@testing-library/react'
+import { makeRoute, renderInCity } from '../../../test/fixtures'
 import { AlternativeList } from './AlternativeList'
 
 afterEach(cleanup)
 
 test('the best route is in view until the list is scrolled to another', () => {
-  const { container } = render(
+  const { container } = renderInCity(
     <AlternativeList
       plan={{ alternatives: [makeRoute(1, 9), makeRoute(2, 2)], searches: [] }}
       names={new Map()}

@@ -81,7 +81,7 @@ a route or `app/`.
 
 ### The states of a plan
 
-A requested plan is `solving`, `failed`, `misfit` (its must-visit places prevent a route) or
+A requested plan is `solving`, `failed`, `misfit` (a must-visit place cannot be visited at all) or
 `solved`. Only `planState` (`features/planner/planState.ts`) reads the plan query's `isPending`
 and `error`. The results layout (`routes/plan/results/route.tsx`) has a page per state, so its
 children only see solved plans. The map and the phone's sheet follow `useActivePlan()`.
@@ -158,10 +158,14 @@ city (`PlanSearch.area`), so opening a plan link switches to it; an unknown city
 | A link that leads nowhere        | `DeadEnd` (`app/DeadEnd.tsx`)             |
 | A message among other content    | `Notice`                                  |
 | Must-visit places prevent a plan | `PlacesDoNotFit`                          |
+| A route leaves out must-visits   | `SkippedLine`, `SkippedNotice`            |
 
 `PlacesDoNotFit` lets the traveller remove places or lengthen the day. It doesn't guess which
-place is the problem; the backend names it. `planState` spots a misfit as no alternatives, or a
-422 with no field errors.
+place is the problem; the backend names it. `planState` spots a misfit as a 422 with no field
+errors.
+
+Must-visit places that can each be visited, but not all together, are no misfit: the backend plans
+as many as it can and each route lists the rest (`Alternative.skipped`).
 
 ### Route names
 
@@ -182,7 +186,11 @@ solves again (`usePlacePicks` in `places.ts`). Places the rules exclude or that 
 left to the backend to refuse.
 
 Searches are always sent. The backend reports each as matched, unmatched or unavailable
-(`personalization.searches`), and `SearchOutcomes` shows that above the routes.
+(`personalization.searches`) with the places that match best, and `SearchOutcomes` shows that above
+the routes. A route need not visit those places.
+
+`max_pois` is raised to the number of must-visit places (`request.ts`), as the backend refuses
+fewer.
 
 ### The map
 

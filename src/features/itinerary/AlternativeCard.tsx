@@ -4,6 +4,7 @@ import { formatDay } from '@/shared/lib/time'
 import { cn, isPlainClick } from '@/shared/lib/utils'
 import { type Alternative, type Day, daysSummary, onDay, placesOf } from './model'
 import { RouteBadge } from './RouteBadge'
+import { SkippedLine } from './SkippedPlaces'
 import { Stat } from './Stat'
 import { useRouteColor } from './useRouteColor'
 
@@ -150,6 +151,8 @@ export function AlternativeCard({
       <div className="max-md:hidden">
         {days.length > 1 ? <DayRows days={days} dates={dates} /> : only && <PlaceList day={only} />}
       </div>
+
+      <SkippedLine skipped={alternative.skipped} />
 
       <dl className="grid max-md:hidden grid-cols-[0.7fr_1.2fr_1fr_1fr] gap-2 border-t border-divider pt-2.5">
         <Stat label="Places" value={String(totals.places)} />

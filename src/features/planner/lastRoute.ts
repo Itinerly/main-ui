@@ -48,7 +48,7 @@ export const useLastRouteStore = create<LastRouteState>()(
     storage,
     // Raise it when `Plan` or `PlanSearch` changes shape, so that a route saved before is dropped,
     // not misread.
-    version: 2,
+    version: 3,
     migrate: () => ({ last: null }),
     skipHydration: true,
     partialize: ({ last }) => ({ last }),

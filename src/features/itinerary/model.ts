@@ -24,7 +24,7 @@ import { counted, formatDistance, formatMinutes, humanize } from '@/shared/lib/f
 export interface Plan {
   /** Best first, by the score of the whole trip, as the backend answers. */
   alternatives: Alternative[]
-  /** How each of the traveller's own searches was read. Empty without any. */
+  /** What each of the traveller's own searches found. Empty without any. */
   searches: SearchOutcome[]
 }
 
@@ -36,6 +36,8 @@ export interface Alternative {
   score: number
   days: Day[]
   totals: Totals
+  /** The must-visit places, by id, that did not fit on any of the days. */
+  skipped: string[]
 }
 
 interface Totals {
@@ -236,7 +238,7 @@ export function toMultiDayPlan(response: MultiDayItineraryResponse): Plan {
 }
 
 function toAlternatives(
-  items: { days: DayLike[]; totals: RawTotals & { id: string } }[],
+  items: { days: DayLike[]; totals: RawTotals & { id: string; skipped_must_visit: string[] } }[],
 ): Alternative[] {
   return items.map(({ days: rawDays, totals }, index): Alternative => {
     const days = rawDays.map(toDay)
@@ -249,6 +251,7 @@ function toAlternatives(
         totals,
         days.reduce((sum, d) => sum + d.totals.places, 0),
       ),
+      skipped: totals.skipped_must_visit,
     }
   })
 }

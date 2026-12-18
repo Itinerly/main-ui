@@ -7,8 +7,8 @@
  *
  * It replays, it does not plan. A plan request gets the recorded plan for its transit setting,
  * moved to the requested day and start time; the start and end points, preferences and other
- * settings do not change it, except that must-visit places that take longer than the trip leave
- * no routes. Searches get an answer too, from a plain text match on the places.
+ * settings do not change it, except that must-visit places past what the trip has time for are
+ * reported as skipped. Searches get an answer too, from a plain text match on the places.
  * A trip gets the first days of a recorded trip of the longest length the backend plans.
  */
 import { readFileSync } from 'node:fs'
@@ -116,24 +116,32 @@ function moveTo<Day extends DaySolutionResponse>(startTime: string, plan: Day): 
   }
 }
 
+/** As many as the backend names for a search. */
+const MAX_TOP_MATCHES = 3
+
 const words = (text: string) => text.toLowerCase().split(/\W+/).filter(Boolean)
 
-/** How the request's searches were read. The backend rewrites each with an LLM; this repeats it. */
+/** What the request's searches found. The backend goes by meaning; this, by the words alone. */
 function personalizationOf(
   { preferences }: Pick<ItineraryRequest, 'preferences'>,
   pois: Poi[],
 ): ItineraryResponse['personalization'] {
-  const places = (preferences?.searches ?? []).length
-    ? pois.map((poi) => new Set(words(`${poi.name_en} ${poi.description_en}`)))
+  const searches = preferences?.searches ?? []
+  const places = searches.length
+    ? pois.map(({ id, name_en, description_en }) => ({
+        id,
+        words: new Set(words(`${name_en} ${description_en}`)),
+      }))
     : []
   return {
-    searches: (preferences?.searches ?? []).map((text) => ({
-      text,
-      status: places.some((place) => words(text).every((word) => place.has(word)))
-        ? ('matched' as const)
-        : ('unmatched' as const),
-      expansion: { english: text, polish: text },
-    })),
+    searches: searches.map((text) => {
+      const matches = places.filter((place) => words(text).every((word) => place.words.has(word)))
+      return {
+        text,
+        status: matches.length > 0 ? ('matched' as const) : ('unmatched' as const),
+        top_matches: matches.slice(0, MAX_TOP_MATCHES).map(({ id }) => id),
+      }
+    }),
   }
 }
 
@@ -176,21 +184,21 @@ function replanTrip(
   return { ...recorded, alternatives: trips.sort((a, b) => b.total_utility - a.total_utility) }
 }
 
-/** Whether the must-visit places alone take longer than the hours given. */
-function tooManyMustVisits(
+/** The must-visit places left once the ones before them have used up the hours given. */
+function mustVisitsWithoutTime(
   { preferences }: Pick<ItineraryRequest, 'preferences'>,
   days: { start_time: string; end_time: string }[],
   pois: Poi[],
-): boolean {
-  const must = new Set(preferences?.must_visit)
-  const visitMinutes = pois
-    .filter((poi) => must.has(poi.id))
-    .reduce((total, poi) => total + (poi.visit_duration?.avg_m ?? 0), 0)
-  const minutes = days.reduce(
+): string[] {
+  const visitMinutes = new Map(pois.map((poi) => [poi.id, poi.visit_duration?.avg_m ?? 0]))
+  let minutesLeft = days.reduce(
     (total, day) => total + (Date.parse(day.end_time) - Date.parse(day.start_time)) / 60_000,
     0,
   )
-  return visitMinutes > minutes
+  return (preferences?.must_visit ?? []).filter((id) => {
+    minutesLeft -= visitMinutes.get(id) ?? 0
+    return minutesLeft < 0
+  })
 }
 
 type Route = (data: MockData, query: URLSearchParams, body: unknown) => MockResponse
@@ -206,7 +214,11 @@ const ROUTES: Record<string, Route> = {
     const request = body as ItineraryRequest
     if (!served(request.area, data)) return areaNotServed(request.area)
     const plan = replan(request, request.transit === false ? data.plans.walk : data.plans.transit)
-    const alternatives = tooManyMustVisits(request, [request], data.pois) ? [] : plan.alternatives
+    const skipped = mustVisitsWithoutTime(request, [request], data.pois)
+    const alternatives = plan.alternatives.map((solution) => ({
+      ...solution,
+      skipped_must_visit: skipped.filter((id) => !solution.route.includes(id)),
+    }))
     return ok({ ...plan, alternatives, personalization: personalizationOf(request, data.pois) })
   },
   'POST /solver/itinerary/multi-day': (data, _, body) => {
@@ -216,9 +228,13 @@ const ROUTES: Record<string, Route> = {
       request,
       request.transit === false ? data.trips.walk : data.trips.transit,
     )
-    const alternatives = tooManyMustVisits(request, request.days, data.pois)
-      ? []
-      : trip.alternatives
+    const skipped = mustVisitsWithoutTime(request, request.days, data.pois)
+    const alternatives = trip.alternatives.map((solution) => ({
+      ...solution,
+      skipped_must_visit: skipped.filter(
+        (id) => !solution.days.some(({ route }) => route.includes(id)),
+      ),
+    }))
     return ok({ ...trip, alternatives, personalization: personalizationOf(request, data.pois) })
   },
 }

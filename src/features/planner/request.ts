@@ -31,6 +31,14 @@ function toPreferences(search: PlanSearch): Preferences {
   }
 }
 
+/**
+ * How many places the solver considers. The must-visit ones are always among them, and the backend
+ * refuses a request with more of them than this.
+ */
+function placesToConsider({ maxPois, places }: PlanSearch): number {
+  return Math.max(maxPois, placesPicked(places, 'must').length)
+}
+
 /** What both kinds of request share: everything that is the same for the whole trip. */
 function tripSettings(search: PlanSearch, area: Area) {
   return {
@@ -39,7 +47,7 @@ function tripSettings(search: PlanSearch, area: Area) {
     transit: search.transit,
     count: search.count,
     method: search.method,
-    max_pois: search.maxPois,
+    max_pois: placesToConsider(search),
     min_rating: 0,
     engine: 'otp',
   } as const
@@ -85,7 +93,7 @@ export function toMultiDayRequest(search: PlanSearch, area: Area): MultiDayItine
         end_time: zonedIso(date, day.to, area.timezone),
         travel_time_limit: day.travelLimitMinutes ?? null,
         // Required by the contract, but the solver only goes by the trip's.
-        max_pois: search.maxPois,
+        max_pois: placesToConsider(search),
       }
     }),
   }

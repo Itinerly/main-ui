@@ -414,6 +414,11 @@ export interface components {
             /** Schedule */
             schedule: components["schemas"]["ScheduledStopSchema"][];
             /**
+             * Skipped Must Visit
+             * @description Ids of the must-visit POIs that did not fit.
+             */
+            skipped_must_visit: string[];
+            /**
              * Solved
              * @default false
              */
@@ -591,6 +596,11 @@ export interface components {
             /** Optimality Gap */
             optimality_gap?: number | null;
             /**
+             * Skipped Must Visit
+             * @description Ids of the must-visit POIs that did not fit.
+             */
+            skipped_must_visit: string[];
+            /**
              * Solved
              * @default false
              */
@@ -705,8 +715,8 @@ export interface components {
          * PreferencesSchema
          * @description What the traveller likes for this trip. Every field is optional; empty means no preference.
          *
-         *     Ratings and searches change how much each place is worth. Exclusions, wheelchair access, must-visit and
-         *     forbidden places are hard rules that are never broken.
+         *     Ratings and searches change how much each place is worth. Exclusions, wheelchair access and forbidden
+         *     places are hard rules that are never broken. Must-visit places come before all others.
          */
         PreferencesSchema: {
             /**
@@ -728,7 +738,7 @@ export interface components {
             forbidden?: string[];
             /**
              * Must Visit
-             * @description Ids of POIs every itinerary must include.
+             * @description Ids of POIs to visit before any other, at most `max_pois`. When they do not all fit, the itinerary visits as many as it can and lists the rest in `skipped_must_visit`; one that cannot be visited at all (too far, closed) is a 422.
              */
             must_visit?: string[];
             /**
@@ -789,17 +799,6 @@ export interface components {
             type: string;
         };
         /**
-         * QueryExpansionSchema
-         * @description A search rewritten as a short description of a matching place; the English one is what places are matched
-         *     against.
-         */
-        QueryExpansionSchema: {
-            /** English */
-            english: string;
-            /** Polish */
-            polish: string;
-        };
-        /**
          * ScheduledStopSchema
          * @description A scheduled visit to an attraction (or start/end location).
          */
@@ -835,15 +834,18 @@ export interface components {
          * @description How one of the traveller's searches was read.
          */
         SearchOutcomeSchema: {
-            /** @description How the search was rewritten before matching places; null when `unavailable`. */
-            expansion?: components["schemas"]["QueryExpansionSchema"] | null;
-            /** @description `matched`: places match it and it raised their worth. `unmatched`: no place in the area matches it, so it changed nothing, e.g. nothing in Poznań matches 'cat museum'. `unavailable`: the server could not match it right now, so the itineraries were planned without it. */
+            /** @description `matched`: places match it and it raised their worth. `unmatched`: no place in the area matches it, so it raised nothing, e.g. nothing in Poznań matches 'cat museum'. `unavailable`: the server could not match it right now, so the itineraries were planned without it. */
             status: components["schemas"]["SearchStatus"];
             /**
              * Text
              * @description The search, as sent with its whitespace collapsed.
              */
             text: string;
+            /**
+             * Top Matches
+             * @description Ids of the at most 3 POIs that match it best, best first; an itinerary need not visit them. Empty unless `matched`.
+             */
+            top_matches: string[];
         };
         /**
          * SearchStatus
@@ -988,7 +990,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                    "application/json": components["schemas"]["ProblemResponse"];
                 };
             };
             /** @description Validation Error */
@@ -1006,7 +1008,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                    "application/json": components["schemas"]["ProblemResponse"];
                 };
             };
         };
@@ -1051,7 +1053,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                    "application/json": components["schemas"]["ProblemResponse"];
                 };
             };
         };
@@ -1082,7 +1084,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                    "application/json": components["schemas"]["ProblemResponse"];
                 };
             };
             /** @description Validation Error */
@@ -1100,7 +1102,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                    "application/json": components["schemas"]["ProblemResponse"];
                 };
             };
         };
@@ -1133,17 +1135,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                    "application/json": components["schemas"]["ProblemResponse"];
                 };
             };
-            /** @description Invalid request: a field error (`HTTPValidationError`), or a problem when the request cannot be planned, e.g. a must-visit place that cannot be visited. */
+            /** @description Validation Error */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                    "application/problem+json": components["schemas"]["ProblemResponse"];
                 };
             };
             /** @description The server failed, e.g. it is misconfigured or the database is unreachable. */
@@ -1152,7 +1153,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                    "application/json": components["schemas"]["ProblemResponse"];
                 };
             };
             /** @description The routing engine is unavailable. */
@@ -1161,7 +1162,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                    "application/json": components["schemas"]["ProblemResponse"];
                 };
             };
             /** @description The routing engine did not answer in time. */
@@ -1170,7 +1171,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                    "application/json": components["schemas"]["ProblemResponse"];
                 };
             };
         };
@@ -1203,17 +1204,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                    "application/json": components["schemas"]["ProblemResponse"];
                 };
             };
-            /** @description Invalid request: a field error (`HTTPValidationError`), or a problem when the request cannot be planned, e.g. a must-visit place that cannot be visited. */
+            /** @description Validation Error */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                    "application/problem+json": components["schemas"]["ProblemResponse"];
                 };
             };
             /** @description The server failed, e.g. it is misconfigured or the database is unreachable. */
@@ -1222,7 +1222,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                    "application/json": components["schemas"]["ProblemResponse"];
                 };
             };
             /** @description The routing engine is unavailable. */
@@ -1231,7 +1231,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                    "application/json": components["schemas"]["ProblemResponse"];
                 };
             };
             /** @description The routing engine did not answer in time. */
@@ -1240,7 +1240,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemResponse"];
+                    "application/json": components["schemas"]["ProblemResponse"];
                 };
             };
         };

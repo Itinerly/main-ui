@@ -64,7 +64,6 @@ function PlanPages() {
         // Another plan that does not fit starts over from its own settings.
         key={JSON.stringify(search)}
         search={search}
-        misfit={state.misfit}
         onBack={editPlan}
         onReplan={(next) => navigate({ to: '/plan/results', search: next })}
       />

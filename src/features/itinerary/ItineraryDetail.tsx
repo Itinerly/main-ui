@@ -7,6 +7,7 @@ import { DaySwitch } from '@/shared/ui/day-switch'
 import { useStopInView } from './inView'
 import { type Alternative, daysSummary, onDay, type Stop } from './model'
 import { RouteBadge } from './RouteBadge'
+import { SkippedNotice } from './SkippedPlaces'
 import { StopTimeline } from './StopTimeline'
 import { dayColors, useRouteColor } from './useRouteColor'
 
@@ -109,6 +110,7 @@ export function ItineraryDetail({
           className="flex flex-col gap-2.5"
           style={{ '--route': routeColor, '--route-text': textColor } as CSSProperties}
         >
+          <SkippedNotice skipped={alternative.skipped} />
           {isTrip && (
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="font-serif text-[24px] leading-none font-normal text-(--route-text)">

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
 import type { ComponentProps } from 'react'
-import { noTotals } from '../../../test/fixtures'
+import { makePoi, noTotals, renderInCity } from '../../../test/fixtures'
 import { ItineraryDetail } from './ItineraryDetail'
 import type { Alternative, Day, Stop } from './model'
 
@@ -27,14 +27,21 @@ const day = (name: string): Day => ({
   ],
 })
 
-const route = (...days: Day[]): Alternative => ({ id: '1', number: 1, score: 20, totals, days })
+const route = (...days: Day[]): Alternative => ({
+  id: '1',
+  number: 1,
+  score: 20,
+  totals,
+  days,
+  skipped: [],
+})
 
 function renderDetail(
   alternative: Alternative,
   day: number,
   more: Partial<ComponentProps<typeof ItineraryDetail>> = {},
 ) {
-  render(
+  renderInCity(
     <ItineraryDetail
       alternative={alternative}
       name="Most parks"
@@ -49,6 +56,7 @@ function renderDetail(
       back={null}
       {...more}
     />,
+    [makePoi('New Zoo')],
   )
 }
 
@@ -69,6 +77,14 @@ describe('ItineraryDetail', () => {
     })
     expect(screen.getByRole('button', { name: /Castle/ }).textContent).toContain('Must visit')
     expect(screen.getByRole('button', { name: /Palm House/ }).textContent).not.toContain('Must')
+  })
+
+  test('says which must-visit places did not fit, and what helps', () => {
+    renderDetail({ ...route(day('Castle')), skipped: ['New Zoo'] }, 0)
+    const notice = screen.getByRole('status').textContent
+    expect(notice).toContain('1 must-visit place did not fit')
+    expect(notice).toContain('New Zoo')
+    expect(notice).toContain('Add time, or remove a must-visit place.')
   })
 
   test('picking a day asks for it', () => {

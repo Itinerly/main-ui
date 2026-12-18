@@ -1,9 +1,10 @@
 import { Check, CloudOff, SearchX } from 'lucide-react'
 import type { SearchOutcome } from '@/api'
+import { placeName, usePois } from '@/features/pois'
 
 const ICONS = { matched: Check, unmatched: SearchX, unavailable: CloudOff } as const
 
-/** How each of the traveller's own searches was understood, and which of them changed nothing. */
+/** What each of the traveller's own searches found, and which of them changed nothing. */
 export function SearchOutcomes({
   searches,
   areaName,
@@ -11,13 +12,14 @@ export function SearchOutcomes({
   searches: SearchOutcome[]
   areaName: string
 }) {
+  const { data: pois } = usePois(searches.length > 0)
   if (searches.length === 0) return null
   return (
     <ul
       aria-label="Your own interests"
       className="flex flex-col gap-2 rounded-card border border-card-border bg-card px-3.5 py-2.5"
     >
-      {searches.map(({ text, status, expansion }) => {
+      {searches.map(({ text, status, top_matches }) => {
         const Icon = ICONS[status]
         return (
           <li key={text} className="flex gap-3 text-[13px]">
@@ -28,8 +30,11 @@ export function SearchOutcomes({
             />
             <div className="flex min-w-0 flex-col gap-0.5">
               <span className="font-medium">“{text}”</span>
-              {expansion && (
-                <span className="text-muted-foreground">Understood as: {expansion.english}</span>
+              {/* What the search found, not what the routes visit: they need not have any of it. */}
+              {pois && top_matches.length > 0 && (
+                <span className="text-muted-foreground">
+                  Best matches: {top_matches.map((id) => placeName(id, pois)).join(' · ')}
+                </span>
               )}
               {status === 'unmatched' && (
                 <span className="text-warning">

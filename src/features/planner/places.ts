@@ -1,5 +1,3 @@
-import type { Poi } from '@/api'
-import { poiName } from '@/features/pois'
 import { type PlacePick, type PlacePicks, same } from './search'
 import { useDraft, usePlanner } from './store'
 
@@ -7,11 +5,6 @@ import { useDraft, usePlanner } from './store'
 
 export function placesPicked(places: PlacePicks, pick: PlacePick): string[] {
   return Object.keys(places).filter((id) => places[id] === pick)
-}
-
-export function placeName(id: string, pois: Poi[]): string {
-  const poi = pois.find((p) => p.id === id)
-  return poi ? poiName(poi) : 'Unknown place'
 }
 
 const samePicks = (a: PlacePicks, b: PlacePicks) =>

@@ -109,7 +109,7 @@ describe('the start page', () => {
     }
     expect(await nextVisit(saved)).toEqual(lastRoute)
     expect(await nextVisit(saved.replace('"alt":"2"', '"alt":"9"'))).toBeNull()
-    expect(await nextVisit(saved.replace('"version":2', '"version":1'))).toBeNull()
+    expect(await nextVisit(saved.replace('"version":3', '"version":2'))).toBeNull()
   })
 })
 

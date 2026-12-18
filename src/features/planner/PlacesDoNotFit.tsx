@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import type { Poi } from '@/api'
-import { usePois } from '@/features/pois'
+import { placeName, usePois } from '@/features/pois'
 import { formatMinutes } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Notice } from '@/shared/ui/notice'
@@ -8,36 +7,15 @@ import { differs, hoursLong, moveEnds } from './days'
 import { SettingCard, Stepper } from './fields'
 import { type PickedPlace, PickedPlaces } from './PickedPlaces'
 import { PlacesHeader } from './PlacesHeader'
-import { placeName, placesPicked } from './places'
-import type { Misfit } from './planState'
+import { placesPicked } from './places'
 import type { DaySettings, PlanSearch } from './search'
 
-/** How long the places take to visit, or null when that is not known for each of them. */
-function visitMinutes(ids: string[], pois: Poi[] | undefined): number | null {
-  let total = 0
-  for (const id of ids) {
-    const visit = pois?.find((poi) => poi.id === id)?.visit_duration
-    if (!visit) return null
-    total += visit.avg_m
-  }
-  return total
-}
-
-function explain(misfit: Misfit, search: PlanSearch, pois: Poi[] | undefined): string {
-  const ids = placesPicked(search.places, 'must')
-  const one = ids.length === 1
+function explain(search: PlanSearch): string {
+  const one = placesPicked(search.places, 'must').length === 1
+  // The backend says which, but in its own words: not something to show.
+  const which = one ? 'It is' : 'At least one of them is'
   const wayOut = one ? 'Add time or remove it.' : 'Add time or remove a place.'
-  if (misfit === 'unreachable') {
-    // The backend says which, but by id and in its own words: not something to show.
-    const which = one ? 'It is' : 'At least one of them is'
-    return `${which} closed, too far away for the time you have, or left out by your preferences. ${wayOut}`
-  }
-  const needed = visitMinutes(ids, pois)
-  const available = search.days.reduce((sum, day) => sum + hoursLong(day) * 60, 0)
-  const places = one ? 'Your must-visit place takes' : `Your ${ids.length} must-visit places take`
-  return needed === null
-    ? `There is no route with ${one ? 'it' : 'all of them'} in the ${formatMinutes(available)} you have. ${wayOut}`
-    : `${places} about ${formatMinutes(needed)}, not counting travel. You have ${formatMinutes(available)}. ${wayOut}`
+  return `${which} closed, too far away for the time you have, or left out by your preferences. ${wayOut}`
 }
 
 /** `'8'` or `'7.5'` hours, or `'6–8'` when the days differ. */
@@ -51,17 +29,16 @@ function hoursShown(days: DaySettings[]): string {
 
 interface PlacesDoNotFitProps {
   search: PlanSearch
-  misfit: Misfit
   /** Back to the form. */
   onBack: () => void
   onReplan: (search: PlanSearch) => void
 }
 
 /**
- * Instead of the results, when the must-visit places do not fit: the two things that help, time
+ * Instead of the results, when a must-visit place cannot be visited: the two things that help, time
  * and fewer places, right here. The changes are this page's own until the trip is planned again.
  */
-export function PlacesDoNotFit({ search, misfit, onBack, onReplan }: PlacesDoNotFitProps) {
+export function PlacesDoNotFit({ search, onBack, onReplan }: PlacesDoNotFitProps) {
   const { data: pois } = usePois()
   const [{ days, places }, setChanged] = useState(search)
   const ids = placesPicked(places, 'must')
@@ -95,7 +72,7 @@ export function PlacesDoNotFit({ search, misfit, onBack, onReplan }: PlacesDoNot
               : 'These places do not fit'
           }
         >
-          {explain(misfit, search, pois)}
+          {explain(search)}
         </Notice>
 
         <PickedPlaces

@@ -17,15 +17,10 @@ const search: PlanSearch = {
   places: { [castle.id]: 'must', [museum.id]: 'must' },
 }
 
-function show(misfit: 'time' | 'unreachable', over: Partial<PlanSearch> = {}) {
+function show(over: Partial<PlanSearch> = {}) {
   const onReplan = mock((_: PlanSearch) => {})
   renderInCity(
-    <PlacesDoNotFit
-      search={{ ...search, ...over }}
-      misfit={misfit}
-      onBack={() => {}}
-      onReplan={onReplan}
-    />,
+    <PlacesDoNotFit search={{ ...search, ...over }} onBack={() => {}} onReplan={onReplan} />,
     [castle, museum],
   )
   return onReplan
@@ -38,21 +33,15 @@ const alert = () => screen.getByRole('alert').textContent
 afterEach(cleanup)
 
 describe('PlacesDoNotFit', () => {
-  test('says how long the places take and how much time there is', () => {
-    show('time')
-    expect(alert()).toContain('These places do not fit')
-    expect(alert()).toContain('Your 2 must-visit places take about 4h')
-    expect(alert()).toContain('You have 3h.')
-  })
-
   test('says why a place the backend refused may not be visitable', () => {
-    show('unreachable')
+    show()
+    expect(alert()).toContain('These places do not fit')
     expect(alert()).toContain('At least one of them is closed, too far away')
     expect(alert()).toContain('left out by your preferences')
   })
 
   test('plans again with a longer day and without the removed place, once something changed', () => {
-    const onReplan = show('time')
+    const onReplan = show()
     expect(button('Plan again').disabled).toBe(true)
     click('More hours')
     click('Remove National Museum')
@@ -65,7 +54,7 @@ describe('PlacesDoNotFit', () => {
   })
 
   test('a day cannot be made to end past midnight, or before it starts', () => {
-    show('time', { days: [{ lat: 52.4, lon: 16.92, from: '22:30', to: '23:15' }] })
+    show({ days: [{ lat: 52.4, lon: 16.92, from: '22:30', to: '23:15' }] })
     expect(button('More hours').disabled).toBe(true)
     expect(button('Fewer hours').disabled).toBe(true)
   })

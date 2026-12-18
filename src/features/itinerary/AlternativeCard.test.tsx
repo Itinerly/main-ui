@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { makePoi, renderInCity } from '../../../test/fixtures'
 import { AlternativeCard } from './AlternativeCard'
 import type { Alternative, Day, Stop } from './model'
 
@@ -40,6 +41,7 @@ const oneDay: Alternative = {
   score: friday.score,
   totals: friday.totals,
   days: [friday],
+  skipped: [],
 }
 const trip: Alternative = {
   ...oneDay,
@@ -54,7 +56,7 @@ function renderCard(
   { inView = false, onView = () => {}, onOpen = () => {} } = {},
 ) {
   const dates = ['2026-12-11', '2026-12-12'].slice(0, alternative.days.length)
-  render(
+  renderInCity(
     <AlternativeCard
       alternative={alternative}
       name="Most parks"
@@ -66,6 +68,7 @@ function renderCard(
       onView={onView}
       onOpen={onOpen}
     />,
+    [makePoi('New Zoo')],
   )
 }
 
@@ -101,6 +104,14 @@ describe('AlternativeCard', () => {
   test('says so when a day has no places', () => {
     renderCard({ ...trip, days: [friday, day([], 0)] })
     expect(listed()[1]).toBe('Sat 12No places fit this day')
+  })
+
+  test('names the must-visit places it leaves out, on every day of a trip', () => {
+    renderCard(oneDay)
+    expect(screen.queryByText(/left out/)).toBeNull()
+    cleanup()
+    renderCard({ ...trip, skipped: ['New Zoo'] }, 1)
+    expect(screen.getByText('1 must-visit place left out: New Zoo')).toBeDefined()
   })
 
   test('a click brings it into view, and one more opens it', () => {

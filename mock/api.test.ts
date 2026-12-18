@@ -111,11 +111,17 @@ describe('mock API', () => {
     expect(gaps(moved)).toEqual(gaps(recorded))
   })
 
-  test('must-visit places that take longer than the day leave no routes', () => {
+  test('must-visit places past what the day has time for are skipped, and the routes say so', () => {
     const must_visit = data.pois.slice(0, 40).map((poi) => poi.id)
-    const response = solve({ ...plan, preferences: { ...plan.preferences, must_visit } })
-    expect(response.status).toBe(200)
-    expect(alternativesOf(response)).toEqual([])
+    const skippedOf = (ids: string[]) =>
+      alternativesOf(solve({ ...plan, preferences: { ...plan.preferences, must_visit: ids } })).map(
+        (a) => a.skipped_must_visit,
+      )
+    for (const skipped of skippedOf(must_visit)) {
+      expect(skipped.length).toBeGreaterThan(0)
+      expect(must_visit).toEqual(expect.arrayContaining(skipped))
+    }
+    expect(skippedOf([])).toEqual([[], [], []])
   })
 
   test('walk-only requests get a plan without rides', () => {
@@ -176,12 +182,12 @@ describe('mock API request checks, as the backend does them', () => {
     })
   })
 
-  test('says how each search was read, and whether a place matches it', () => {
+  test('says whether places match each search, and which', () => {
     const searches = ['museum', 'cat submarine']
     const { body } = solve({ ...plan, preferences: { ...plan.preferences, searches } })
     expect((body as ItineraryResponse).personalization.searches).toMatchObject([
-      { text: 'museum', status: 'matched' },
-      { text: 'cat submarine', status: 'unmatched' },
+      { text: 'museum', status: 'matched', top_matches: { length: 3 } },
+      { text: 'cat submarine', status: 'unmatched', top_matches: [] },
     ])
   })
 })
