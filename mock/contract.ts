@@ -145,7 +145,12 @@ export function loadContract(file: URL = defaultSpec): Contract {
     checkResponse(method, path, { status, contentType, body }) {
       const responses = operationOf(method, path)?.responses
       const content = responses?.[String(status)]?.content
-      if (!content || !(contentType in content)) {
+      // FastAPI lists the backend's problem+json errors as plain JSON; the body is the same.
+      const listed =
+        content && !(contentType in content) && contentType === 'application/problem+json'
+          ? 'application/json'
+          : contentType
+      if (!content || !(listed in content)) {
         throw new Error(`${method} ${path} has no ${status} ${contentType} in the contract`)
       }
       const validate = validator(
@@ -155,7 +160,7 @@ export function loadContract(file: URL = defaultSpec): Contract {
         'responses',
         String(status),
         'content',
-        contentType,
+        listed,
         'schema',
       )
       if (validate(body)) return []
