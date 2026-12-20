@@ -1,5 +1,6 @@
 import { client } from './client'
 import { unwrap } from './errors'
+import { getTurnstileToken } from './turnstile'
 import type {
   ItineraryRequest,
   ItineraryResponse,
@@ -18,18 +19,26 @@ export function getAreaPois(area: string) {
   return unwrap(client.GET('/pois', { params: { query: { area } } }))
 }
 
+/** The solver is the one thing the backend only does for a visitor Turnstile has checked. */
+async function turnstileHeaders(signal?: AbortSignal) {
+  const token = await getTurnstileToken(signal)
+  return token ? { 'X-Turnstile-Token': token } : undefined
+}
+
 /** One day's alternatives. Solving can take a minute: the backend routes every hop through OTP. */
-export function solveItinerary(
+export async function solveItinerary(
   request: ItineraryRequest,
   signal?: AbortSignal,
 ): Promise<ItineraryResponse> {
-  return unwrap(client.POST('/solver/itinerary', { body: request, signal }))
+  const headers = await turnstileHeaders(signal)
+  return unwrap(client.POST('/solver/itinerary', { body: request, headers, signal }))
 }
 
 /** A trip's alternatives, its days solved together so no place is visited twice. */
-export function solveMultiDayItinerary(
+export async function solveMultiDayItinerary(
   request: MultiDayItineraryRequest,
   signal?: AbortSignal,
 ): Promise<MultiDayItineraryResponse> {
-  return unwrap(client.POST('/solver/itinerary/multi-day', { body: request, signal }))
+  const headers = await turnstileHeaders(signal)
+  return unwrap(client.POST('/solver/itinerary/multi-day', { body: request, headers, signal }))
 }
