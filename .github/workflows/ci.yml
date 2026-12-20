@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+
+  # The generated API types and spec copy match the backend's contract. Needs the
+  # MAIN_PLATFORM_READ_TOKEN secret (see CONTRIBUTING.md); MAIN_PLATFORM_REF picks the branch.
+  api-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Itinerly/main-platform
+          token: ${{ secrets.MAIN_PLATFORM_READ_TOKEN }}
+          ref: ${{ vars.MAIN_PLATFORM_REF || 'main' }}
+          path: main-platform
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run check:api
+        env:
+          API_SPEC: main-platform/docs/api/openapi.json

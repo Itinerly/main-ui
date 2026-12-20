@@ -1,0 +1,22 @@
+# Dependencies and build output
+node_modules
+dist
+.tanstack
+*.tsbuildinfo
+coverage
+
+# Local config: .env.example is the committed template
+.env
+.env.*
+!.env.example
+
+# Claude Code: per-person settings and worktrees (.claude/launch.json is shared)
+.claude/settings.local.json
+.claude/worktrees/
+
+# Logs and OS files
+*.log
+.DS_Store
+
+# Personal notes
+TODO
