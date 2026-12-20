@@ -6,6 +6,7 @@ import { z } from 'zod'
  */
 const schema = z.object({
   VITE_API_URL: z.string().default('/api'),
+  VITE_TURNSTILE_SITE_KEY: z.string().default(''),
   VITE_MAP_STYLE_LIGHT: z.url().default('https://tiles.openfreemap.org/styles/positron'),
   VITE_MAP_STYLE_DARK: z.url().default('https://tiles.openfreemap.org/styles/dark'),
 })
@@ -14,5 +15,6 @@ const raw = schema.parse(import.meta.env ?? {})
 
 export const env = {
   apiUrl: raw.VITE_API_URL,
+  turnstileSiteKey: raw.VITE_TURNSTILE_SITE_KEY,
   mapStyle: { light: raw.VITE_MAP_STYLE_LIGHT, dark: raw.VITE_MAP_STYLE_DARK },
 } as const

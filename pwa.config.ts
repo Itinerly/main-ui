@@ -59,7 +59,9 @@ export const pwa: Partial<VitePWAOptions> = {
       {
         // The map is all the app gets from anywhere else. It is drawn from what is kept, and
         // refreshed for the next time.
-        urlPattern: ({ sameOrigin }) => !sameOrigin,
+        // Turnstile's script must not be served from a copy: Cloudflare changes it in place.
+        urlPattern: ({ sameOrigin, url }) =>
+          !sameOrigin && url.origin !== 'https://challenges.cloudflare.com',
         handler: 'StaleWhileRevalidate',
         options: {
           cacheName: 'map',

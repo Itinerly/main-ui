@@ -290,6 +290,8 @@ startup and exposed as `env`.
 - Every variable has a default matching `.env.example`. Add new ones to both, with a comment.
 - Only `VITE_*` variables reach the browser, and the bundle is public: no secrets, ever.
 - Unprefixed variables (`BACKEND_URL`) are for the dev server, read in `vite.config.ts`.
+- With `VITE_TURNSTILE_SITE_KEY` set, every solver request carries a fresh Turnstile token
+  (`src/api/turnstile.ts`). The backend refuses one without it.
 
 No side effects at import time (fetching, `localStorage`, `window`, global library setup). Do the
 work in a function, a hook or the root route's loader, or in `src/main.tsx` if it must run before
