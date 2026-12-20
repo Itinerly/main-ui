@@ -52,3 +52,5 @@ CI also needs a token to read `main-platform`'s contract: see
 ## What's where
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the architecture and conventions.
+
+PRs target `dev`, not `main`: see [branching and releases](CONTRIBUTING.md#workflow).
