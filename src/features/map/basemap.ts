@@ -1,7 +1,7 @@
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl'
-import type { BASEMAP } from '@/shared/lib/colors'
+import type { MAP } from '@/shared/lib/colors'
 
-type Palette = (typeof BASEMAP)['dark']
+type Palette = (typeof MAP)['dark']
 type Paint = Record<string, unknown>
 
 /** Which palette colour a fill or line layer takes, judged by what it draws. */
@@ -59,7 +59,7 @@ function recolor(layer: LayerSpecification, p: Palette): LayerSpecification {
 }
 
 /**
- * The basemap in the app's warm palette. Layers are matched by their OpenMapTiles
+ * The basemap in the design's palette. Layers are matched by their OpenMapTiles
  * `source-layer` (water, park, transportation…), not by id, so a style from another
  * OpenMapTiles provider is recoloured too; layers it does not recognise are left alone.
  */

@@ -1,81 +1,20 @@
-import { hashKey, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback } from 'react'
-import { ApiError, type Area, solveItinerary, solveMultiDayItinerary } from '@/api'
-import { useArea } from '@/features/area'
-import { type Plan, toMultiDayPlan, toPlan } from '@/features/itinerary'
-import { type LastRoute, useLastRouteStore } from './lastRoute'
-import { isTripRequest, toMultiDayRequest, toRequest } from './request'
-import type { PlanSearch } from './search'
-import { usePlanner } from './store'
-
-/** Where a plan is kept in the query cache. */
-const planKey = (search: PlanSearch | null) => ['plan', search]
-
-async function solve(search: PlanSearch, area: Area, signal: AbortSignal): Promise<Plan> {
-  return isTripRequest(search)
-    ? toMultiDayPlan(await solveMultiDayItinerary(toMultiDayRequest(search, area), signal))
-    : toPlan(await solveItinerary(toRequest(search, area), signal))
-}
-
-/** The plan saved with the last route, if it was solved for these settings. */
-function savedPlan(search: PlanSearch): Plan | null {
-  const { last } = useLastRouteStore.getState()
-  return last && hashKey(planKey(last.search)) === hashKey(planKey(search)) ? last.plan : null
-}
+import { useQuery } from '@tanstack/react-query'
+import { solveItinerary } from '@/api'
+import { type Route, toRoutes } from '@/features/itinerary'
+import type { Submitted } from './store'
 
 /**
- * The solved plan for these settings. The settings are the cache key, so going back,
- * refreshing a page or opening Explore never runs the solver twice for the same plan.
+ * The routes the backend plans for a request. The same request never solves twice, and a failed
+ * one is not retried by itself: solving is slow, and the traveller decides.
  */
-export function usePlanQuery(search: PlanSearch | null) {
-  const area = useArea()
+export function usePlan(submitted: Submitted | null) {
   return useQuery({
-    queryKey: planKey(search),
-    queryFn: async ({ signal }) => {
-      if (!search) throw new Error('usePlanQuery ran without settings')
-      // In development StrictMode mounts the page twice and drops the first query at once. Wait for
-      // that before asking: the backend finishes a dropped plan too, which slows down the real one.
-      await new Promise((resolve) => setTimeout(resolve))
-      signal.throwIfAborted()
-      try {
-        return await solve(search, area, signal)
-      } catch (error) {
-        // Reloading the open route without a connection must not lose it.
-        const saved = error instanceof ApiError && error.status === 0 ? savedPlan(search) : null
-        if (!saved) throw error
-        return saved
-      }
-    },
-    enabled: search !== null,
+    queryKey: ['plan', submitted?.request],
+    enabled: submitted !== null,
+    queryFn: async ({ signal }): Promise<Route[]> =>
+      toRoutes(await solveItinerary((submitted as Submitted).request, signal)),
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: 30 * 60_000,
     retry: false,
   })
-}
-
-/** Stop solving a plan and stop showing it. Planning it again starts from scratch. */
-export function useCancelPlan() {
-  const queryClient = useQueryClient()
-  const clearPlan = usePlanner((s) => s.clearPlan)
-  return useCallback(
-    (search: PlanSearch) => {
-      clearPlan()
-      void queryClient.cancelQueries({ queryKey: planKey(search) })
-    },
-    [queryClient, clearPlan],
-  )
-}
-
-/**
- * Puts a remembered plan where a solved one would be, so that opening it does not solve it again.
- * Only when asked to: any other way to the same settings gets a fresh answer.
- */
-export function useRestorePlan() {
-  const queryClient = useQueryClient()
-  return useCallback(
-    ({ search, plan }: LastRoute) => {
-      queryClient.setQueryData<Plan>(planKey(search), (solved) => solved ?? plan)
-    },
-    [queryClient],
-  )
 }

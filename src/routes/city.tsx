@@ -1,38 +1,61 @@
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { CityPicker } from '@/features/area'
-import { switchArea } from '@/features/planner'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
+import { type City, searchCities } from '@/features/city'
+import { usePlanner } from '@/features/planner'
 import { Brand } from '@/shared/ui/brand'
+import { SearchField } from '@/shared/ui/field'
+import { Icon } from '@/shared/ui/icon'
 
-/** Which city to plan in: the step before the form, and where the header's city leads back to. */
+export const Route = createFileRoute('/city')({ component: CityPage })
+
 function CityPage() {
   const navigate = useNavigate()
-  const pick = (slug: string) => {
-    switchArea(slug)
+  const startTrip = usePlanner((s) => s.startTrip)
+  const [query, setQuery] = useState('')
+  const cities = searchCities(query)
+
+  const pick = (city: City) => {
+    startTrip(city)
     navigate({ to: '/plan' })
   }
+
   return (
-    <div className="flex min-h-full flex-col gap-4 px-4 pt-4 pb-safe">
-      <Link
-        to="/"
-        aria-label="Itinerly, start page"
-        className="self-start rounded-control focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        <Brand />
-      </Link>
-      <div className="flex flex-col gap-1.5">
-        <h1 className="font-serif text-[32px] leading-[1.05] font-normal tracking-[-0.4px]">
-          Where to next?
-        </h1>
-        <p className="text-sm leading-[1.5] text-secondary-foreground">
-          Choose the city to plan your day in.
-        </p>
-      </div>
-      <CityPicker onPick={pick} />
-      <p className="mt-auto text-center text-xs text-label">
-        No account. Your last route is stored on this device.
+    <div className="flex h-full flex-col gap-6 overflow-y-auto px-4 pt-safe pb-safe">
+      <Brand size={24} />
+      <h1 className="text-large-title">Where to next?</h1>
+      <SearchField
+        label="City"
+        placeholder="Search for a city"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
+      <section className="flex flex-col">
+        <h2 className="text-footnote text-ink-muted">{query.trim() ? 'Cities' : 'Popular'}</h2>
+        {cities.map((city) => (
+          <button
+            key={city.slug}
+            type="button"
+            disabled={!city.available}
+            onClick={() => pick(city)}
+            className="flex h-[60px] items-center gap-3 border-b border-hairline px-4 text-left disabled:opacity-50"
+          >
+            <Icon name="pin" />
+            <span className="flex-1">
+              <span className="block text-headline">{city.name}</span>
+              <span className="block text-footnote text-ink-muted">
+                {city.available ? city.country : `${city.country} · coming soon`}
+              </span>
+            </span>
+          </button>
+        ))}
+        {cities.length === 0 && (
+          <p className="py-4 text-callout text-ink-muted">No city has that name.</p>
+        )}
+      </section>
+      <p className="mt-auto text-footnote text-ink-muted">
+        No account. Your last trip is stored on this device. Map and routing providers still receive
+        your requests.
       </p>
     </div>
   )
 }
-
-export const Route = createFileRoute('/city')({ component: CityPage })

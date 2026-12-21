@@ -1,47 +1,34 @@
 import { cn } from '@/shared/lib/utils'
 
-interface SegmentedProps<T extends string> {
-  label: string
-  options: readonly { value: T; label: string }[]
-  value: T
-  onChange: (value: T) => void
-  className?: string
-}
-
-/** Two to four options side by side, one of them chosen. Buttons with `aria-pressed`. */
+/** A pill with one choice picked, for two to four options. */
 export function Segmented<T extends string>({
   label,
-  options,
   value,
+  options,
   onChange,
-  className,
-}: SegmentedProps<T>) {
+}: {
+  label: string
+  value: T
+  options: { value: T; label: string }[]
+  onChange: (value: T) => void
+}) {
   return (
-    <fieldset
-      aria-label={label}
-      className={cn(
-        'grid min-w-0 auto-cols-fr grid-flow-col gap-1 rounded-control border border-control-border bg-panel p-[3px]',
-        className,
-      )}
-    >
-      {options.map((option) => {
-        const on = option.value === value
-        return (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onChange(option.value)}
-            className={cn(
-              'h-8 min-w-0 truncate rounded-segment px-1 text-[13px] transition-colors',
-              'focus-visible:outline-2 focus-visible:outline-ring',
-              on ? 'bg-raised text-foreground' : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {option.label}
-          </button>
-        )
-      })}
+    <fieldset className="m-0 flex min-w-0 gap-1 rounded-chip border-0 bg-surface p-1">
+      <legend className="sr-only">{label}</legend>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={option.value === value}
+          onClick={() => onChange(option.value)}
+          className={cn(
+            'min-h-tap flex-1 rounded-chip text-[15px] font-semibold',
+            option.value === value ? 'bg-ink text-on-ink' : 'text-ink',
+          )}
+        >
+          {option.label}
+        </button>
+      ))}
     </fieldset>
   )
 }

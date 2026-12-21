@@ -1,18 +1,20 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useEffect } from 'react'
-import { PlacesStep, usePlanner } from '@/features/planner'
+import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router'
+import { cityBySlug } from '@/features/city'
+import { PlacesStep, useBuild, usePlanner } from '@/features/planner'
 
-/** The step after the form. An address of its own, so the browser's back button returns to it. */
+export const Route = createFileRoute('/plan/places')({ component: PlacesPage })
+
 function PlacesPage() {
   const navigate = useNavigate()
-  const clearPlan = usePlanner((s) => s.clearPlan)
-  useEffect(clearPlan, [clearPlan])
+  const city = cityBySlug(usePlanner((s) => s.draft.citySlug))
+  const build = useBuild(city ?? ({ slug: '' } as never))
+  if (!city) return <Navigate to="/city" replace />
   return (
     <PlacesStep
-      onBack={() => navigate({ to: '/plan' })}
-      onPlan={(search) => navigate({ to: '/plan/results', search })}
+      city={city}
+      onBuild={() => {
+        if (build()) navigate({ to: '/routes', search: { route: 0 } })
+      }}
     />
   )
 }
-
-export const Route = createFileRoute('/plan/places')({ component: PlacesPage })

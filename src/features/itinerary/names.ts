@@ -1,0 +1,39 @@
+import type { Poi } from '@/api'
+import type { Route } from './model'
+
+/** How much less walking earns a route its name; below this the difference does not matter. */
+const MIN_WALKING_SAVED_MINUTES = 5
+
+/** `'A'` for the first route in the list, `'B'` for the next. */
+export function routeLetter(index: number): string {
+  return String.fromCharCode(65 + index)
+}
+
+const GREEN = new Set(['park_garden', 'nature'])
+
+/**
+ * A name for each route: the first thing that is true of it and of no other. The solver gives
+ * routes no theme of their own, so this only says what came out. `pois` tell which stops are
+ * green; without them that name is never given.
+ */
+export function routeNames(routes: Route[], pois: Poi[]): string[] {
+  const green = new Set(pois.filter((p) => p.categories.some((c) => GREEN.has(c))).map((p) => p.id))
+  const greens = (route: Route) => route.stops.filter((s) => green.has(s.id)).length
+
+  return routes.map((route, index) => {
+    const others = routes.filter((other) => other !== route)
+    const fallback = `Route ${routeLetter(index)}`
+    if (others.length === 0) return fallback
+
+    if (others.every((o) => route.stops.length > o.stops.length)) return 'Most sights'
+    if (
+      others.every(
+        (o) => o.totals.walkingMinutes - route.totals.walkingMinutes >= MIN_WALKING_SAVED_MINUTES,
+      )
+    ) {
+      return 'Least walking'
+    }
+    if (greens(route) > 0 && others.every((o) => greens(route) > greens(o))) return 'Green and slow'
+    return fallback
+  })
+}
