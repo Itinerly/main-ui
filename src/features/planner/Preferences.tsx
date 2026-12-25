@@ -28,7 +28,7 @@ export function Preferences({ city }: { city: City }) {
   return (
     <div className="flex h-full flex-col gap-6 overflow-y-auto px-4 pt-safe pb-safe">
       <header className="flex items-center gap-3">
-        <IconButton icon="back" label="Back" onClick={() => navigate({ to: '/city' })} />
+        <IconButton icon="back" label="Back" onClick={() => navigate({ to: '/plan/map' })} />
         <h1 className="flex-1 text-title">Your day in {city.name}</h1>
         <span className="text-footnote text-ink-muted">1 of 2</span>
       </header>

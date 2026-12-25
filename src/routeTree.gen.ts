@@ -14,6 +14,7 @@ import { Route as CityRouteImport } from './routes/city'
 import { Route as RoutesRouteImport } from './routes/routes'
 import { Route as SavedRouteImport } from './routes/saved'
 import { Route as PlanIndexRouteImport } from './routes/plan/index'
+import { Route as PlanMapRouteImport } from './routes/plan/map'
 import { Route as PlanPlacesRouteImport } from './routes/plan/places'
 
 const IndexRoute = IndexRouteImport.update({
@@ -41,6 +42,11 @@ const PlanIndexRoute = PlanIndexRouteImport.update({
   path: '/plan/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PlanMapRoute = PlanMapRouteImport.update({
+  id: '/plan/map',
+  path: '/plan/map',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PlanPlacesRoute = PlanPlacesRouteImport.update({
   id: '/plan/places',
   path: '/plan/places',
@@ -52,6 +58,7 @@ export interface FileRoutesByFullPath {
   '/city': typeof CityRoute
   '/routes': typeof RoutesRoute
   '/saved': typeof SavedRoute
+  '/plan/map': typeof PlanMapRoute
   '/plan/places': typeof PlanPlacesRoute
   '/plan/': typeof PlanIndexRoute
 }
@@ -60,6 +67,7 @@ export interface FileRoutesByTo {
   '/city': typeof CityRoute
   '/routes': typeof RoutesRoute
   '/saved': typeof SavedRoute
+  '/plan/map': typeof PlanMapRoute
   '/plan/places': typeof PlanPlacesRoute
   '/plan': typeof PlanIndexRoute
 }
@@ -69,20 +77,36 @@ export interface FileRoutesById {
   '/city': typeof CityRoute
   '/routes': typeof RoutesRoute
   '/saved': typeof SavedRoute
+  '/plan/map': typeof PlanMapRoute
   '/plan/places': typeof PlanPlacesRoute
   '/plan/': typeof PlanIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/city' | '/routes' | '/saved' | '/plan/places' | '/plan/'
+  fullPaths:
+    | '/'
+    | '/city'
+    | '/routes'
+    | '/saved'
+    | '/plan/map'
+    | '/plan/places'
+    | '/plan/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/city' | '/routes' | '/saved' | '/plan/places' | '/plan'
+  to:
+    | '/'
+    | '/city'
+    | '/routes'
+    | '/saved'
+    | '/plan/map'
+    | '/plan/places'
+    | '/plan'
   id:
     | '__root__'
     | '/'
     | '/city'
     | '/routes'
     | '/saved'
+    | '/plan/map'
     | '/plan/places'
     | '/plan/'
   fileRoutesById: FileRoutesById
@@ -92,6 +116,7 @@ export interface RootRouteChildren {
   CityRoute: typeof CityRoute
   RoutesRoute: typeof RoutesRoute
   SavedRoute: typeof SavedRoute
+  PlanMapRoute: typeof PlanMapRoute
   PlanPlacesRoute: typeof PlanPlacesRoute
   PlanIndexRoute: typeof PlanIndexRoute
 }
@@ -133,6 +158,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlanIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/plan/map': {
+      id: '/plan/map'
+      path: '/plan/map'
+      fullPath: '/plan/map'
+      preLoaderRoute: typeof PlanMapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/plan/places': {
       id: '/plan/places'
       path: '/plan/places'
@@ -148,6 +180,7 @@ const rootRouteChildren: RootRouteChildren = {
   CityRoute: CityRoute,
   RoutesRoute: RoutesRoute,
   SavedRoute: SavedRoute,
+  PlanMapRoute: PlanMapRoute,
   PlanPlacesRoute: PlanPlacesRoute,
   PlanIndexRoute: PlanIndexRoute,
 }

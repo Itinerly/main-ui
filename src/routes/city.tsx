@@ -16,7 +16,7 @@ function CityPage() {
 
   const pick = (city: City) => {
     startTrip(city)
-    navigate({ to: '/plan' })
+    navigate({ to: '/plan/map' })
   }
 
   return (
