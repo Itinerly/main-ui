@@ -23,14 +23,22 @@ const SHEET_PX = 240
 export function AreaMap({
   pois,
   start,
+  end,
+  placing,
   selectedId,
   onStart,
+  onEnd,
   onSelect,
 }: {
   pois: Poi[]
   start: StartPoint | null
+  /** The separate end pin; null when the day returns to the start. */
+  end: StartPoint | null
+  /** Which pin a tap on the map moves. */
+  placing: 'start' | 'end'
   selectedId: string | null
   onStart: (point: StartPoint) => void
+  onEnd: (point: StartPoint) => void
   onSelect: (id: string | null) => void
 }) {
   const map = useMainMap()
@@ -57,7 +65,9 @@ export function AreaMap({
         return
       }
       onSelect(null)
-      onStart(droppedPin(e.lngLat.lat, e.lngLat.lng))
+      const pin = droppedPin(e.lngLat.lat, e.lngLat.lng)
+      if (placing === 'end') onEnd(pin)
+      else onStart(pin)
     }
     const pointer = () => {
       map.getCanvas().style.cursor = 'pointer'
@@ -77,7 +87,7 @@ export function AreaMap({
       map.off('mouseleave', POINTS, plain)
       map.off('mouseleave', CLUSTERS, plain)
     }
-  }, [map, onSelect, onStart])
+  }, [map, placing, onSelect, onStart, onEnd])
 
   const desktop = useDesktop()
 
@@ -88,6 +98,7 @@ export function AreaMap({
     fitted.current = true
     const points = pois.map((p) => [p.location.lon, p.location.lat] as LngLat)
     if (start) points.push([start.lon, start.lat])
+    if (end) points.push([end.lon, end.lat])
     const lons = points.map(([lon]) => lon)
     const lats = points.map(([, lat]) => lat)
     map.fitBounds(
@@ -103,7 +114,7 @@ export function AreaMap({
         duration: 0,
       },
     )
-  }, [map, pois, start, desktop])
+  }, [map, pois, start, end, desktop])
 
   const selected = pois.find((p) => p.id === selectedId)
 
@@ -156,10 +167,27 @@ export function AreaMap({
         >
           <span
             role="img"
-            aria-label={`Start and end: ${start.name}`}
+            aria-label={`${end ? 'Start' : 'Start and end'}: ${start.name}`}
             className="grid size-10 place-items-center rounded-chip border-2 border-white bg-ink text-on-ink shadow-float"
           >
             <Icon name="pin" size={22} />
+          </span>
+        </Marker>
+      )}
+      {end && (
+        <Marker
+          longitude={end.lon}
+          latitude={end.lat}
+          anchor="bottom"
+          draggable
+          onDragEnd={(e) => onEnd(droppedPin(e.lngLat.lat, e.lngLat.lng))}
+        >
+          <span
+            role="img"
+            aria-label={`End: ${end.name}`}
+            className="grid size-10 place-items-center rounded-chip border-2 border-white bg-route-b text-on-route shadow-float"
+          >
+            <Icon name="flag" size={22} />
           </span>
         </Marker>
       )}

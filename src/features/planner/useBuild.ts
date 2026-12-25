@@ -9,7 +9,13 @@ export function useBuild(city: City): () => boolean {
     const request = toRequest(draft, city)
     if (!request) return false
     const name = draft.startPoint?.name ?? ''
-    submit({ request, startName: name, endName: name, must: draft.must, avoid: draft.avoid })
+    submit({
+      request,
+      startName: name,
+      endName: draft.endPoint?.name ?? name,
+      must: draft.must,
+      avoid: draft.avoid,
+    })
     return true
   }
 }

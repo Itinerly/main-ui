@@ -9,10 +9,13 @@ import { SearchField } from '@/shared/ui/field'
 export function StartPointField({
   city,
   value,
+  ends: separateEnd = false,
   onChange,
 }: {
   city: City
   value: StartPoint | null
+  /** The day ends somewhere else, so this is the start only. */
+  ends?: boolean
   onChange: (point: StartPoint) => void
 }) {
   const [typed, setTyped] = useState<string | null>(null)
@@ -25,7 +28,7 @@ export function StartPointField({
   return (
     <div className="flex flex-col gap-2">
       <SearchField
-        label="Start and end"
+        label={separateEnd ? 'Start' : 'Start and end'}
         placeholder="Hotel, station or address"
         value={typed ?? value?.name ?? ''}
         onFocus={() => setTyped('')}

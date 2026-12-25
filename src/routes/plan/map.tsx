@@ -8,6 +8,7 @@ import { usePlanner } from '@/features/planner'
 import { Button, IconButton } from '@/shared/ui/button'
 import { Chip } from '@/shared/ui/chip'
 import { Alert } from '@/shared/ui/notice'
+import { Segmented } from '@/shared/ui/segmented'
 
 export const Route = createFileRoute('/plan/map')({ component: MapPage })
 
@@ -20,8 +21,8 @@ function MapPage() {
 
 /**
  * Screen 2 of the flow: the city's places on a map. The traveller sees what there is, puts the
- * start pin where the day begins, and goes on to say what they like. The solver takes one point
- * and the day ends back at it, so there is one pin, not two.
+ * start pin where the day begins, and goes on to say what they like. The day ends back at the
+ * start unless the traveller asks to finish elsewhere, which adds a second pin.
  */
 function AreaStep({ city }: { city: City }) {
   const navigate = useNavigate()
@@ -29,10 +30,29 @@ function AreaStep({ city }: { city: City }) {
   const pois = usePois(city)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const start = draft.startPoint
+  const end = draft.endPoint
+  // A tap on the map or a chip moves this pin; only 'end' once there is an end pin.
+  const [placing, setPlacing] = useState<'start' | 'end'>('start')
+  const active = end ? placing : 'start'
   const selected = pois?.find((p) => p.id === selectedId)
   const outside = start !== null && !isInsideCity(city, start)
+  const endOutside = end !== null && !isInsideCity(city, end)
 
   const setStart = useCallback((startPoint: StartPoint) => update({ startPoint }), [update])
+  const setEnd = useCallback((endPoint: StartPoint) => update({ endPoint }), [update])
+  const setActive = active === 'end' ? setEnd : setStart
+
+  const finishElsewhere = (elsewhere: boolean) => {
+    if (!elsewhere) {
+      update({ endPoint: null })
+      setPlacing('start')
+      return
+    }
+    // The new pin starts next to the start, ready to be moved.
+    if (start)
+      update({ endPoint: { name: 'Pin on the map', lat: start.lat + 0.004, lon: start.lon } })
+    setPlacing('end')
+  }
 
   return (
     <div className="relative size-full">
@@ -40,8 +60,11 @@ function AreaStep({ city }: { city: City }) {
         <AreaMap
           pois={pois ?? []}
           start={start}
+          end={end}
+          placing={active}
           selectedId={selectedId}
           onStart={setStart}
+          onEnd={setEnd}
           onSelect={setSelectedId}
         />
       </MapView>
@@ -73,25 +96,55 @@ function AreaStep({ city }: { city: City }) {
             <Button
               variant="quiet"
               onClick={() =>
-                setStart({
+                setActive({
                   name: placeName(selected),
                   lat: selected.location.lat,
                   lon: selected.location.lon,
                 })
               }
             >
-              Start here
+              {active === 'end' ? 'End here' : 'Start here'}
             </Button>
             <IconButton icon="close" label="Close" onClick={() => setSelectedId(null)} />
           </div>
         ) : (
           <>
-            <p className="text-callout">
-              <span className="text-headline">Start and end: </span>
-              {start?.name ?? 'tap the map to set it'}
-            </p>
+            <Segmented<'back' | 'elsewhere'>
+              label="Where the day ends"
+              value={end ? 'elsewhere' : 'back'}
+              options={[
+                { value: 'back', label: 'Back at start' },
+                { value: 'elsewhere', label: 'Somewhere else' },
+              ]}
+              onChange={(value) => finishElsewhere(value === 'elsewhere')}
+            />
+            {end ? (
+              <>
+                <Segmented<'start' | 'end'>
+                  label="Pin to move"
+                  value={active}
+                  options={[
+                    { value: 'start', label: 'Start' },
+                    { value: 'end', label: 'End' },
+                  ]}
+                  onChange={setPlacing}
+                />
+                <p className="text-callout">
+                  <span className="text-headline">Start: </span>
+                  {start?.name ?? 'tap the map to set it'}
+                  <br />
+                  <span className="text-headline">End: </span>
+                  {end.name}
+                </p>
+              </>
+            ) : (
+              <p className="text-callout">
+                <span className="text-headline">Start and end: </span>
+                {start?.name ?? 'tap the map to set it'}
+              </p>
+            )}
             <p className="text-footnote text-ink-muted">
-              Click or tap the map, or drag the pin. Your day ends where it starts.
+              Click or tap the map, or drag a pin, to move the {active} pin.
             </p>
           </>
         )}
@@ -100,24 +153,24 @@ function AreaStep({ city }: { city: City }) {
             <Chip
               key={point.name}
               className="shrink-0"
-              pressed={start?.name === point.name}
-              onClick={() => setStart(point)}
+              pressed={(active === 'end' ? end : start)?.name === point.name}
+              onClick={() => setActive(point)}
             >
               {point.name}
             </Chip>
           ))}
         </div>
-        {outside && (
+        {(outside || endOutside) && (
           <Alert title="Too far from the city">
             Routes are planned inside {city.name}. Move the pin closer to the centre.
           </Alert>
         )}
         <Button
           className="lg:mt-auto"
-          disabled={!start || outside}
+          disabled={!start || outside || endOutside}
           onClick={() => navigate({ to: '/plan' })}
         >
-          Plan a route from here
+          {end ? 'Plan a route' : 'Plan a route from here'}
         </Button>
       </div>
     </div>

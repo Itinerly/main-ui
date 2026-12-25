@@ -55,6 +55,16 @@ describe('the stand-in solver', () => {
     }
   })
 
+  test('finishes at the end point when asked to', () => {
+    const end = { latitude: 52.4106, longitude: 16.9301 }
+    const oneWay = post({ ...request, end })
+    expect(mock.contract.checkResponse('POST', '/solver/itinerary', oneWay)).toEqual([])
+    for (const { schedule } of oneWay.body as SolutionResponse[]) {
+      expect(schedule.at(-1)).toMatchObject({ lat: end.latitude, lon: end.longitude })
+      expect(schedule.at(-1)?.node_id).not.toBe(schedule[0]?.node_id)
+    }
+  })
+
   test('has no place twice in a route', () => {
     for (const { route } of solutions) {
       const places = route.slice(1, -1)

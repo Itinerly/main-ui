@@ -50,6 +50,8 @@ export function toRequest(draft: Draft, city: City, now = new Date()): Itinerary
   return {
     city: city.slug,
     start: { latitude: start.lat, longitude: start.lon },
+    // Left out, the day is a round trip.
+    ...(draft.endPoint && { end: { latitude: draft.endPoint.lat, longitude: draft.endPoint.lon } }),
     start_time: zonedIso(date, draft.startTime, city.timezone),
     end_time: zonedIso(date, clampEnd(draft.startTime, draft.endTime), city.timezone),
     interests: categoriesOf(draft.interests),
