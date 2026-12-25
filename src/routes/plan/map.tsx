@@ -5,6 +5,7 @@ import { type City, cityBySlug, type StartPoint } from '@/features/city'
 import { MapView } from '@/features/map'
 import { placeName, usePois } from '@/features/places'
 import { usePlanner } from '@/features/planner'
+import { useT } from '@/shared/i18n'
 import { Button, IconButton } from '@/shared/ui/button'
 import { Chip } from '@/shared/ui/chip'
 import { Alert } from '@/shared/ui/notice'
@@ -25,6 +26,7 @@ function MapPage() {
  * start unless the traveller asks to finish elsewhere, which adds a second pin.
  */
 function AreaStep({ city }: { city: City }) {
+  const t = useT()
   const navigate = useNavigate()
   const { draft, update } = usePlanner()
   const pois = usePois(city)
@@ -50,7 +52,7 @@ function AreaStep({ city }: { city: City }) {
     }
     // The new pin starts next to the start, ready to be moved.
     if (start)
-      update({ endPoint: { name: 'Pin on the map', lat: start.lat + 0.004, lon: start.lon } })
+      update({ endPoint: { name: t('map.newPin'), lat: start.lat + 0.004, lon: start.lon } })
     setPlacing('end')
   }
 
@@ -72,14 +74,14 @@ function AreaStep({ city }: { city: City }) {
       <header className="absolute inset-x-0 top-0 flex items-center gap-3 px-4 pt-safe lg:left-[420px] lg:pt-4">
         <IconButton
           icon="back"
-          label="Back"
+          label={t('common.back')}
           className="shadow-float"
           onClick={() => navigate({ to: '/city' })}
         />
         <span className="rounded-chip bg-bg px-4 py-2 text-headline shadow-float">
           {city.name}
           <span className="text-footnote text-ink-muted">
-            {pois ? ` · ${pois.length} places` : ' · loading places'}
+            {` · ${pois ? t('map.places', { count: pois.length }) : t('map.loading')}`}
           </span>
         </span>
       </header>
@@ -88,63 +90,69 @@ function AreaStep({ city }: { city: City }) {
         {selected ? (
           <div className="flex items-start gap-3">
             <div className="flex-1">
-              <p className="text-headline">{placeName(selected)}</p>
+              <p className="text-headline">{placeName(selected, t.lang)}</p>
               <p className="text-footnote text-ink-muted">
-                {selected.categories.map((c) => c.replaceAll('_', ' ')).join(', ')}
+                {selected.categories
+                  .map((c) => t.opt(`category.${c}`) ?? c.replaceAll('_', ' '))
+                  .join(', ')}
               </p>
             </div>
             <Button
               variant="quiet"
               onClick={() =>
                 setActive({
-                  name: placeName(selected),
+                  name: placeName(selected, t.lang),
                   lat: selected.location.lat,
                   lon: selected.location.lon,
                 })
               }
             >
-              {active === 'end' ? 'End here' : 'Start here'}
+              {active === 'end' ? t('map.endHere') : t('map.startHere')}
             </Button>
-            <IconButton icon="close" label="Close" onClick={() => setSelectedId(null)} />
+            <IconButton
+              icon="close"
+              label={t('common.close')}
+              onClick={() => setSelectedId(null)}
+            />
           </div>
         ) : (
           <>
             <Segmented<'back' | 'elsewhere'>
-              label="Where the day ends"
+              label={t('map.endsWhere')}
               value={end ? 'elsewhere' : 'back'}
               options={[
-                { value: 'back', label: 'Back at start' },
-                { value: 'elsewhere', label: 'Somewhere else' },
+                { value: 'back', label: t('map.backAtStart') },
+                { value: 'elsewhere', label: t('map.elsewhere') },
               ]}
               onChange={(value) => finishElsewhere(value === 'elsewhere')}
             />
             {end ? (
               <>
                 <Segmented<'start' | 'end'>
-                  label="Pin to move"
+                  label={t('map.pinToMove')}
                   value={active}
                   options={[
-                    { value: 'start', label: 'Start' },
-                    { value: 'end', label: 'End' },
+                    { value: 'start', label: t('common.start') },
+                    { value: 'end', label: t('common.end') },
                   ]}
                   onChange={setPlacing}
                 />
                 <p className="text-callout">
-                  <span className="text-headline">Start: </span>
-                  {start?.name ?? 'tap the map to set it'}
+                  <span className="text-headline">{t('map.startLabel')}</span>
+                  {start?.name ?? t('map.tapToSet')}
                   <br />
-                  <span className="text-headline">End: </span>
+                  <span className="text-headline">{t('map.endLabel')}</span>
                   {end.name}
                 </p>
               </>
             ) : (
               <p className="text-callout">
-                <span className="text-headline">Start and end: </span>
-                {start?.name ?? 'tap the map to set it'}
+                <span className="text-headline">{t('map.startAndEnd')}</span>
+                {start?.name ?? t('map.tapToSet')}
               </p>
             )}
             <p className="text-footnote text-ink-muted">
-              Click or tap the map, or drag a pin, to move the {active} pin.
+              {t('map.hintPins', { pin: active === 'end' ? t('common.end') : t('common.start') })}
             </p>
           </>
         )}
@@ -161,16 +169,14 @@ function AreaStep({ city }: { city: City }) {
           ))}
         </div>
         {(outside || endOutside) && (
-          <Alert title="Too far from the city">
-            Routes are planned inside {city.name}. Move the pin closer to the centre.
-          </Alert>
+          <Alert title={t('map.tooFar.title')}>{t('map.tooFar.text', { city: city.name })}</Alert>
         )}
         <Button
           className="lg:mt-auto"
           disabled={!start || outside || endOutside}
           onClick={() => navigate({ to: '/plan' })}
         >
-          {end ? 'Plan a route' : 'Plan a route from here'}
+          {end ? t('map.planRoute') : t('map.plan')}
         </Button>
       </div>
     </div>

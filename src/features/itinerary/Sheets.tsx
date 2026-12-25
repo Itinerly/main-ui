@@ -1,4 +1,5 @@
 import type { ComponentProps, Ref } from 'react'
+import { type T, useT } from '@/shared/i18n'
 import { routeColor } from '@/shared/lib/colors'
 import { formatDistance, formatMinutes } from '@/shared/lib/format'
 import { formatClock } from '@/shared/lib/time'
@@ -26,13 +27,14 @@ export function Sheet({ className, ...rest }: ComponentProps<'div'>) {
 
 /** Routes are being built. */
 export function GeneratingSheet({ onCancel }: { onCancel: () => void }) {
+  const t = useT()
   return (
     <Sheet role="status" className="items-center gap-2 pt-2 text-center lg:justify-center">
       <RouteLoader />
-      <div className="text-headline">Building routes</div>
-      <p className="text-callout text-ink-muted">Checking opening hours and walking times.</p>
+      <div className="text-headline">{t('routes.building')}</div>
+      <p className="text-callout text-ink-muted">{t('routes.checking')}</p>
       <Button variant="quiet" onClick={onCancel} className="w-full">
-        Cancel
+        {t('common.cancel')}
       </Button>
     </Sheet>
   )
@@ -57,10 +59,15 @@ export function RoutesSheet({
   /** For measuring how much of the map the sheet covers. */
   sheetRef?: Ref<HTMLDivElement>
 }) {
+  const t = useT()
   return (
     <Sheet ref={sheetRef}>
       <h1 className="text-title">
-        {routes.length === 1 ? 'One route' : `${spelled(routes.length)} routes`} through {cityName}
+        {t('routes.heading', {
+          count: routes.length,
+          n: t.opt(`number.${routes.length}`) ?? routes.length,
+          city: cityName,
+        })}
       </h1>
       {routes.map((route, i) => {
         const on = i === selected
@@ -79,39 +86,30 @@ export function RoutesSheet({
             <RouteBadge letter={routeLetter(i)} color={routeColor(i)} />
             <span className="flex-1">
               <span className="block text-headline">{names[i]}</span>
-              <span className="block text-callout text-ink-muted">{routeSummary(route)}</span>
+              <span className="block text-callout text-ink-muted">{routeSummary(route, t)}</span>
             </span>
           </button>
         )
       })}
-      <Button onClick={onOpen}>View route {routeLetter(selected)}</Button>
+      <Button onClick={onOpen}>{t('routes.view', { letter: routeLetter(selected) })}</Button>
     </Sheet>
   )
 }
 
-const NUMBER_WORDS = [
-  'Zero',
-  'One',
-  'Two',
-  'Three',
-  'Four',
-  'Five',
-  'Six',
-  'Seven',
-  'Eight',
-  'Nine',
-  'Ten',
-]
-const spelled = (n: number) => NUMBER_WORDS[n] ?? String(n)
-
 /** What a hop is, in a few words: "6 min walk, 450 m", or "9 min by tram 4, 2.1 km". */
-export function hopText(hop: Hop): string {
+export function hopText(hop: Hop, t: T): string {
   const rides = hop.legs.filter((leg) => leg.mode === 'ride')
+  const vehicle = (name: string | null) =>
+    name && (t.opt(`vehicle.${name.toLowerCase().replaceAll(' ', '_')}`) ?? name.toLowerCase())
   const how =
     rides.length === 0
-      ? 'walk'
-      : `by ${rides.map((r) => [r.vehicle?.toLowerCase(), r.line].filter(Boolean).join(' ')).join(', then ')}`
-  const distance = hop.meters > 0 ? `, ${formatDistance(hop.meters)}` : ''
+      ? t('hop.walk')
+      : t('hop.by', {
+          vehicle: rides
+            .map((r) => [vehicle(r.vehicle), r.line].filter(Boolean).join(' '))
+            .join(t('hop.then')),
+        })
+  const distance = hop.meters > 0 ? `, ${formatDistance(hop.meters, t.lang)}` : ''
   return `${formatMinutes(hop.minutes)} ${how}${distance}`
 }
 
@@ -139,6 +137,7 @@ export function TimelineSheet({
   saved: boolean
   onSave: () => void
 }) {
+  const t = useT()
   const color = routeColor(index)
   const clock = (iso: string) => formatClock(iso, timezone)
   return (
@@ -149,7 +148,7 @@ export function TimelineSheet({
           <h1 className="text-title">{name}</h1>
           <p className="text-callout text-ink-muted">
             {clock(route.start.at)}–{clock(route.end.at)} ·{' '}
-            {routeSummary(route).split(' · ').slice(1).join(' · ')}
+            {routeSummary(route, t).split(' · ').slice(1).join(' · ')}
           </p>
         </div>
       </div>
@@ -157,7 +156,7 @@ export function TimelineSheet({
         <li>
           <Waypoint
             name={startName}
-            text={`Leave at ${clock(route.start.at)}`}
+            text={t('timeline.leave', { time: clock(route.start.at) })}
             color={color}
             icon="pin"
           />
@@ -195,14 +194,14 @@ export function TimelineSheet({
         <li>
           <Waypoint
             name={endName}
-            text={`Back at ${clock(route.end.at)}`}
+            text={t('timeline.back', { time: clock(route.end.at) })}
             color={color}
             icon="pin"
           />
         </li>
       </ol>
       <Button onClick={onSave} disabled={saved}>
-        {saved ? 'Saved on this device' : 'Save route'}
+        {saved ? t('routes.saved') : t('routes.save')}
       </Button>
     </Sheet>
   )
@@ -238,9 +237,10 @@ function Waypoint({
 }
 
 function HopLine({ hop, color }: { hop: Hop; color: string }) {
+  const t = useT()
   return (
     <div className="ml-[11px] border-l-2 py-1 pl-6" style={{ borderColor: color }}>
-      <span className="text-footnote text-ink-muted">{hopText(hop)}</span>
+      <span className="text-footnote text-ink-muted">{hopText(hop, t)}</span>
     </div>
   )
 }

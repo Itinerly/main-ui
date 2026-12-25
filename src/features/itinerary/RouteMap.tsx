@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Layer, Marker, Source } from 'react-map-gl/maplibre'
 import { type LngLat, useMainMap } from '@/features/map'
+import { useT } from '@/shared/i18n'
 import { currentTheme, MAP, routeColor } from '@/shared/lib/colors'
 import { PANEL_PX, useDesktop } from '@/shared/lib/layout'
 import { type Route, routeCoordinates, routeLine } from './model'
@@ -22,6 +23,7 @@ export function RouteMap({
   coveredPx: number
   onSelect?: (index: number) => void
 }) {
+  const t = useT()
   const map = useMainMap()
   const route = routes[selected]
   const desktop = useDesktop()
@@ -87,7 +89,7 @@ export function RouteMap({
             <Marker key={stop.id} longitude={stop.position[0]} latitude={stop.position[1]}>
               <span
                 role="img"
-                aria-label={`Stop ${stop.number}: ${stop.name}`}
+                aria-label={t('routes.stop', { number: stop.number, name: stop.name })}
                 style={{ background: routeColor(selected) }}
                 className="grid size-7 place-items-center rounded-chip border-2 border-white text-[13px] font-bold text-on-route shadow-float"
               >
@@ -109,7 +111,7 @@ export function RouteMap({
               >
                 <button
                   type="button"
-                  aria-label={`Show route ${String.fromCharCode(65 + i)}`}
+                  aria-label={t('routes.show', { letter: String.fromCharCode(65 + i) })}
                   onClick={() => onSelect(i)}
                   style={{ background: routeColor(i) }}
                   className="grid size-7 place-items-center rounded-chip border-2 border-white text-[13px] font-bold text-on-route shadow-float"

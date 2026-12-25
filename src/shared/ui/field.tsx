@@ -1,4 +1,5 @@
 import { type InputHTMLAttributes, useId } from 'react'
+import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
 import { Icon } from './icon'
 
@@ -44,6 +45,7 @@ export function Stepper({
   lessDisabled?: boolean
   moreDisabled?: boolean
 }) {
+  const t = useT()
   const button =
     'grid size-tap shrink-0 place-items-center rounded-chip bg-surface disabled:opacity-40'
   return (
@@ -51,7 +53,7 @@ export function Stepper({
       <div className="flex-1 text-body">{label}</div>
       <button
         type="button"
-        aria-label={`Less ${label.toLowerCase()}`}
+        aria-label={t('common.minus', { label: label.toLowerCase() })}
         onClick={onLess}
         disabled={lessDisabled}
         className={button}
@@ -63,7 +65,7 @@ export function Stepper({
       </output>
       <button
         type="button"
-        aria-label={`More ${label.toLowerCase()}`}
+        aria-label={t('common.plus', { label: label.toLowerCase() })}
         onClick={onMore}
         disabled={moreDisabled}
         className={button}

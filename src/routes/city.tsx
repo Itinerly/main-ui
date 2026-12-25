@@ -2,18 +2,23 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { type City, searchCities } from '@/features/city'
 import { usePlanner } from '@/features/planner'
+import { useT } from '@/shared/i18n'
 import { Brand } from '@/shared/ui/brand'
 import { SearchField } from '@/shared/ui/field'
 import { Icon } from '@/shared/ui/icon'
+import { LanguageSwitch } from '@/shared/ui/language-switch'
 import { Page } from '@/shared/ui/page'
 
 export const Route = createFileRoute('/city')({ component: CityPage })
 
 function CityPage() {
+  const t = useT()
   const navigate = useNavigate()
   const startTrip = usePlanner((s) => s.startTrip)
   const [query, setQuery] = useState('')
   const cities = searchCities(query)
+
+  const country = (city: City) => (city.country === 'Poland' ? t('country.poland') : city.country)
 
   const pick = (city: City) => {
     startTrip(city)
@@ -22,16 +27,21 @@ function CityPage() {
 
   return (
     <Page>
-      <Brand size={24} />
-      <h1 className="text-large-title">Where to next?</h1>
+      <div className="flex items-center justify-between">
+        <Brand size={24} />
+        <LanguageSwitch />
+      </div>
+      <h1 className="text-large-title">{t('city.title')}</h1>
       <SearchField
-        label="City"
-        placeholder="Search for a city"
+        label={t('city.field')}
+        placeholder={t('city.search')}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
       <section className="flex flex-col">
-        <h2 className="text-footnote text-ink-muted">{query.trim() ? 'Cities' : 'Popular'}</h2>
+        <h2 className="text-footnote text-ink-muted">
+          {query.trim() ? t('city.results') : t('city.popular')}
+        </h2>
         {cities.map((city) => (
           <button
             key={city.slug}
@@ -44,19 +54,16 @@ function CityPage() {
             <span className="flex-1">
               <span className="block text-headline">{city.name}</span>
               <span className="block text-footnote text-ink-muted">
-                {city.available ? city.country : `${city.country} · coming soon`}
+                {city.available ? country(city) : t('city.soon', { country: country(city) })}
               </span>
             </span>
           </button>
         ))}
         {cities.length === 0 && (
-          <p className="py-4 text-callout text-ink-muted">No city has that name.</p>
+          <p className="py-4 text-callout text-ink-muted">{t('city.none')}</p>
         )}
       </section>
-      <p className="mt-auto text-footnote lg:mt-4 text-ink-muted">
-        No account. Your last trip is stored on this device. Map and routing providers still receive
-        your requests.
-      </p>
+      <p className="mt-auto text-footnote lg:mt-4 text-ink-muted">{t('city.privacy')}</p>
     </Page>
   )
 }

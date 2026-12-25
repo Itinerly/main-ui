@@ -192,6 +192,10 @@ Planning needs the backend.
 - UI primitives live in `src/shared/ui`. Controls are real `button`s and `input`s with a name, and
   at least 44 px (`size-tap`) to touch.
 - User-facing text says what happened and what to do next.
+- Interface text is in English and Polish (`src/shared/i18n`, no library). A new string is a key in
+  `en.ts` and in `pl.ts` (a missing one fails the type check); components read it with `useT()`,
+  and a message that changes with a count has plural forms (`one`, `few`, `many`, `other` for
+  Polish). Names that come from the backend or from `cities.ts` are shown as they are.
 
 ## Configuration
 

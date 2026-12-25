@@ -1,3 +1,4 @@
+import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
 
 /** The design's line icons: 24px grid, 1.75 stroke, round ends. */
@@ -81,13 +82,14 @@ export function Icon({
 
 /** A filled star: a place the traveller asked for. */
 export function MustStar({ size = 18 }: { size?: number }) {
+  const t = useT()
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
       role="img"
-      aria-label="Must include"
+      aria-label={t('common.mustInclude')}
       className="shrink-0 fill-must stroke-must-edge"
       strokeWidth="1.5"
       strokeLinejoin="round"

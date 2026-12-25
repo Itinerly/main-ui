@@ -1,18 +1,23 @@
 import type { PoiCategory } from '@/api'
+import type { MessageKey } from '@/shared/i18n'
 
 /**
- * What the traveller can say they like, in the design's words, and the backend's categories each
+ * What the traveller can say they like, by the key of their name, and the backend's categories each
  * stands for. The design also had Food and Shopping; the backend has no such categories, so
  * they are left out rather than offered and ignored.
  */
 export const INTERESTS = [
-  { id: 'history', label: 'History', categories: ['historical_site'] },
-  { id: 'architecture', label: 'Architecture', categories: ['landmark', 'religious_site'] },
-  { id: 'museums', label: 'Museums', categories: ['museum'] },
-  { id: 'parks', label: 'Parks', categories: ['park_garden', 'nature'] },
-  { id: 'art', label: 'Art', categories: ['gallery', 'performing_arts'] },
-  { id: 'viewpoints', label: 'Viewpoints', categories: ['viewpoint'] },
-] as const satisfies { id: string; label: string; categories: PoiCategory[] }[]
+  { id: 'history', label: 'interest.history', categories: ['historical_site'] },
+  {
+    id: 'architecture',
+    label: 'interest.architecture',
+    categories: ['landmark', 'religious_site'],
+  },
+  { id: 'museums', label: 'interest.museums', categories: ['museum'] },
+  { id: 'parks', label: 'interest.parks', categories: ['park_garden', 'nature'] },
+  { id: 'art', label: 'interest.art', categories: ['gallery', 'performing_arts'] },
+  { id: 'viewpoints', label: 'interest.viewpoints', categories: ['viewpoint'] },
+] as const satisfies { id: string; label: MessageKey; categories: PoiCategory[] }[]
 
 export type InterestId = (typeof INTERESTS)[number]['id']
 
