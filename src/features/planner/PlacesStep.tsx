@@ -1,6 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import type { City } from '@/features/city'
 import { usePois } from '@/features/places'
+import { type T, useT } from '@/shared/i18n'
 import { addMinutesToClock } from '@/shared/lib/format'
 import { Button, IconButton } from '@/shared/ui/button'
 import { Stepper } from '@/shared/ui/field'
@@ -11,23 +12,17 @@ import { PlacePicker } from './PlacePicker'
 import { clampEnd, clockMinutes, earliestEnd, LATEST_END } from './request'
 import { usePlanner } from './store'
 
-function whyText(problem: Problem): { title: string; text: string } {
+function whyText(problem: Problem, t: T): { title: string; text: string } {
   switch (problem.kind) {
     case 'must':
       return {
-        title: 'These places do not fit',
-        text: `Your ${problem.count} required place${problem.count === 1 ? '' : 's'} need${problem.count === 1 ? 's' : ''} about ${problem.hoursNeeded} hour${problem.hoursNeeded === 1 ? '' : 's'} of visiting alone. Add time or remove a place.`,
+        title: t('places.mustFit.title'),
+        text: t('places.mustFit.text', { count: problem.count, hours: problem.hoursNeeded }),
       }
     case 'avoid':
-      return {
-        title: 'Every route passes a place you avoid',
-        text: 'Remove a place from the avoid list, or add time.',
-      }
+      return { title: t('places.avoid.title'), text: t('places.avoid.text') }
     case 'none':
-      return {
-        title: 'No route found',
-        text: 'Nothing fits between those times. End later or start somewhere else.',
-      }
+      return { title: t('places.none.title'), text: t('places.none.text') }
   }
 }
 
@@ -44,25 +39,30 @@ export function PlacesStep({
   problem?: Problem
   onBuild: () => void
 }) {
+  const t = useT()
   const navigate = useNavigate()
   const pois = usePois(city)
   const { draft, update } = usePlanner()
   const taken = [...draft.must, ...draft.avoid].map((p) => p.id)
-  const why = problem && whyText(problem)
+  const why = problem && whyText(problem, t)
   const endAt = clampEnd(draft.startTime, draft.endTime)
 
   return (
     <Page>
       <header className="flex items-center gap-3">
-        <IconButton icon="back" label="Back" onClick={() => navigate({ to: '/plan' })} />
-        <h1 className="flex-1 text-title">Any specific places?</h1>
-        <span className="text-footnote text-ink-muted">2 of 2</span>
+        <IconButton
+          icon="back"
+          label={t('common.back')}
+          onClick={() => navigate({ to: '/plan' })}
+        />
+        <h1 className="flex-1 text-title">{t('places.title')}</h1>
+        <span className="text-footnote text-ink-muted">{t('places.step')}</span>
       </header>
 
       {why && <Alert title={why.title}>{why.text}</Alert>}
 
       <PlacePicker
-        label="Must include"
+        label={t('common.mustInclude')}
         tone="must"
         pois={pois}
         picked={draft.must}
@@ -71,7 +71,7 @@ export function PlacesStep({
         onRemove={(id) => update({ must: draft.must.filter((p) => p.id !== id) })}
       />
       <PlacePicker
-        label="Avoid"
+        label={t('common.avoid')}
         tone="avoid"
         pois={pois}
         picked={draft.avoid}
@@ -82,7 +82,7 @@ export function PlacesStep({
 
       {problem && (
         <Stepper
-          label="End at"
+          label={t('common.endAt')}
           value={endAt}
           onLess={() =>
             update({ endTime: clampEnd(draft.startTime, addMinutesToClock(endAt, -30)) })
@@ -95,9 +95,9 @@ export function PlacesStep({
 
       <div className="mt-auto flex flex-col gap-3 lg:mt-4">
         {!problem && (
-          <p className="text-center text-footnote text-ink-muted">Both lists are optional.</p>
+          <p className="text-center text-footnote text-ink-muted">{t('places.optional')}</p>
         )}
-        <Button onClick={onBuild}>Build routes</Button>
+        <Button onClick={onBuild}>{t('places.build')}</Button>
       </div>
     </Page>
   )

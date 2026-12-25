@@ -22,6 +22,7 @@ import {
   usePlanner,
   whyNoRoute,
 } from '@/features/planner'
+import { useT } from '@/shared/i18n'
 import { useHeight } from '@/shared/lib/useHeight'
 import { IconButton } from '@/shared/ui/button'
 
@@ -41,6 +42,7 @@ export const Route = createFileRoute('/routes')({
 const TIMELINE_TOP_PX = 236
 
 function RoutesPage() {
+  const t = useT()
   const search = Route.useSearch()
   const navigate = useNavigate({ from: '/routes' })
   const queryClient = useQueryClient()
@@ -57,7 +59,7 @@ function RoutesPage() {
     () => (all && submitted ? pickRoutes(all, submitted) : []),
     [all, submitted],
   )
-  const names = useMemo(() => routeNames(routes, pois ?? []), [routes, pois])
+  const names = useMemo(() => routeNames(routes, pois ?? [], t), [routes, pois, t])
 
   // Nothing was asked: a refresh in a new tab, or an old link.
   if (!city || !submitted) return <Navigate to="/" replace />
@@ -110,7 +112,7 @@ function RoutesPage() {
       </div>
       <IconButton
         icon="back"
-        label={open ? 'Back to all routes' : 'Back to preferences'}
+        label={open ? t('routes.backToAll') : t('routes.backToPrefs')}
         className="absolute top-12 left-4 bg-bg shadow-float lg:top-4 lg:left-[436px]"
         onClick={() => (open ? navigate({ search: { route: selected, open: false } }) : back())}
       />

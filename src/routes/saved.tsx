@@ -2,6 +2,7 @@ import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router'
 import { cityBySlug } from '@/features/city'
 import { RouteMap, TimelineSheet, useSavedRoute } from '@/features/itinerary'
 import { MapView } from '@/features/map'
+import { useT } from '@/shared/i18n'
 import { IconButton } from '@/shared/ui/button'
 
 export const Route = createFileRoute('/saved')({ component: SavedPage })
@@ -10,6 +11,7 @@ const TIMELINE_TOP_PX = 236
 
 /** The route saved on this device, shown without asking the backend. */
 function SavedPage() {
+  const t = useT()
   const navigate = useNavigate()
   const saved = useSavedRoute((s) => s.saved)
   const city = saved && cityBySlug(saved.citySlug)
@@ -28,7 +30,7 @@ function SavedPage() {
       </div>
       <IconButton
         icon="back"
-        label="Back to start"
+        label={t('routes.backToStart')}
         className="absolute top-12 left-4 bg-bg shadow-float lg:top-4 lg:left-[436px]"
         onClick={() => navigate({ to: '/' })}
       />

@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'bun:test'
+import { translator } from '@/shared/i18n'
 import { makePoi, makeRoute } from '../../../test/fixtures'
-import { routeLetter, routeNames } from './names'
+import { routeNames as namesFor, routeLetter } from './names'
+
+const t = translator('en')
+const routeNames: typeof namesFor extends (a: infer R, b: infer P, ...rest: never[]) => infer O
+  ? (routes: R, pois: P) => O
+  : never = (routes, pois) => namesFor(routes, pois, t)
 
 describe('routeNames', () => {
   test('the route with the most places is the one with most sights', () => {

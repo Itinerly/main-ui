@@ -10,14 +10,14 @@ export function formatMinutes(minutes: number): string {
   return mins === 0 ? `${hours} h` : `${hours} h ${mins} min`
 }
 
-/** `(1, 'stop')` -> `'1 stop'`, `(6, 'stop')` -> `'6 stops'`. */
-export function counted(count: number, noun: string): string {
-  return `${count.toLocaleString('en-GB')} ${count === 1 ? noun : `${noun}s`}`
-}
-
-/** `1234` -> `'1.2 km'`, `450` -> `'450 m'`. */
-export function formatDistance(meters: number): string {
-  return meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${Math.round(meters)} m`
+/** `1234` -> `'1.2 km'` (`'1,2 km'` in Polish), `450` -> `'450 m'`. */
+export function formatDistance(meters: number, lang = 'en'): string {
+  if (meters < 1000) return `${Math.round(meters)} m`
+  const km = (meters / 1000).toLocaleString(lang, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  })
+  return `${km} km`
 }
 
 /** `'historical_site'` -> `'Historical site'`. A readable fallback for unknown enum values. */

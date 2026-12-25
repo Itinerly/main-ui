@@ -4,6 +4,7 @@ import { Layer, Marker, Source } from 'react-map-gl/maplibre'
 import type { Poi } from '@/api'
 import type { StartPoint } from '@/features/city'
 import { type LngLat, useMainMap } from '@/features/map'
+import { useT } from '@/shared/i18n'
 import { currentTheme, MAP, routeColor } from '@/shared/lib/colors'
 import { PANEL_PX, useDesktop } from '@/shared/lib/layout'
 import { Icon } from '@/shared/ui/icon'
@@ -33,6 +34,7 @@ export function AreaMap({
   onStart: (point: StartPoint) => void
   onSelect: (id: string | null) => void
 }) {
+  const t = useT()
   const map = useMainMap()
   const data = useMemo(() => poiCollection(pois), [pois])
   const theme = currentTheme()
@@ -156,7 +158,7 @@ export function AreaMap({
         >
           <span
             role="img"
-            aria-label={`Start and end: ${start.name}`}
+            aria-label={t('map.pin', { name: start.name })}
             className="grid size-10 place-items-center rounded-chip border-2 border-white bg-ink text-on-ink shadow-float"
           >
             <Icon name="pin" size={22} />

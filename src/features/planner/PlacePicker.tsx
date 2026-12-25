@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Poi } from '@/api'
 import { type PlaceRef, placeName, searchPlaces } from '@/features/places'
+import { useT } from '@/shared/i18n'
 import { IconButton } from '@/shared/ui/button'
 import { SearchField } from '@/shared/ui/field'
 import { Icon } from '@/shared/ui/icon'
@@ -24,6 +25,7 @@ export function PlacePicker({
   onAdd: (place: PlaceRef) => void
   onRemove: (id: string) => void
 }) {
+  const t = useT()
   const [query, setQuery] = useState('')
   const hits = pois ? searchPlaces(pois, query, { exclude: taken }) : []
 
@@ -31,7 +33,7 @@ export function PlacePicker({
     <div className="flex flex-col gap-2">
       <SearchField
         label={label}
-        placeholder="Search for a place"
+        placeholder={t('places.search')}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
@@ -43,17 +45,17 @@ export function PlacePicker({
                 type="button"
                 className="min-h-tap w-full px-3 text-left text-body"
                 onClick={() => {
-                  onAdd({ id: poi.id, name: placeName(poi) })
+                  onAdd({ id: poi.id, name: placeName(poi, t.lang) })
                   setQuery('')
                 }}
               >
-                {placeName(poi)}
+                {placeName(poi, t.lang)}
               </button>
             </li>
           ))}
           {hits.length === 0 && (
             <li className="px-3 py-3 text-callout text-ink-muted">
-              {pois ? 'No place has that name.' : 'Loading places…'}
+              {pois ? t('places.noMatch') : t('places.loading')}
             </li>
           )}
         </ul>
@@ -73,12 +75,12 @@ export function PlacePicker({
                 <div
                   className={`text-footnote ${tone === 'avoid' ? 'text-danger' : 'text-ink-muted'}`}
                 >
-                  {tone === 'avoid' ? 'Avoid' : 'Must include'}
+                  {tone === 'avoid' ? t('common.avoid') : t('common.mustInclude')}
                 </div>
               </div>
               <IconButton
                 icon="close"
-                label={`Remove ${place.name}`}
+                label={t('places.remove', { name: place.name })}
                 className="bg-surface-raised"
                 onClick={() => onRemove(place.id)}
               />

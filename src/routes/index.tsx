@@ -1,17 +1,19 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { routeLetter, routeSummary, useSavedRoute } from '@/features/itinerary'
+import { type MessageKey, useT } from '@/shared/i18n'
 import { routeColor } from '@/shared/lib/colors'
 import { Brand } from '@/shared/ui/brand'
 import { Button } from '@/shared/ui/button'
 import { Icon, type IconName } from '@/shared/ui/icon'
+import { LanguageSwitch } from '@/shared/ui/language-switch'
 import { RouteBadge } from '@/shared/ui/route-badge'
 
 export const Route = createFileRoute('/')({ component: Start })
 
-const STEPS: { icon: IconName; title: string; text: string }[] = [
-  { icon: 'pin', title: 'Choose a city', text: 'Say what you like and what to skip.' },
-  { icon: 'search', title: 'Compare routes', text: 'Get up to three options on the map.' },
-  { icon: 'check', title: 'Follow your day', text: 'See each stop, time and walk in order.' },
+const STEPS: { icon: IconName; title: MessageKey; text: MessageKey }[] = [
+  { icon: 'pin', title: 'start.step1.title', text: 'start.step1.text' },
+  { icon: 'search', title: 'start.step2.title', text: 'start.step2.text' },
+  { icon: 'check', title: 'start.step3.title', text: 'start.step3.text' },
 ]
 
 /** The design's colour blocks with a route through them. */
@@ -49,6 +51,7 @@ function Hero({ tall, side }: { tall: boolean; side?: boolean }) {
 }
 
 function Start() {
+  const t = useT()
   const navigate = useNavigate()
   const saved = useSavedRoute((s) => s.saved)
   return (
@@ -60,27 +63,24 @@ function Start() {
       </div>
       <div className="flex flex-1 flex-col gap-6 px-4 py-6 lg:mx-auto lg:w-full lg:max-w-[480px] lg:justify-center lg:overflow-y-auto">
         <div className="flex flex-col gap-2">
-          <div className="mb-2 self-start">
+          <div className="mb-2 flex items-center justify-between">
             <Brand size={28} />
+            <LanguageSwitch />
           </div>
-          <h1 className="text-large-title">Your day in the city, planned</h1>
-          {!saved && (
-            <p className="text-body text-ink-muted">
-              Itinerly builds a route around the places you care about.
-            </p>
-          )}
+          <h1 className="text-large-title">{t('start.title')}</h1>
+          {!saved && <p className="text-body text-ink-muted">{t('start.tagline')}</p>}
         </div>
 
         {!saved && (
           <ul className="flex flex-col gap-3">
             {STEPS.map(({ icon, title, text }) => (
-              <li key={title} className="flex items-center gap-4">
+              <li key={icon} className="flex items-center gap-4">
                 <span className="grid size-tap shrink-0 place-items-center rounded-chip bg-surface">
                   <Icon name={icon} />
                 </span>
                 <div>
-                  <div className="text-headline">{title}</div>
-                  <div className="text-callout text-ink-muted">{text}</div>
+                  <div className="text-headline">{t(title)}</div>
+                  <div className="text-callout text-ink-muted">{t(text)}</div>
                 </div>
               </li>
             ))}
@@ -90,7 +90,7 @@ function Start() {
         <div className="mt-auto flex flex-col gap-2 lg:mt-4">
           {saved && (
             <section className="flex flex-col gap-2">
-              <h2 className="text-footnote text-ink-muted">Your last route</h2>
+              <h2 className="text-footnote text-ink-muted">{t('start.lastRoute')}</h2>
               <Link
                 to="/saved"
                 className="flex min-h-16 items-center gap-3 rounded-card bg-surface p-3 text-left"
@@ -101,18 +101,16 @@ function Start() {
                     {saved.cityName}, {saved.name}
                   </span>
                   <span className="block text-callout text-ink-muted">
-                    {routeSummary(saved.route)}
+                    {routeSummary(saved.route, t)}
                   </span>
                 </span>
               </Link>
             </section>
           )}
           <Button onClick={() => navigate({ to: '/city' })}>
-            {saved ? 'Plan a new trip' : 'Plan a trip'}
+            {saved ? t('start.planNew') : t('start.plan')}
           </Button>
-          <p className="text-center text-footnote text-ink-muted">
-            No account. Trips are stored on this device.
-          </p>
+          <p className="text-center text-footnote text-ink-muted">{t('start.noAccount')}</p>
         </div>
       </div>
     </div>

@@ -6,11 +6,13 @@ import { queryClient } from '@/app/queryClient'
 import { useSavedRoute } from '@/features/itinerary'
 import { setUpMapWorker } from '@/features/map'
 import { usePlanner } from '@/features/planner'
+import { setUpLanguage } from '@/shared/i18n'
 import { routeTree } from './routeTree.gen'
 import '@/styles/index.css'
 
 // Startup work that has to happen before the first render. Modules do none on import.
 setUpMapWorker()
+setUpLanguage()
 usePlanner.persist.rehydrate()
 useSavedRoute.persist.rehydrate()
 

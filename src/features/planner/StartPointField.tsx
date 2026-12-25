@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { type City, fold, type StartPoint } from '@/features/city'
+import { useT } from '@/shared/i18n'
 import { SearchField } from '@/shared/ui/field'
 
 /**
@@ -15,6 +16,7 @@ export function StartPointField({
   value: StartPoint | null
   onChange: (point: StartPoint) => void
 }) {
+  const t = useT()
   const [typed, setTyped] = useState<string | null>(null)
   const needle = fold((typed ?? '').trim())
   const matches =
@@ -25,8 +27,8 @@ export function StartPointField({
   return (
     <div className="flex flex-col gap-2">
       <SearchField
-        label="Start and end"
-        placeholder="Hotel, station or address"
+        label={t('common.startAndEnd')}
+        placeholder={t('start.field.placeholder')}
         value={typed ?? value?.name ?? ''}
         onFocus={() => setTyped('')}
         onChange={(e) => setTyped(e.target.value)}
@@ -52,9 +54,7 @@ export function StartPointField({
         </ul>
       )}
       {typed !== null && typed.trim() !== '' && matches.length === 0 && (
-        <p className="text-footnote text-ink-muted">
-          Only the starting places above are known for now.
-        </p>
+        <p className="text-footnote text-ink-muted">{t('start.field.onlyKnown')}</p>
       )}
     </div>
   )

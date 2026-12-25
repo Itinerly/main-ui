@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import type { City } from '@/features/city'
+import { useT } from '@/shared/i18n'
 import { addMinutesToClock } from '@/shared/lib/format'
 import { todayIn } from '@/shared/lib/time'
 import { Button, IconButton } from '@/shared/ui/button'
@@ -16,6 +17,7 @@ const STEP_MINUTES = 30
 
 /** Screen 2 of the flow: what the traveller likes, when, from where, and how they get around. */
 export function Preferences({ city }: { city: City }) {
+  const t = useT()
   const navigate = useNavigate()
   const { draft, update } = usePlanner()
   const today = todayIn(city.timezone)
@@ -30,13 +32,17 @@ export function Preferences({ city }: { city: City }) {
   return (
     <Page>
       <header className="flex items-center gap-3">
-        <IconButton icon="back" label="Back" onClick={() => navigate({ to: '/plan/map' })} />
-        <h1 className="flex-1 text-title">Your day in {city.name}</h1>
-        <span className="text-footnote text-ink-muted">1 of 2</span>
+        <IconButton
+          icon="back"
+          label={t('common.back')}
+          onClick={() => navigate({ to: '/plan/map' })}
+        />
+        <h1 className="flex-1 text-title">{t('prefs.title', { city: city.name })}</h1>
+        <span className="text-footnote text-ink-muted">{t('prefs.step')}</span>
       </header>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-headline">What do you like?</h2>
+        <h2 className="text-headline">{t('prefs.likes')}</h2>
         <div className="flex flex-wrap gap-2">
           {INTERESTS.map(({ id, label }) => (
             <Chip
@@ -50,28 +56,28 @@ export function Preferences({ city }: { city: City }) {
                 })
               }
             >
-              {label}
+              {t(label)}
             </Chip>
           ))}
         </div>
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-headline">When</h2>
+        <h2 className="text-headline">{t('prefs.when')}</h2>
         <Segmented<DayChoice>
-          label="Day"
+          label={t('prefs.day')}
           value={draft.day}
           options={[
-            { value: 'today', label: 'Today' },
-            { value: 'tomorrow', label: 'Tomorrow' },
-            { value: 'date', label: 'Pick date' },
+            { value: 'today', label: t('prefs.today') },
+            { value: 'tomorrow', label: t('prefs.tomorrow') },
+            { value: 'date', label: t('prefs.pickDate') },
           ]}
           onChange={(day) => update({ day, date: draft.date || today })}
         />
         {draft.day === 'date' && (
           <input
             type="date"
-            aria-label="Date"
+            aria-label={t('prefs.date')}
             min={today}
             value={draft.date || today}
             onChange={(e) => update({ date: e.target.value || today })}
@@ -79,7 +85,7 @@ export function Preferences({ city }: { city: City }) {
           />
         )}
         <Stepper
-          label="Start at"
+          label={t('common.startAt')}
           value={draft.startTime}
           onLess={() => setStart(-STEP_MINUTES)}
           onMore={() => setStart(STEP_MINUTES)}
@@ -87,7 +93,7 @@ export function Preferences({ city }: { city: City }) {
           moreDisabled={!canEndAfter(addMinutesToClock(draft.startTime, STEP_MINUTES))}
         />
         <Stepper
-          label="End at"
+          label={t('common.endAt')}
           value={endAt}
           onLess={() =>
             update({ endTime: clampEnd(draft.startTime, addMinutesToClock(endAt, -STEP_MINUTES)) })
@@ -105,13 +111,13 @@ export function Preferences({ city }: { city: City }) {
       />
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-headline">Getting around</h2>
+        <h2 className="text-headline">{t('prefs.getAround')}</h2>
         <Segmented<Travel>
-          label="Travel mode"
+          label={t('prefs.travelMode')}
           value={draft.travel}
           options={[
-            { value: 'walking', label: 'Walking' },
-            { value: 'transit', label: 'Transit' },
+            { value: 'walking', label: t('prefs.walking') },
+            { value: 'transit', label: t('prefs.transit') },
           ]}
           onChange={(travel) => update({ travel })}
         />
@@ -119,7 +125,7 @@ export function Preferences({ city }: { city: City }) {
 
       <div className="mt-auto lg:mt-4">
         <Button disabled={!draft.startPoint} onClick={() => navigate({ to: '/plan/places' })}>
-          Next
+          {t('prefs.next')}
         </Button>
       </div>
     </Page>

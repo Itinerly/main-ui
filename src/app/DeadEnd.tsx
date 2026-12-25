@@ -1,17 +1,19 @@
 import { Link } from '@tanstack/react-router'
+import { useT } from '@/shared/i18n'
 import { Alert } from '@/shared/ui/notice'
 import { Page } from '@/shared/ui/page'
 
 /** A link that leads nowhere. */
 export function DeadEnd() {
+  const t = useT()
   return (
     <Page>
-      <Alert title="There is nothing at this address">The link may be old, or mistyped.</Alert>
+      <Alert title={t('deadEnd.title')}>{t('deadEnd.text')}</Alert>
       <Link
         to="/"
         className="mt-auto grid h-[52px] place-items-center rounded-chip bg-ink text-headline text-on-ink"
       >
-        Back to start
+        {t('deadEnd.home')}
       </Link>
     </Page>
   )

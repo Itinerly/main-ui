@@ -2,6 +2,7 @@ import { queryOptions, useQuery } from '@tanstack/react-query'
 import { getNearbyPois, type Poi } from '@/api'
 import type { City } from '@/features/city'
 import { fold } from '@/features/city'
+import type { Lang } from '@/shared/i18n'
 
 /** A place the traveller picked, kept by id with the name they saw. */
 export interface PlaceRef {
@@ -21,9 +22,13 @@ export function usePois(city: City): Poi[] | undefined {
   return useQuery(poisQuery(city)).data
 }
 
-/** Polish names are the places' own; English ones are what a visitor can read. */
-export function placeName(poi: Pick<Poi, 'id' | 'name_en' | 'name_pl'>): string {
-  return poi.name_en ?? poi.name_pl ?? poi.id
+/**
+ * The place's name in the interface's language, or in the other when it has none. The backend
+ * often has only one: the Polish name is the place's own.
+ */
+export function placeName(poi: Pick<Poi, 'id' | 'name_en' | 'name_pl'>, lang: Lang = 'en'): string {
+  const [first, second] = lang === 'pl' ? [poi.name_pl, poi.name_en] : [poi.name_en, poi.name_pl]
+  return first ?? second ?? poi.id
 }
 
 /** What a visit takes when the backend knows nothing better. */

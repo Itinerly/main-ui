@@ -5,6 +5,7 @@ import { type City, cityBySlug, type StartPoint } from '@/features/city'
 import { MapView } from '@/features/map'
 import { placeName, usePois } from '@/features/places'
 import { usePlanner } from '@/features/planner'
+import { useT } from '@/shared/i18n'
 import { Button, IconButton } from '@/shared/ui/button'
 import { Chip } from '@/shared/ui/chip'
 import { Alert } from '@/shared/ui/notice'
@@ -24,6 +25,7 @@ function MapPage() {
  * and the day ends back at it, so there is one pin, not two.
  */
 function AreaStep({ city }: { city: City }) {
+  const t = useT()
   const navigate = useNavigate()
   const { draft, update } = usePlanner()
   const pois = usePois(city)
@@ -49,14 +51,14 @@ function AreaStep({ city }: { city: City }) {
       <header className="absolute inset-x-0 top-0 flex items-center gap-3 px-4 pt-safe lg:left-[420px] lg:pt-4">
         <IconButton
           icon="back"
-          label="Back"
+          label={t('common.back')}
           className="shadow-float"
           onClick={() => navigate({ to: '/city' })}
         />
         <span className="rounded-chip bg-bg px-4 py-2 text-headline shadow-float">
           {city.name}
           <span className="text-footnote text-ink-muted">
-            {pois ? ` · ${pois.length} places` : ' · loading places'}
+            {` · ${pois ? t('map.places', { count: pois.length }) : t('map.loading')}`}
           </span>
         </span>
       </header>
@@ -65,34 +67,38 @@ function AreaStep({ city }: { city: City }) {
         {selected ? (
           <div className="flex items-start gap-3">
             <div className="flex-1">
-              <p className="text-headline">{placeName(selected)}</p>
+              <p className="text-headline">{placeName(selected, t.lang)}</p>
               <p className="text-footnote text-ink-muted">
-                {selected.categories.map((c) => c.replaceAll('_', ' ')).join(', ')}
+                {selected.categories
+                  .map((c) => t.opt(`category.${c}`) ?? c.replaceAll('_', ' '))
+                  .join(', ')}
               </p>
             </div>
             <Button
               variant="quiet"
               onClick={() =>
                 setStart({
-                  name: placeName(selected),
+                  name: placeName(selected, t.lang),
                   lat: selected.location.lat,
                   lon: selected.location.lon,
                 })
               }
             >
-              Start here
+              {t('map.startHere')}
             </Button>
-            <IconButton icon="close" label="Close" onClick={() => setSelectedId(null)} />
+            <IconButton
+              icon="close"
+              label={t('common.close')}
+              onClick={() => setSelectedId(null)}
+            />
           </div>
         ) : (
           <>
             <p className="text-callout">
-              <span className="text-headline">Start and end: </span>
-              {start?.name ?? 'tap the map to set it'}
+              <span className="text-headline">{t('map.startAndEnd')}</span>
+              {start?.name ?? t('map.tapToSet')}
             </p>
-            <p className="text-footnote text-ink-muted">
-              Click or tap the map, or drag the pin. Your day ends where it starts.
-            </p>
+            <p className="text-footnote text-ink-muted">{t('map.hint')}</p>
           </>
         )}
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0">
@@ -108,16 +114,14 @@ function AreaStep({ city }: { city: City }) {
           ))}
         </div>
         {outside && (
-          <Alert title="Too far from the city">
-            Routes are planned inside {city.name}. Move the pin closer to the centre.
-          </Alert>
+          <Alert title={t('map.tooFar.title')}>{t('map.tooFar.text', { city: city.name })}</Alert>
         )}
         <Button
           className="lg:mt-auto"
           disabled={!start || outside}
           onClick={() => navigate({ to: '/plan' })}
         >
-          Plan a route from here
+          {t('map.plan')}
         </Button>
       </div>
     </div>
