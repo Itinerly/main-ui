@@ -4,6 +4,7 @@ import { usePois } from '@/features/places'
 import { Button, IconButton } from '@/shared/ui/button'
 import { Stepper } from '@/shared/ui/field'
 import { Alert } from '@/shared/ui/notice'
+import { Page } from '@/shared/ui/page'
 import type { Problem } from './filter'
 import { PlacePicker } from './PlacePicker'
 import { maxHours } from './request'
@@ -49,7 +50,7 @@ export function PlacesStep({
   const why = problem && whyText(problem)
 
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto px-4 pt-safe pb-safe">
+    <Page>
       <header className="flex items-center gap-3">
         <IconButton icon="back" label="Back" onClick={() => navigate({ to: '/plan' })} />
         <h1 className="flex-1 text-title">Any specific places?</h1>
@@ -88,12 +89,12 @@ export function PlacesStep({
         />
       )}
 
-      <div className="mt-auto flex flex-col gap-3">
+      <div className="mt-auto flex flex-col gap-3 lg:mt-4">
         {!problem && (
           <p className="text-center text-footnote text-ink-muted">Both lists are optional.</p>
         )}
         <Button onClick={onBuild}>Build routes</Button>
       </div>
-    </div>
+    </Page>
   )
 }

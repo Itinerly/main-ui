@@ -5,6 +5,7 @@ import { todayIn } from '@/shared/lib/time'
 import { Button, IconButton } from '@/shared/ui/button'
 import { Chip } from '@/shared/ui/chip'
 import { Stepper } from '@/shared/ui/field'
+import { Page } from '@/shared/ui/page'
 import { Segmented } from '@/shared/ui/segmented'
 import { INTERESTS } from './interests'
 import { maxHours } from './request'
@@ -26,7 +27,7 @@ export function Preferences({ city }: { city: City }) {
   }
 
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto px-4 pt-safe pb-safe">
+    <Page>
       <header className="flex items-center gap-3">
         <IconButton icon="back" label="Back" onClick={() => navigate({ to: '/plan/map' })} />
         <h1 className="flex-1 text-title">Your day in {city.name}</h1>
@@ -113,11 +114,11 @@ export function Preferences({ city }: { city: City }) {
         />
       </section>
 
-      <div className="mt-auto">
+      <div className="mt-auto lg:mt-4">
         <Button disabled={!draft.startPoint} onClick={() => navigate({ to: '/plan/places' })}>
           Next
         </Button>
       </div>
-    </div>
+    </Page>
   )
 }

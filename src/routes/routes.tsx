@@ -111,7 +111,7 @@ function RoutesPage() {
       <IconButton
         icon="back"
         label={open ? 'Back to all routes' : 'Back to preferences'}
-        className="absolute top-12 left-4 bg-bg shadow-float"
+        className="absolute top-12 left-4 bg-bg shadow-float lg:top-4 lg:left-[436px]"
         onClick={() => (open ? navigate({ search: { route: selected, open: false } }) : back())}
       />
       {plan.isPending && <GeneratingSheet onCancel={back} />}

@@ -1,10 +1,11 @@
 import { Link } from '@tanstack/react-router'
 import { Alert } from '@/shared/ui/notice'
+import { Page } from '@/shared/ui/page'
 
 /** A link that leads nowhere. */
 export function DeadEnd() {
   return (
-    <div className="flex h-full flex-col gap-6 px-4 pt-safe pb-safe">
+    <Page>
       <Alert title="There is nothing at this address">The link may be old, or mistyped.</Alert>
       <Link
         to="/"
@@ -12,6 +13,6 @@ export function DeadEnd() {
       >
         Back to start
       </Link>
-    </div>
+    </Page>
   )
 }

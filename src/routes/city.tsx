@@ -5,6 +5,7 @@ import { usePlanner } from '@/features/planner'
 import { Brand } from '@/shared/ui/brand'
 import { SearchField } from '@/shared/ui/field'
 import { Icon } from '@/shared/ui/icon'
+import { Page } from '@/shared/ui/page'
 
 export const Route = createFileRoute('/city')({ component: CityPage })
 
@@ -20,7 +21,7 @@ function CityPage() {
   }
 
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto px-4 pt-safe pb-safe">
+    <Page>
       <Brand size={24} />
       <h1 className="text-large-title">Where to next?</h1>
       <SearchField
@@ -52,10 +53,10 @@ function CityPage() {
           <p className="py-4 text-callout text-ink-muted">No city has that name.</p>
         )}
       </section>
-      <p className="mt-auto text-footnote text-ink-muted">
+      <p className="mt-auto text-footnote lg:mt-4 text-ink-muted">
         No account. Your last trip is stored on this device. Map and routing providers still receive
         your requests.
       </p>
-    </div>
+    </Page>
   )
 }

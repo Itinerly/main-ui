@@ -46,7 +46,7 @@ function AreaStep({ city }: { city: City }) {
         />
       </MapView>
 
-      <header className="absolute inset-x-0 top-0 flex items-center gap-3 px-4 pt-safe">
+      <header className="absolute inset-x-0 top-0 flex items-center gap-3 px-4 pt-safe lg:left-[420px] lg:pt-4">
         <IconButton
           icon="back"
           label="Back"
@@ -61,7 +61,7 @@ function AreaStep({ city }: { city: City }) {
         </span>
       </header>
 
-      <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 rounded-t-sheet bg-bg px-4 pt-4 pb-safe shadow-float">
+      <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 rounded-t-sheet bg-bg px-4 pt-4 pb-safe shadow-float lg:inset-y-0 lg:right-auto lg:w-[420px] lg:overflow-y-auto lg:rounded-none lg:px-6 lg:pt-16">
         {selected ? (
           <div className="flex items-start gap-3">
             <div className="flex-1">
@@ -91,11 +91,11 @@ function AreaStep({ city }: { city: City }) {
               {start?.name ?? 'tap the map to set it'}
             </p>
             <p className="text-footnote text-ink-muted">
-              Tap the map or drag the pin. Your day ends where it starts.
+              Click or tap the map, or drag the pin. Your day ends where it starts.
             </p>
           </>
         )}
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0">
           {city.startPoints.map((point) => (
             <Chip
               key={point.name}
@@ -112,7 +112,11 @@ function AreaStep({ city }: { city: City }) {
             Routes are planned inside {city.name}. Move the pin closer to the centre.
           </Alert>
         )}
-        <Button disabled={!start || outside} onClick={() => navigate({ to: '/plan' })}>
+        <Button
+          className="lg:mt-auto"
+          disabled={!start || outside}
+          onClick={() => navigate({ to: '/plan' })}
+        >
           Plan a route from here
         </Button>
       </div>

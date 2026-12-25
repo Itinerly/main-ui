@@ -1,6 +1,7 @@
 import { ApiError } from '@/api'
 import { Button, IconButton } from '@/shared/ui/button'
 import { Alert } from '@/shared/ui/notice'
+import { Page } from '@/shared/ui/page'
 
 /** The backend could not plan: what happened, and what to do next. */
 export function PlanError({
@@ -25,12 +26,12 @@ export function PlanError({
             ? 'Too many requests from this device. Wait a minute and try again.'
             : (api?.detail ?? 'Try again.')
   return (
-    <div className="flex h-full flex-col gap-6 px-4 pt-safe pb-safe">
+    <Page>
       <IconButton icon="back" label="Back" onClick={onBack} />
       <Alert title={title}>{detail}</Alert>
-      <div className="mt-auto">
+      <div className="mt-auto lg:mt-4">
         <Button onClick={onRetry}>Try again</Button>
       </div>
-    </div>
+    </Page>
   )
 }

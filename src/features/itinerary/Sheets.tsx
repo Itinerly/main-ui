@@ -11,12 +11,12 @@ import type { Hop, Route } from './model'
 import { routeLetter } from './names'
 import { routeSummary } from './summary'
 
-/** The panel that rises from the bottom of the map. */
+/** The panel that rises from the bottom of the map; on desktop it is a column at its left. */
 export function Sheet({ className, ...rest }: ComponentProps<'div'>) {
   return (
     <div
       className={cn(
-        'absolute inset-x-0 bottom-0 flex flex-col gap-2 rounded-t-sheet bg-bg px-4 pt-4 pb-safe shadow-float',
+        'absolute inset-x-0 bottom-0 flex flex-col gap-2 rounded-t-sheet bg-bg px-4 pt-4 pb-safe shadow-float lg:inset-y-0 lg:right-auto lg:w-[420px] lg:overflow-y-auto lg:rounded-none lg:px-6 lg:pt-16',
         className,
       )}
       {...rest}
@@ -27,7 +27,7 @@ export function Sheet({ className, ...rest }: ComponentProps<'div'>) {
 /** Routes are being built. */
 export function GeneratingSheet({ onCancel }: { onCancel: () => void }) {
   return (
-    <Sheet role="status" className="items-center gap-2 pt-2 text-center">
+    <Sheet role="status" className="items-center gap-2 pt-2 text-center lg:justify-center">
       <RouteLoader />
       <div className="text-headline">Building routes</div>
       <p className="text-callout text-ink-muted">Checking opening hours and walking times.</p>
@@ -137,7 +137,7 @@ export function TimelineSheet({
   const color = routeColor(index)
   const clock = (iso: string) => formatClock(iso, timezone)
   return (
-    <Sheet className="top-[236px] gap-3 overflow-hidden">
+    <Sheet className="top-[236px] gap-3 overflow-hidden lg:top-0">
       <div className="mb-1 flex items-center gap-3 rounded-card bg-surface p-3">
         <RouteBadge letter={routeLetter(index)} color={color} />
         <div>

@@ -29,7 +29,7 @@ function SavedPage() {
       <IconButton
         icon="back"
         label="Back to start"
-        className="absolute top-12 left-4 bg-bg shadow-float"
+        className="absolute top-12 left-4 bg-bg shadow-float lg:top-4 lg:left-[436px]"
         onClick={() => navigate({ to: '/' })}
       />
       <TimelineSheet

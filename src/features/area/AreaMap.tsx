@@ -5,6 +5,7 @@ import type { Poi } from '@/api'
 import type { StartPoint } from '@/features/city'
 import { type LngLat, useMainMap } from '@/features/map'
 import { currentTheme, MAP, routeColor } from '@/shared/lib/colors'
+import { PANEL_PX, useDesktop } from '@/shared/lib/layout'
 import { Icon } from '@/shared/ui/icon'
 import { droppedPin, poiCollection } from './geo'
 
@@ -78,6 +79,8 @@ export function AreaMap({
     }
   }, [map, onSelect, onStart])
 
+  const desktop = useDesktop()
+
   // Fit the city's places and the start pin once, into the part of the map the sheet leaves free.
   const fitted = useRef(false)
   useEffect(() => {
@@ -93,12 +96,14 @@ export function AreaMap({
         [Math.max(...lons), Math.max(...lats)],
       ],
       {
-        padding: { top: 96, left: 40, right: 40, bottom: SHEET_PX + 40 },
+        padding: desktop
+          ? { top: 96, left: PANEL_PX + 40, right: 40, bottom: 40 }
+          : { top: 96, left: 40, right: 40, bottom: SHEET_PX + 40 },
         maxZoom: 15,
         duration: 0,
       },
     )
-  }, [map, pois, start])
+  }, [map, pois, start, desktop])
 
   const selected = pois.find((p) => p.id === selectedId)
 

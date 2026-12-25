@@ -59,8 +59,8 @@ Biome enforces it (`noRestrictedImports` in [`biome.json`](biome.json)):
 
 ### The flow
 
-The design is a phone's, and the app keeps to it on any screen (`app/Screen.tsx` centres it at
-480 px). Screens, in order:
+The design is a phone's. Up to tablet width the app keeps to it (`app/Screen.tsx` centres it at
+480 px); from 1024 px (Tailwind `lg`) it has a desktop layout, below. Screens, in order:
 
 | Route          | Screen                                                        |
 | -------------- | ------------------------------------------------------------- |
@@ -112,8 +112,13 @@ one city (Poznań, one OpenTripPlanner graph). So, in the UI:
 
 ### Phones and wider screens
 
-There is one layout, the phone's. The routes screen puts the map under a sheet; the sheet's
+Below 1024 px the layout is the phone's. The map screens put the map under a sheet; the sheet's
 height is measured (`useHeight`) and the map fits the route into what shows above it.
+
+From 1024 px the map fills the window and the sheet becomes a 420 px panel at its left
+(`PANEL_PX` in `shared/lib/layout.ts` must match the `lg:w-[420px]` classes); the maps fit into
+the space right of it (`useDesktop`). Screens without a map use `shared/ui/page.tsx`, one
+readable column in the middle; the start page puts its picture beside the text.
 
 ### When it goes wrong
 

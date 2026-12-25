@@ -2,12 +2,14 @@ import { useEffect } from 'react'
 import { Layer, Marker, Source } from 'react-map-gl/maplibre'
 import { type LngLat, useMainMap } from '@/features/map'
 import { currentTheme, MAP, routeColor } from '@/shared/lib/colors'
+import { PANEL_PX, useDesktop } from '@/shared/lib/layout'
 import { type Route, routeCoordinates, routeLine } from './model'
 
 /**
  * The routes on the map. The one in `selected` is drawn solid with its numbered stops; the
  * others are dotted behind it, as in the design. `coveredPx` is how much of the map's bottom
- * the sheet hides, so the route is fitted into what shows.
+ * the sheet hides, so the route is fitted into what shows; on desktop the panel hides the
+ * map's left side instead.
  */
 export function RouteMap({
   routes,
@@ -22,6 +24,7 @@ export function RouteMap({
 }) {
   const map = useMainMap()
   const route = routes[selected]
+  const desktop = useDesktop()
 
   useEffect(() => {
     if (!map || !route) return
@@ -34,11 +37,13 @@ export function RouteMap({
       [Math.max(...lons), Math.max(...lats)],
     ]
     map.fitBounds(bounds, {
-      padding: { top: 110, left: 48, right: 48, bottom: coveredPx + 48 },
+      padding: desktop
+        ? { top: 80, left: PANEL_PX + 48, right: 48, bottom: 48 }
+        : { top: 110, left: 48, right: 48, bottom: coveredPx + 48 },
       maxZoom: 16,
       duration: 600,
     })
-  }, [map, route, coveredPx])
+  }, [map, route, coveredPx, desktop])
 
   const halo = MAP[currentTheme()].ground
   return (

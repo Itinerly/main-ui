@@ -15,15 +15,15 @@ const STEPS: { icon: IconName; title: string; text: string }[] = [
 ]
 
 /** The design's colour blocks with a route through them. */
-function Hero({ tall }: { tall: boolean }) {
+function Hero({ tall, side }: { tall: boolean; side?: boolean }) {
   return (
     <svg
       aria-hidden
       width="390"
-      height={tall ? 400 : 300}
-      viewBox={tall ? '0 0 390 400' : '0 80 390 300'}
-      preserveAspectRatio={tall ? 'none' : 'xMidYMid slice'}
-      className="block w-full shrink-0"
+      height={tall || side ? 400 : 300}
+      viewBox={tall || side ? '0 0 390 400' : '0 80 390 300'}
+      preserveAspectRatio={side ? 'xMidYMid slice' : tall ? 'none' : 'xMidYMid slice'}
+      className={side ? 'hidden size-full lg:block' : 'block w-full shrink-0 lg:hidden'}
     >
       <rect x="0" y="-24" width="208" height="424" rx="24" className="fill-route-a" />
       <rect x="216" y="-24" width="128" height="192" rx="24" className="fill-route-b" />
@@ -52,9 +52,13 @@ function Start() {
   const navigate = useNavigate()
   const saved = useSavedRoute((s) => s.saved)
   return (
-    <div className="flex h-full flex-col overflow-y-auto">
+    <div className="flex h-full flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
       <Hero tall={saved !== null} />
-      <div className="flex flex-1 flex-col gap-6 px-4 py-6">
+      {/* On desktop the picture is the left half, as tall as the window. */}
+      <div className="hidden lg:block lg:w-1/2 lg:shrink-0">
+        <Hero tall={false} side />
+      </div>
+      <div className="flex flex-1 flex-col gap-6 px-4 py-6 lg:mx-auto lg:w-full lg:max-w-[480px] lg:justify-center lg:overflow-y-auto">
         <div className="flex flex-col gap-2">
           <div className="mb-2 self-start">
             <Brand size={28} />
@@ -83,7 +87,7 @@ function Start() {
           </ul>
         )}
 
-        <div className="mt-auto flex flex-col gap-2">
+        <div className="mt-auto flex flex-col gap-2 lg:mt-4">
           {saved && (
             <section className="flex flex-col gap-2">
               <h2 className="text-footnote text-ink-muted">Your last route</h2>
