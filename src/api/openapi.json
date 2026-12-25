@@ -265,6 +265,17 @@
             ],
             "title": "Days"
           },
+          "end": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocationSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the day ends. Omit it to return to `start` (a round trip)."
+          },
           "end_time": {
             "anyOf": [
               {

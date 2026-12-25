@@ -201,6 +201,8 @@ export interface components {
             count: number;
             /** Days */
             days?: components["schemas"]["DaySpecSchema"][] | null;
+            /** @description Where the day ends. Omit it to return to `start` (a round trip). */
+            end?: components["schemas"]["LocationSchema"] | null;
             /** End Time */
             end_time?: string | null;
             /**

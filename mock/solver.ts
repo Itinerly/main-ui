@@ -101,6 +101,9 @@ function walkThrough(
   const endTime = request.end_time
   if (!start || !startTime || !endTime) return null
   const origin: Point = { lat: start.latitude, lon: start.longitude }
+  const finishAt: Point = request.end
+    ? { lat: request.end.latitude, lon: request.end.longitude }
+    : origin
   const offset = offsetOf(startTime)
   const begin = Date.parse(startTime)
   const finish = Date.parse(endTime)
@@ -118,7 +121,7 @@ function walkThrough(
       const there = { lat: poi.location.lat, lon: poi.location.lon }
       const toThere = hop(here, there, transit)
       const visit = poi.visit_duration?.avg_m ?? 45
-      const back = hop(there, origin, transit).minutes
+      const back = hop(there, finishAt, transit).minutes
       if (at + (toThere.minutes + visit + back) * 60_000 > finish) continue
       // Past the first three, strategies are shaken up, so more alternatives differ.
       const jitter =
@@ -141,7 +144,7 @@ function walkThrough(
   }
   if (stops.length === 0) return null
 
-  const home = hop(here, origin, transit)
+  const home = hop(here, finishAt, transit)
   const homeAt = at + home.minutes * 60_000
   const schedule = [
     {
@@ -165,14 +168,14 @@ function walkThrough(
       lon: s.poi.location.lon,
     })),
     {
-      node_id: 'start',
-      name: 'Start',
+      node_id: request.end ? 'end' : 'start',
+      name: request.end ? 'End' : 'Start',
       arrival_time: isoAt(homeAt, offset),
       departure_time: isoAt(homeAt, offset),
       visit_duration_minutes: 0,
       wait_minutes: 0,
-      lat: origin.lat,
-      lon: origin.lon,
+      lat: finishAt.lat,
+      lon: finishAt.lon,
     },
   ]
   const hops = [...stops.map((s) => s.hop), home]

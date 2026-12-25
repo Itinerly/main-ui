@@ -20,6 +20,8 @@ export interface Draft {
   /** Wall-clock `HH:MM` in the city, after the start and on the same date. */
   endTime: string
   startPoint: StartPoint | null
+  /** Where the day ends when it is not where it started; null is back at the start. */
+  endPoint: StartPoint | null
   travel: Travel
   must: PlaceRef[]
   avoid: PlaceRef[]
@@ -33,6 +35,7 @@ export const DEFAULT_DRAFT: Draft = {
   startTime: '10:00',
   endTime: '16:00',
   startPoint: null,
+  endPoint: null,
   travel: 'walking',
   must: [],
   avoid: [],
@@ -41,6 +44,9 @@ export const DEFAULT_DRAFT: Draft = {
 /** What was asked of the backend: the request, and the places the app picks routes by. */
 export interface Submitted {
   request: ItineraryRequest
+  /** What the traveller called the start and the end, for the timeline. */
+  startName: string
+  endName: string
   must: PlaceRef[]
   avoid: PlaceRef[]
 }

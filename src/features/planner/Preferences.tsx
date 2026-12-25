@@ -107,6 +107,7 @@ export function Preferences({ city }: { city: City }) {
       <StartPointField
         city={city}
         value={draft.startPoint}
+        ends={draft.endPoint !== null}
         onChange={(startPoint) => update({ startPoint })}
       />
 

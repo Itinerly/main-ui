@@ -9,6 +9,12 @@ const PATHS = {
       <circle cx="12" cy="10" r="2.5" />
     </>
   ),
+  flag: (
+    <>
+      <path d="M6 21V4" />
+      <path d="M6 5h11l-2 4 2 4H6" />
+    </>
+  ),
   search: (
     <>
       <circle cx="11" cy="11" r="7" />

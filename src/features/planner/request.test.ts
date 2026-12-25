@@ -24,6 +24,15 @@ describe('toRequest', () => {
     })
   })
 
+  test('has no end unless the day finishes elsewhere, then it has one', () => {
+    expect(toRequest(draft(), city, now)).not.toHaveProperty('end')
+    expect(
+      toRequest(draft({ endPoint: { name: 'Pin', lat: 52.41, lon: 16.93 } }), city, now),
+    ).toMatchObject({
+      end: { latitude: 52.41, longitude: 16.93 },
+    })
+  })
+
   test('has no request until there is a start point', () => {
     expect(toRequest(draft({ startPoint: null }), city, now)).toBeNull()
   })

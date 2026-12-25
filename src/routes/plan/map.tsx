@@ -9,6 +9,7 @@ import { useT } from '@/shared/i18n'
 import { Button, IconButton } from '@/shared/ui/button'
 import { Chip } from '@/shared/ui/chip'
 import { Alert } from '@/shared/ui/notice'
+import { Segmented } from '@/shared/ui/segmented'
 
 export const Route = createFileRoute('/plan/map')({ component: MapPage })
 
@@ -21,8 +22,8 @@ function MapPage() {
 
 /**
  * Screen 2 of the flow: the city's places on a map. The traveller sees what there is, puts the
- * start pin where the day begins, and goes on to say what they like. The solver takes one point
- * and the day ends back at it, so there is one pin, not two.
+ * start pin where the day begins, and goes on to say what they like. The day ends back at the
+ * start unless the traveller asks to finish elsewhere, which adds a second pin.
  */
 function AreaStep({ city }: { city: City }) {
   const t = useT()
@@ -31,10 +32,29 @@ function AreaStep({ city }: { city: City }) {
   const pois = usePois(city)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const start = draft.startPoint
+  const end = draft.endPoint
+  // A tap on the map or a chip moves this pin; only 'end' once there is an end pin.
+  const [placing, setPlacing] = useState<'start' | 'end'>('start')
+  const active = end ? placing : 'start'
   const selected = pois?.find((p) => p.id === selectedId)
   const outside = start !== null && !isInsideCity(city, start)
+  const endOutside = end !== null && !isInsideCity(city, end)
 
   const setStart = useCallback((startPoint: StartPoint) => update({ startPoint }), [update])
+  const setEnd = useCallback((endPoint: StartPoint) => update({ endPoint }), [update])
+  const setActive = active === 'end' ? setEnd : setStart
+
+  const finishElsewhere = (elsewhere: boolean) => {
+    if (!elsewhere) {
+      update({ endPoint: null })
+      setPlacing('start')
+      return
+    }
+    // The new pin starts next to the start, ready to be moved.
+    if (start)
+      update({ endPoint: { name: t('map.newPin'), lat: start.lat + 0.004, lon: start.lon } })
+    setPlacing('end')
+  }
 
   return (
     <div className="relative size-full">
@@ -42,8 +62,11 @@ function AreaStep({ city }: { city: City }) {
         <AreaMap
           pois={pois ?? []}
           start={start}
+          end={end}
+          placing={active}
           selectedId={selectedId}
           onStart={setStart}
+          onEnd={setEnd}
           onSelect={setSelectedId}
         />
       </MapView>
@@ -77,14 +100,14 @@ function AreaStep({ city }: { city: City }) {
             <Button
               variant="quiet"
               onClick={() =>
-                setStart({
+                setActive({
                   name: placeName(selected, t.lang),
                   lat: selected.location.lat,
                   lon: selected.location.lon,
                 })
               }
             >
-              {t('map.startHere')}
+              {active === 'end' ? t('map.endHere') : t('map.startHere')}
             </Button>
             <IconButton
               icon="close"
@@ -94,11 +117,43 @@ function AreaStep({ city }: { city: City }) {
           </div>
         ) : (
           <>
-            <p className="text-callout">
-              <span className="text-headline">{t('map.startAndEnd')}</span>
-              {start?.name ?? t('map.tapToSet')}
+            <Segmented<'back' | 'elsewhere'>
+              label={t('map.endsWhere')}
+              value={end ? 'elsewhere' : 'back'}
+              options={[
+                { value: 'back', label: t('map.backAtStart') },
+                { value: 'elsewhere', label: t('map.elsewhere') },
+              ]}
+              onChange={(value) => finishElsewhere(value === 'elsewhere')}
+            />
+            {end ? (
+              <>
+                <Segmented<'start' | 'end'>
+                  label={t('map.pinToMove')}
+                  value={active}
+                  options={[
+                    { value: 'start', label: t('common.start') },
+                    { value: 'end', label: t('common.end') },
+                  ]}
+                  onChange={setPlacing}
+                />
+                <p className="text-callout">
+                  <span className="text-headline">{t('map.startLabel')}</span>
+                  {start?.name ?? t('map.tapToSet')}
+                  <br />
+                  <span className="text-headline">{t('map.endLabel')}</span>
+                  {end.name}
+                </p>
+              </>
+            ) : (
+              <p className="text-callout">
+                <span className="text-headline">{t('map.startAndEnd')}</span>
+                {start?.name ?? t('map.tapToSet')}
+              </p>
+            )}
+            <p className="text-footnote text-ink-muted">
+              {t('map.hintPins', { pin: active === 'end' ? t('common.end') : t('common.start') })}
             </p>
-            <p className="text-footnote text-ink-muted">{t('map.hint')}</p>
           </>
         )}
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0">
@@ -106,22 +161,22 @@ function AreaStep({ city }: { city: City }) {
             <Chip
               key={point.name}
               className="shrink-0"
-              pressed={start?.name === point.name}
-              onClick={() => setStart(point)}
+              pressed={(active === 'end' ? end : start)?.name === point.name}
+              onClick={() => setActive(point)}
             >
               {point.name}
             </Chip>
           ))}
         </div>
-        {outside && (
+        {(outside || endOutside) && (
           <Alert title={t('map.tooFar.title')}>{t('map.tooFar.text', { city: city.name })}</Alert>
         )}
         <Button
           className="lg:mt-auto"
-          disabled={!start || outside}
+          disabled={!start || outside || endOutside}
           onClick={() => navigate({ to: '/plan' })}
         >
-          {t('map.plan')}
+          {end ? t('map.planRoute') : t('map.plan')}
         </Button>
       </div>
     </div>

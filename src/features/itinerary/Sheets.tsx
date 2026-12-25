@@ -5,7 +5,7 @@ import { formatDistance, formatMinutes } from '@/shared/lib/format'
 import { formatClock } from '@/shared/lib/time'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
-import { MustStar } from '@/shared/ui/icon'
+import { Icon, type IconName, MustStar } from '@/shared/ui/icon'
 import { RouteLoader } from '@/shared/ui/loader'
 import { RouteBadge } from '@/shared/ui/route-badge'
 import type { Hop, Route } from './model'
@@ -119,6 +119,8 @@ export function TimelineSheet({
   name,
   index,
   timezone,
+  startName,
+  endName,
   mustIds,
   saved,
   onSave,
@@ -127,6 +129,9 @@ export function TimelineSheet({
   name: string
   index: number
   timezone: string
+  /** Where the day starts and ends: the traveller's own points, not places. */
+  startName: string
+  endName: string
   /** Places the traveller asked for, marked with a star. */
   mustIds: string[]
   saved: boolean
@@ -148,6 +153,15 @@ export function TimelineSheet({
         </div>
       </div>
       <ol className="flex-1 overflow-y-auto">
+        <li>
+          <Waypoint
+            name={startName}
+            text={t('timeline.leave', { time: clock(route.start.at) })}
+            color={color}
+            icon="pin"
+          />
+          {route.hops[0] && <HopLine hop={route.hops[0]} color={color} />}
+        </li>
         {route.stops.map((stop, i) => {
           return (
             <li key={stop.id}>
@@ -173,17 +187,52 @@ export function TimelineSheet({
                   </div>
                 </div>
               </div>
-              {route.hops[i + 1] && i < route.stops.length - 1 && (
-                <HopLine hop={route.hops[i + 1] as Hop} color={color} />
-              )}
+              {route.hops[i + 1] && <HopLine hop={route.hops[i + 1] as Hop} color={color} />}
             </li>
           )
         })}
+        <li>
+          <Waypoint
+            name={endName}
+            text={t('timeline.back', { time: clock(route.end.at) })}
+            color={color}
+            icon="pin"
+          />
+        </li>
       </ol>
       <Button onClick={onSave} disabled={saved}>
         {saved ? t('routes.saved') : t('routes.save')}
       </Button>
     </Sheet>
+  )
+}
+
+/** The day's own start or end: a ring, not a numbered stop, since it is not a place to visit. */
+function Waypoint({
+  name,
+  text,
+  color,
+  icon,
+}: {
+  name: string
+  text: string
+  color: string
+  icon: IconName
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <span
+        aria-hidden
+        style={{ borderColor: color, color }}
+        className="grid size-6 shrink-0 place-items-center rounded-chip border-2 bg-bg"
+      >
+        <Icon name={icon} size={12} />
+      </span>
+      <div className="flex-1">
+        <div className="text-headline">{name}</div>
+        <div className="text-callout text-ink-muted">{text}</div>
+      </div>
+    </div>
   )
 }
 

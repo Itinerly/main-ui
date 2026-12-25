@@ -134,6 +134,8 @@ function RoutesPage() {
           name={names[selected] ?? ''}
           index={selected}
           timezone={city.timezone}
+          startName={submitted.startName || t('common.start')}
+          endName={submitted.endName || t('common.end')}
           mustIds={submitted.must.map((p) => p.id)}
           saved={saved?.route === route}
           onSave={() =>
@@ -144,6 +146,8 @@ function RoutesPage() {
               name: names[selected] ?? '',
               index: selected,
               route,
+              startName: submitted.startName,
+              endName: submitted.endName,
             })
           }
         />
