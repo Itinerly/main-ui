@@ -41,6 +41,9 @@ export const DEFAULT_DRAFT: Draft = {
 /** What was asked of the backend: the request, and the places the app picks routes by. */
 export interface Submitted {
   request: ItineraryRequest
+  /** What the traveller called the start and the end, for the timeline. */
+  startName: string
+  endName: string
   must: PlaceRef[]
   avoid: PlaceRef[]
 }

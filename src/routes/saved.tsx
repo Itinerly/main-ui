@@ -37,6 +37,8 @@ function SavedPage() {
         name={saved.name}
         index={saved.index}
         timezone={saved.timezone}
+        startName={saved.startName ?? 'Start'}
+        endName={saved.endName ?? 'End'}
         mustIds={[]}
         saved
         onSave={() => {}}

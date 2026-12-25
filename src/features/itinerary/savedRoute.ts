@@ -11,6 +11,9 @@ export interface SavedRoute {
   /** Its place in the list it came from: picks its letter and colour. */
   index: number
   route: Route
+  /** Where the day starts and ends; routes saved before these were kept have none. */
+  startName?: string
+  endName?: string
 }
 
 interface SavedRouteState {
