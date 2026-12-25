@@ -8,7 +8,7 @@ import { Stepper } from '@/shared/ui/field'
 import { Page } from '@/shared/ui/page'
 import { Segmented } from '@/shared/ui/segmented'
 import { INTERESTS } from './interests'
-import { maxHours } from './request'
+import { canEndAfter, clampEnd, clockMinutes, earliestEnd, LATEST_END } from './request'
 import { StartPointField } from './StartPointField'
 import { type DayChoice, type Travel, usePlanner } from './store'
 
@@ -19,11 +19,12 @@ export function Preferences({ city }: { city: City }) {
   const navigate = useNavigate()
   const { draft, update } = usePlanner()
   const today = todayIn(city.timezone)
-  const longest = maxHours(draft.startTime)
+  const endAt = clampEnd(draft.startTime, draft.endTime)
 
   const setStart = (minutes: number) => {
     const startTime = addMinutesToClock(draft.startTime, minutes)
-    update({ startTime, hours: Math.min(draft.hours, maxHours(startTime)) })
+    // The end stays where the traveller put it, unless the new start has overtaken it.
+    update({ startTime, endTime: clampEnd(startTime, draft.endTime) })
   }
 
   return (
@@ -83,15 +84,17 @@ export function Preferences({ city }: { city: City }) {
           onLess={() => setStart(-STEP_MINUTES)}
           onMore={() => setStart(STEP_MINUTES)}
           lessDisabled={draft.startTime === '00:00'}
-          moreDisabled={maxHours(draft.startTime) <= 1 && draft.hours <= 1}
+          moreDisabled={!canEndAfter(addMinutesToClock(draft.startTime, STEP_MINUTES))}
         />
         <Stepper
-          label="Hours"
-          value={`${draft.hours} h`}
-          onLess={() => update({ hours: draft.hours - 1 })}
-          onMore={() => update({ hours: draft.hours + 1 })}
-          lessDisabled={draft.hours <= 1}
-          moreDisabled={draft.hours >= longest}
+          label="End at"
+          value={endAt}
+          onLess={() =>
+            update({ endTime: clampEnd(draft.startTime, addMinutesToClock(endAt, -STEP_MINUTES)) })
+          }
+          onMore={() => update({ endTime: addMinutesToClock(endAt, STEP_MINUTES) })}
+          lessDisabled={clockMinutes(endAt) <= clockMinutes(earliestEnd(draft.startTime))}
+          moreDisabled={endAt === LATEST_END}
         />
       </section>
 

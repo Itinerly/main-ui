@@ -17,7 +17,8 @@ export interface Draft {
   date: string
   /** Wall-clock `HH:MM` in the city. */
   startTime: string
-  hours: number
+  /** Wall-clock `HH:MM` in the city, after the start and on the same date. */
+  endTime: string
   startPoint: StartPoint | null
   travel: Travel
   must: PlaceRef[]
@@ -30,7 +31,7 @@ export const DEFAULT_DRAFT: Draft = {
   day: 'today',
   date: '',
   startTime: '10:00',
-  hours: 6,
+  endTime: '16:00',
   startPoint: null,
   travel: 'walking',
   must: [],
@@ -74,6 +75,12 @@ export const usePlanner = create<PlannerState>()(
       name: 'itinerly-draft',
       storage: createJSONStorage(() => sessionStorage),
       skipHydration: true,
+      // A draft kept by an older build lacks new fields: fill them from the defaults.
+      merge: (kept, current) => ({
+        ...current,
+        ...(kept as Partial<PlannerState>),
+        draft: { ...current.draft, ...(kept as Partial<PlannerState>).draft },
+      }),
     },
   ),
 )

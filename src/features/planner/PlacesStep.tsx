@@ -1,13 +1,14 @@
 import { useNavigate } from '@tanstack/react-router'
 import type { City } from '@/features/city'
 import { usePois } from '@/features/places'
+import { addMinutesToClock } from '@/shared/lib/format'
 import { Button, IconButton } from '@/shared/ui/button'
 import { Stepper } from '@/shared/ui/field'
 import { Alert } from '@/shared/ui/notice'
 import { Page } from '@/shared/ui/page'
 import type { Problem } from './filter'
 import { PlacePicker } from './PlacePicker'
-import { maxHours } from './request'
+import { clampEnd, clockMinutes, earliestEnd, LATEST_END } from './request'
 import { usePlanner } from './store'
 
 function whyText(problem: Problem): { title: string; text: string } {
@@ -25,14 +26,14 @@ function whyText(problem: Problem): { title: string; text: string } {
     case 'none':
       return {
         title: 'No route found',
-        text: 'Nothing fits those hours. Add time or start somewhere else.',
+        text: 'Nothing fits between those times. End later or start somewhere else.',
       }
   }
 }
 
 /**
  * Screen 3 of the flow: places that must be in the day and places that must not. The same screen
- * shows why no route was found (the design's error state), with the hours to change.
+ * shows why no route was found (the design's error state), with the end time to change.
  */
 export function PlacesStep({
   city,
@@ -48,6 +49,7 @@ export function PlacesStep({
   const { draft, update } = usePlanner()
   const taken = [...draft.must, ...draft.avoid].map((p) => p.id)
   const why = problem && whyText(problem)
+  const endAt = clampEnd(draft.startTime, draft.endTime)
 
   return (
     <Page>
@@ -80,12 +82,14 @@ export function PlacesStep({
 
       {problem && (
         <Stepper
-          label="Hours"
-          value={`${draft.hours} h`}
-          onLess={() => update({ hours: draft.hours - 1 })}
-          onMore={() => update({ hours: draft.hours + 1 })}
-          lessDisabled={draft.hours <= 1}
-          moreDisabled={draft.hours >= maxHours(draft.startTime)}
+          label="End at"
+          value={endAt}
+          onLess={() =>
+            update({ endTime: clampEnd(draft.startTime, addMinutesToClock(endAt, -30)) })
+          }
+          onMore={() => update({ endTime: addMinutesToClock(endAt, 30) })}
+          lessDisabled={clockMinutes(endAt) <= clockMinutes(earliestEnd(draft.startTime))}
+          moreDisabled={endAt === LATEST_END}
         />
       )}
 

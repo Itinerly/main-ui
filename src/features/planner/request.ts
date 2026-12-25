@@ -18,15 +18,28 @@ export function tripDate(draft: Draft, city: City, now = new Date()): string {
   return draft.date || today
 }
 
-/** The last clock time the day can run to: hours past the start, never into the next day. */
-export function endTime(draft: Draft): string {
-  return addMinutesToClock(draft.startTime, draft.hours * 60)
+/** The shortest day the form allows. */
+export const MIN_DAY_MINUTES = 60
+/** The last clock time a day can end at: never into the next date. */
+export const LATEST_END = '23:59'
+
+export const clockMinutes = (clock: string): number => {
+  const [hh = 0, mm = 0] = clock.split(':').map(Number)
+  return hh * 60 + mm
 }
 
-/** The longest day that still ends on the same date. */
-export function maxHours(startTime: string): number {
-  const [hh = 0, mm = 0] = startTime.split(':').map(Number)
-  return Math.max(1, Math.floor((24 * 60 - 1 - (hh * 60 + mm)) / 60))
+/** The earliest end for a start: `MIN_DAY_MINUTES` later. */
+export const earliestEnd = (startTime: string): string =>
+  addMinutesToClock(startTime, MIN_DAY_MINUTES)
+
+/** Whether a day starting at `startTime` can still be given a valid end. */
+export const canEndAfter = (startTime: string): boolean =>
+  clockMinutes(startTime) + MIN_DAY_MINUTES <= clockMinutes(LATEST_END)
+
+/** An end time held between the earliest the start allows and the end of the date. */
+export function clampEnd(startTime: string, end: string): string {
+  const earliest = earliestEnd(startTime)
+  return clockMinutes(end) < clockMinutes(earliest) ? earliest : end
 }
 
 /** The draft as the solver wants it, or null while the draft has no start point. */
@@ -38,7 +51,7 @@ export function toRequest(draft: Draft, city: City, now = new Date()): Itinerary
     city: city.slug,
     start: { latitude: start.lat, longitude: start.lon },
     start_time: zonedIso(date, draft.startTime, city.timezone),
-    end_time: zonedIso(date, endTime(draft), city.timezone),
+    end_time: zonedIso(date, clampEnd(draft.startTime, draft.endTime), city.timezone),
     interests: categoriesOf(draft.interests),
     transit: draft.travel === 'transit',
     count: draft.must.length + draft.avoid.length > 0 ? COUNT_WHEN_FILTERING : ROUTE_COUNT,

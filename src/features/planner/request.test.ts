@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { city } from '../../../test/fixtures'
-import { endTime, maxHours, ROUTE_COUNT, toRequest, tripDate } from './request'
+import { canEndAfter, clampEnd, ROUTE_COUNT, toRequest, tripDate } from './request'
 import { DEFAULT_DRAFT, type Draft } from './store'
 
 const draft = (changes: Partial<Draft> = {}): Draft => ({
@@ -50,9 +50,21 @@ describe('the day', () => {
     expect(tripDate(draft({ day: 'date', date: '2026-12-24' }), city, now)).toBe('2026-12-24')
   })
 
-  test('never runs into the next day', () => {
-    expect(endTime(draft({ startTime: '20:00', hours: 8 }))).toBe('23:59')
-    expect(maxHours('20:00')).toBe(3)
-    expect(maxHours('23:30')).toBe(1)
+  test('ends at the time asked for', () => {
+    const request = toRequest(draft({ startTime: '09:00', endTime: '18:30' }), city, now)
+    expect(request?.end_time).toBe('2026-12-08T18:30:00+01:00')
+  })
+
+  test('an end that is not an hour after the start moves to one', () => {
+    expect(clampEnd('10:00', '10:20')).toBe('11:00')
+    expect(clampEnd('10:00', '09:00')).toBe('11:00')
+    expect(clampEnd('10:00', '14:00')).toBe('14:00')
+    const request = toRequest(draft({ startTime: '15:00', endTime: '12:00' }), city, now)
+    expect(request?.end_time).toBe('2026-12-08T16:00:00+01:00')
+  })
+
+  test('a start too late in the day has no end', () => {
+    expect(canEndAfter('22:30')).toBe(true)
+    expect(canEndAfter('23:00')).toBe(false)
   })
 })
