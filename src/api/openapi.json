@@ -1,100 +1,6 @@
 {
   "components": {
     "schemas": {
-      "AreaCenterResponse": {
-        "properties": {
-          "lat": {
-            "description": "Latitude, in degrees.",
-            "title": "Lat",
-            "type": "number"
-          },
-          "lon": {
-            "description": "Longitude, in degrees.",
-            "title": "Lon",
-            "type": "number"
-          }
-        },
-        "required": [
-          "lat",
-          "lon"
-        ],
-        "title": "AreaCenterResponse",
-        "type": "object"
-      },
-      "AreaResponse": {
-        "properties": {
-          "bounds": {
-            "$ref": "#/components/schemas/BBoxResponse",
-            "description": "Bounding box of the area's boundary."
-          },
-          "center": {
-            "$ref": "#/components/schemas/AreaCenterResponse",
-            "description": "Where a map of the area opens: its boundary's centroid."
-          },
-          "country": {
-            "description": "English display name of the country the area is in, e.g. `Poland`.",
-            "title": "Country",
-            "type": "string"
-          },
-          "name": {
-            "description": "Display name.",
-            "title": "Name",
-            "type": "string"
-          },
-          "slug": {
-            "description": "The area's id: the `area` value of every other endpoint.",
-            "title": "Slug",
-            "type": "string"
-          },
-          "timezone": {
-            "description": "IANA timezone the area's opening hours and itineraries are in.",
-            "title": "Timezone",
-            "type": "string"
-          }
-        },
-        "required": [
-          "slug",
-          "name",
-          "country",
-          "timezone",
-          "center",
-          "bounds"
-        ],
-        "title": "AreaResponse",
-        "type": "object"
-      },
-      "BBoxResponse": {
-        "properties": {
-          "max_lat": {
-            "description": "Northern edge, in degrees of latitude.",
-            "title": "Max Lat",
-            "type": "number"
-          },
-          "max_lon": {
-            "description": "Eastern edge, in degrees of longitude.",
-            "title": "Max Lon",
-            "type": "number"
-          },
-          "min_lat": {
-            "description": "Southern edge, in degrees of latitude.",
-            "title": "Min Lat",
-            "type": "number"
-          },
-          "min_lon": {
-            "description": "Western edge, in degrees of longitude.",
-            "title": "Min Lon",
-            "type": "number"
-          }
-        },
-        "required": [
-          "min_lat",
-          "min_lon",
-          "max_lat",
-          "max_lon"
-        ],
-        "title": "BBoxResponse",
-        "type": "object"
-      },
       "CoordinatesResponse": {
         "properties": {
           "lat": {
@@ -130,16 +36,7 @@
         "additionalProperties": false,
         "description": "One solved day within a multi-day itinerary, as returned over HTTP.",
         "properties": {
-          "hop_routing": {
-            "description": "One per entry of `legs`: `routed` when the routing engine found the hop's legs, `unrouted` when it found none (the schedule then estimates the travel time, and there is no line to draw), and `none` after the last stop.",
-            "items": {
-              "$ref": "#/components/schemas/HopRouting"
-            },
-            "title": "Hop Routing",
-            "type": "array"
-          },
           "legs": {
-            "description": "One entry per stop in `route`: the legs from it to the next stop; `hop_routing` says why an entry is empty.",
             "items": {
               "items": {
                 "$ref": "#/components/schemas/LegSchema"
@@ -229,7 +126,6 @@
           "route",
           "schedule",
           "legs",
-          "hop_routing",
           "total_utility",
           "total_travel_time_minutes",
           "total_visit_time_minutes",
@@ -273,7 +169,6 @@
             "title": "End Longitude"
           },
           "end_time": {
-            "description": "When the day ends, after `start_time`; with a UTC offset exactly when `start_time` has one.",
             "format": "date-time",
             "title": "End Time",
             "type": "string"
@@ -298,7 +193,6 @@
             "type": "number"
           },
           "start_time": {
-            "description": "When the day starts, with a UTC offset, or without one for the area's local time (`timezone` in `GET /areas`), e.g. '2026-07-04T09:00:00'.",
             "format": "date-time",
             "title": "Start Time",
             "type": "string"
@@ -339,24 +233,13 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
-      "HopRouting": {
-        "description": "Whether the routing engine routed one hop of a route, for each entry of ``SingleDaySolution.legs``.",
-        "enum": [
-          "routed",
-          "unrouted",
-          "none"
-        ],
-        "title": "HopRouting",
-        "type": "string"
-      },
       "ItineraryRequest": {
         "additionalProperties": false,
-        "description": "A request for one-day itinerary alternatives, from ``start`` between ``start_time`` and ``end_time``.",
+        "description": "A request to generate one or more itinerary alternatives.\n\nWhen ``multi_day`` is ``False`` (default) the request behaves as a\nsingle-day request: ``start``, ``start_time`` and ``end_time`` are\nrequired and ``days`` must be omitted. When ``multi_day`` is ``True``,\n``days`` is required (each day carries its own start) and\n``start``/``start_time``/``end_time`` must be omitted.",
         "properties": {
-          "area": {
-            "description": "Slug of a served area (`GET /areas`).",
+          "city": {
             "minLength": 1,
-            "title": "Area",
+            "title": "City",
             "type": "string"
           },
           "count": {
@@ -366,11 +249,44 @@
             "title": "Count",
             "type": "integer"
           },
+          "days": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DaySpecSchema"
+                },
+                "maxItems": 5,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocationSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the day ends. Omit it to return to `start` (a round trip)."
+          },
           "end_time": {
-            "description": "When the day ends, after `start_time`; with a UTC offset exactly when `start_time` has one.",
-            "format": "date-time",
-            "title": "End Time",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Time"
           },
           "engine": {
             "const": "otp",
@@ -378,6 +294,14 @@
             "description": "Which routing engine computes travel times and legs: 'otp' is OpenTripPlanner. Send the same request with another engine, once one is added, to compare them.",
             "title": "Engine",
             "type": "string"
+          },
+          "interests": {
+            "items": {
+              "$ref": "#/components/schemas/PoiCategory"
+            },
+            "title": "Interests",
+            "type": "array",
+            "uniqueItems": true
           },
           "max_pois": {
             "default": 25,
@@ -403,19 +327,38 @@
             "title": "Min Rating",
             "type": "number"
           },
-          "preferences": {
-            "$ref": "#/components/schemas/PreferencesSchema",
-            "description": "What the traveller likes; personalizes the itineraries."
+          "multi_day": {
+            "default": false,
+            "title": "Multi Day",
+            "type": "boolean"
+          },
+          "parallel": {
+            "default": true,
+            "description": "Solve alternatives in parallel processes (CPU-bound).",
+            "title": "Parallel",
+            "type": "boolean"
           },
           "start": {
-            "$ref": "#/components/schemas/LocationSchema",
-            "description": "Where the day starts and ends."
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocationSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "start_time": {
-            "description": "When the day starts, with a UTC offset, or without one for the area's local time (`timezone` in `GET /areas`), e.g. '2026-07-04T09:00:00'.",
-            "format": "date-time",
-            "title": "Start Time",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
           },
           "transit": {
             "default": true,
@@ -438,56 +381,16 @@
           }
         },
         "required": [
-          "area",
-          "start",
-          "start_time",
-          "end_time"
+          "city"
         ],
         "title": "ItineraryRequest",
-        "type": "object"
-      },
-      "ItineraryResponse": {
-        "additionalProperties": false,
-        "description": "One-day itinerary alternatives, best first, and what personalizing the request worked out.",
-        "properties": {
-          "alternatives": {
-            "description": "Distinct itineraries, best first.",
-            "items": {
-              "$ref": "#/components/schemas/ItinerarySolutionResponse"
-            },
-            "title": "Alternatives",
-            "type": "array"
-          },
-          "personalization": {
-            "$ref": "#/components/schemas/PersonalizationSchema"
-          }
-        },
-        "required": [
-          "alternatives",
-          "personalization"
-        ],
-        "title": "ItineraryResponse",
         "type": "object"
       },
       "ItinerarySolutionResponse": {
         "additionalProperties": false,
         "description": "One solved itinerary alternative, as returned over HTTP.",
         "properties": {
-          "hop_routing": {
-            "description": "One per entry of `legs`: `routed` when the routing engine found the hop's legs, `unrouted` when it found none (the schedule then estimates the travel time, and there is no line to draw), and `none` after the last stop.",
-            "items": {
-              "$ref": "#/components/schemas/HopRouting"
-            },
-            "title": "Hop Routing",
-            "type": "array"
-          },
-          "id": {
-            "description": "Names the route by the places it visits, in order: solving the request again gives the same route the same id, so a link can find it among the new alternatives.",
-            "title": "Id",
-            "type": "string"
-          },
           "legs": {
-            "description": "One entry per stop in `route`: the legs from it to the next stop; `hop_routing` says why an entry is empty.",
             "items": {
               "items": {
                 "$ref": "#/components/schemas/LegSchema"
@@ -525,14 +428,6 @@
               "$ref": "#/components/schemas/ScheduledStopSchema"
             },
             "title": "Schedule",
-            "type": "array"
-          },
-          "skipped_must_visit": {
-            "description": "Ids of the must-visit POIs that did not fit.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Skipped Must Visit",
             "type": "array"
           },
           "solved": {
@@ -585,14 +480,11 @@
           "route",
           "schedule",
           "legs",
-          "hop_routing",
           "total_utility",
           "total_travel_time_minutes",
           "total_visit_time_minutes",
           "total_walking_time_minutes",
-          "total_transfers",
-          "id",
-          "skipped_must_visit"
+          "total_transfers"
         ],
         "title": "ItinerarySolutionResponse",
         "type": "object"
@@ -811,118 +703,6 @@
         "title": "LocationSchema",
         "type": "object"
       },
-      "MultiDayItineraryRequest": {
-        "additionalProperties": false,
-        "description": "A request for multi-day itinerary alternatives; each place is visited at most once over the trip.",
-        "properties": {
-          "area": {
-            "description": "Slug of a served area (`GET /areas`).",
-            "minLength": 1,
-            "title": "Area",
-            "type": "string"
-          },
-          "count": {
-            "default": 3,
-            "exclusiveMinimum": 0,
-            "maximum": 10,
-            "title": "Count",
-            "type": "integer"
-          },
-          "days": {
-            "description": "The trip's days, each with its own start and window.",
-            "items": {
-              "$ref": "#/components/schemas/DaySpecSchema"
-            },
-            "maxItems": 5,
-            "minItems": 1,
-            "title": "Days",
-            "type": "array"
-          },
-          "engine": {
-            "const": "otp",
-            "default": "otp",
-            "description": "Which routing engine computes travel times and legs: 'otp' is OpenTripPlanner. Send the same request with another engine, once one is added, to compare them.",
-            "title": "Engine",
-            "type": "string"
-          },
-          "max_pois": {
-            "default": 25,
-            "exclusiveMinimum": 0,
-            "maximum": 60,
-            "title": "Max Pois",
-            "type": "integer"
-          },
-          "method": {
-            "default": "heuristic",
-            "enum": [
-              "auto",
-              "milp",
-              "heuristic"
-            ],
-            "title": "Method",
-            "type": "string"
-          },
-          "min_rating": {
-            "default": 0,
-            "maximum": 5,
-            "minimum": 0,
-            "title": "Min Rating",
-            "type": "number"
-          },
-          "preferences": {
-            "$ref": "#/components/schemas/PreferencesSchema",
-            "description": "What the traveller likes; personalizes the itineraries."
-          },
-          "transit": {
-            "default": true,
-            "description": "Travel by public transport; false walks between places.",
-            "title": "Transit",
-            "type": "boolean"
-          },
-          "travel_time_limit": {
-            "anyOf": [
-              {
-                "minimum": 0,
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Optional hard cap on total travel time in minutes.",
-            "title": "Travel Time Limit"
-          }
-        },
-        "required": [
-          "area",
-          "days"
-        ],
-        "title": "MultiDayItineraryRequest",
-        "type": "object"
-      },
-      "MultiDayItineraryResponse": {
-        "additionalProperties": false,
-        "description": "Multi-day itinerary alternatives, best first, and what personalizing the request worked out.",
-        "properties": {
-          "alternatives": {
-            "description": "Distinct trips, best first.",
-            "items": {
-              "$ref": "#/components/schemas/MultiDaySolutionResponse"
-            },
-            "title": "Alternatives",
-            "type": "array"
-          },
-          "personalization": {
-            "$ref": "#/components/schemas/PersonalizationSchema"
-          }
-        },
-        "required": [
-          "alternatives",
-          "personalization"
-        ],
-        "title": "MultiDayItineraryResponse",
-        "type": "object"
-      },
       "MultiDaySolutionResponse": {
         "additionalProperties": false,
         "description": "One solved multi-day itinerary, as returned over HTTP.",
@@ -933,11 +713,6 @@
             },
             "title": "Days",
             "type": "array"
-          },
-          "id": {
-            "description": "Names the route by the places it visits, in order: solving the request again gives the same route the same id, so a link can find it among the new alternatives.",
-            "title": "Id",
-            "type": "string"
           },
           "metadata": {
             "additionalProperties": true,
@@ -954,14 +729,6 @@
               }
             ],
             "title": "Optimality Gap"
-          },
-          "skipped_must_visit": {
-            "description": "Ids of the must-visit POIs that did not fit.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Skipped Must Visit",
-            "type": "array"
           },
           "solved": {
             "default": false,
@@ -1002,33 +769,12 @@
           }
         },
         "required": [
-          "id",
           "days",
           "total_utility",
           "total_travel_time_minutes",
-          "total_visit_time_minutes",
-          "skipped_must_visit"
+          "total_visit_time_minutes"
         ],
         "title": "MultiDaySolutionResponse",
-        "type": "object"
-      },
-      "PersonalizationSchema": {
-        "additionalProperties": false,
-        "description": "What personalizing the request worked out, the same for every alternative; empty without preferences.",
-        "properties": {
-          "searches": {
-            "description": "How each of `preferences.searches` was read.",
-            "items": {
-              "$ref": "#/components/schemas/SearchOutcomeSchema"
-            },
-            "title": "Searches",
-            "type": "array"
-          }
-        },
-        "required": [
-          "searches"
-        ],
-        "title": "PersonalizationSchema",
         "type": "object"
       },
       "PoiAttributesResponse": {
@@ -1286,128 +1032,6 @@
         "title": "PoiStatisticsResponse",
         "type": "object"
       },
-      "PreferenceStrength": {
-        "description": "How the traveller feels about a category today. Neutral is the same as not rating it.\n\nHate is a soft penalty: the POI can still be visited. Never visiting a category is the separate\nhard rule ``TripPreferences.excluded_categories``.",
-        "enum": [
-          "hate",
-          "neutral",
-          "love"
-        ],
-        "title": "PreferenceStrength",
-        "type": "string"
-      },
-      "PreferencesSchema": {
-        "additionalProperties": false,
-        "description": "What the traveller likes for this trip. Every field is optional; empty means no preference.\n\nRatings and searches change how much each place is worth. Exclusions, wheelchair access and forbidden\nplaces are hard rules that are never broken. Must-visit places come before all others.",
-        "properties": {
-          "categories": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/PreferenceStrength"
-            },
-            "description": "How the traveller feels about each category: hate lowers its places' score, love raises it. A category left out is neutral.",
-            "propertyNames": {
-              "$ref": "#/components/schemas/PoiCategory"
-            },
-            "title": "Categories",
-            "type": "object"
-          },
-          "excluded_categories": {
-            "description": "Categories never to visit, even next to a loved one.",
-            "items": {
-              "$ref": "#/components/schemas/PoiCategory"
-            },
-            "title": "Excluded Categories",
-            "type": "array",
-            "uniqueItems": true
-          },
-          "forbidden": {
-            "description": "Ids of POIs never to visit.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Forbidden",
-            "type": "array"
-          },
-          "must_visit": {
-            "description": "Ids of POIs to visit before any other, at most `max_pois`. When they do not all fit, the itinerary visits as many as it can and lists the rest in `skipped_must_visit`; one that cannot be visited at all (too far, closed) is a 422.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Must Visit",
-            "type": "array"
-          },
-          "prefer_free_entry": {
-            "default": false,
-            "description": "Prefer places with free entry.",
-            "title": "Prefer Free Entry",
-            "type": "boolean"
-          },
-          "prefer_variety": {
-            "default": false,
-            "description": "Reward itineraries that cover more kinds of places.",
-            "title": "Prefer Variety",
-            "type": "boolean"
-          },
-          "require_wheelchair": {
-            "default": false,
-            "description": "Visit only places with confirmed wheelchair access.",
-            "title": "Require Wheelchair",
-            "type": "boolean"
-          },
-          "searches": {
-            "description": "What interests the traveller, in their own words ('street art'). A search the server cannot match right now is left out and reported `unavailable` in `personalization.searches`; the itineraries are planned without it.",
-            "items": {
-              "maxLength": 80,
-              "minLength": 2,
-              "type": "string"
-            },
-            "maxItems": 5,
-            "title": "Searches",
-            "type": "array"
-          }
-        },
-        "title": "PreferencesSchema",
-        "type": "object"
-      },
-      "ProblemResponse": {
-        "description": "An error, as `application/problem+json`.",
-        "properties": {
-          "detail": {
-            "description": "What went wrong, for a developer; not meant for the traveller.",
-            "title": "Detail",
-            "type": "string"
-          },
-          "details": {
-            "additionalProperties": true,
-            "description": "Structured context, when the error has any; left out otherwise.",
-            "title": "Details",
-            "type": "object"
-          },
-          "status": {
-            "description": "The HTTP status code.",
-            "title": "Status",
-            "type": "integer"
-          },
-          "title": {
-            "description": "The HTTP status phrase, e.g. 'Not Found'.",
-            "title": "Title",
-            "type": "string"
-          },
-          "type": {
-            "description": "The error's category, e.g. 'itinerly.not_found'; stable, for clients to branch on.",
-            "title": "Type",
-            "type": "string"
-          }
-        },
-        "required": [
-          "type",
-          "title",
-          "status",
-          "detail"
-        ],
-        "title": "ProblemResponse",
-        "type": "object"
-      },
       "ScheduledStopSchema": {
         "additionalProperties": false,
         "description": "A scheduled visit to an attraction (or start/end location).",
@@ -1471,46 +1095,6 @@
         ],
         "title": "ScheduledStopSchema",
         "type": "object"
-      },
-      "SearchOutcomeSchema": {
-        "additionalProperties": false,
-        "description": "How one of the traveller's searches was read.",
-        "properties": {
-          "status": {
-            "$ref": "#/components/schemas/SearchStatus",
-            "description": "`matched`: places match it and it raised their worth. `unmatched`: no place in the area matches it, so it raised nothing, e.g. nothing in Poznań matches 'cat museum'. `unavailable`: the server could not match it right now, so the itineraries were planned without it."
-          },
-          "text": {
-            "description": "The search, as sent with its whitespace collapsed.",
-            "title": "Text",
-            "type": "string"
-          },
-          "top_matches": {
-            "description": "Ids of the at most 3 POIs that match it best, best first; an itinerary need not visit them. Empty unless `matched`.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Top Matches",
-            "type": "array"
-          }
-        },
-        "required": [
-          "text",
-          "status",
-          "top_matches"
-        ],
-        "title": "SearchOutcomeSchema",
-        "type": "object"
-      },
-      "SearchStatus": {
-        "description": "What became of one of the traveller's searches.",
-        "enum": [
-          "matched",
-          "unmatched",
-          "unavailable"
-        ],
-        "title": "SearchStatus",
-        "type": "string"
       },
       "TimeWindowResponse": {
         "properties": {
@@ -1647,31 +1231,6 @@
   },
   "openapi": "3.1.0",
   "paths": {
-    "/areas": {
-      "get": {
-        "operationId": "list_areas",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/AreaResponse"
-                  },
-                  "title": "Response List Areas",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "List the areas itineraries can be planned in",
-        "tags": [
-          "areas"
-        ]
-      }
-    },
     "/health": {
       "get": {
         "operationId": "health",
@@ -1694,74 +1253,6 @@
         "summary": "Liveness check",
         "tags": [
           "health"
-        ]
-      }
-    },
-    "/pois": {
-      "get": {
-        "operationId": "list_area_pois",
-        "parameters": [
-          {
-            "description": "Slug of a served area (`GET /areas`); returns the POIs inside its boundary.",
-            "in": "query",
-            "name": "area",
-            "required": true,
-            "schema": {
-              "description": "Slug of a served area (`GET /areas`); returns the POIs inside its boundary.",
-              "title": "Area",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/PoiResponse"
-                  },
-                  "title": "Response List Area Pois",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            },
-            "description": "Area is not supported."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            },
-            "description": "The server failed, e.g. the database is unreachable."
-          }
-        },
-        "summary": "List every POI in an area",
-        "tags": [
-          "pois"
         ]
       }
     },
@@ -1832,16 +1323,6 @@
               }
             },
             "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            },
-            "description": "The server failed, e.g. the database is unreachable."
           }
         },
         "summary": "Find POIs within a radius",
@@ -1876,13 +1357,6 @@
             "description": "Successful Response"
           },
           "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            },
             "description": "No POI with this id."
           },
           "422": {
@@ -1894,16 +1368,6 @@
               }
             },
             "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            },
-            "description": "The server failed, e.g. the database is unreachable."
           }
         },
         "summary": "Get a POI by id",
@@ -1914,8 +1378,28 @@
     },
     "/solver/itinerary": {
       "post": {
-        "description": "Itinerary alternatives for one day, ordered by decreasing utility.",
+        "description": "Generate itinerary alternatives for a day window or a multi-day window.\n\nSet ``multi_day=true`` to solve a multi-day (Team Orienteering Problem)\nrequest instead of a single-day one.\n\nThis is the orchestration entrypoint: the service builds a\n:class:`~itinerly.solver.services.solver_service.SingleDaySolver` (or\n:class:`~itinerly.solver.services.solver_service.MultiDaySolver`) from the\nrequest, runs the chosen optimizer, and returns the alternatives ordered\nby decreasing utility.",
         "operationId": "solve_itinerary",
+        "parameters": [
+          {
+            "description": "Cloudflare Turnstile token solved by the browser.",
+            "in": "header",
+            "name": "X-Turnstile-Token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cloudflare Turnstile token solved by the browser.",
+              "title": "X-Turnstile-Token"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -1931,146 +1415,37 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ItineraryResponse"
+                  "anyOf": [
+                    {
+                      "items": {
+                        "$ref": "#/components/schemas/ItinerarySolutionResponse"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "items": {
+                        "$ref": "#/components/schemas/MultiDaySolutionResponse"
+                      },
+                      "type": "array"
+                    }
+                  ],
+                  "title": "Response Solve Itinerary"
                 }
               }
             },
             "description": "Successful Response"
           },
           "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            },
-            "description": "Area is not supported."
+            "description": "City is not supported."
           },
           "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            },
-            "description": "The server failed, e.g. it is misconfigured or the database is unreachable."
+            "description": "Invalid itinerary request."
           },
           "502": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            },
-            "description": "The routing engine is unavailable."
-          },
-          "504": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            },
-            "description": "The routing engine did not answer in time."
+            "description": "Routing engine is unavailable."
           }
         },
-        "summary": "Generate one-day itinerary alternatives",
-        "tags": [
-          "solver"
-        ]
-      }
-    },
-    "/solver/itinerary/multi-day": {
-      "post": {
-        "description": "Multi-day itinerary alternatives, ordered by decreasing utility; each place is visited at most once.",
-        "operationId": "solve_multi_day_itinerary",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MultiDayItineraryRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MultiDayItineraryResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            },
-            "description": "Area is not supported."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            },
-            "description": "The server failed, e.g. it is misconfigured or the database is unreachable."
-          },
-          "502": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            },
-            "description": "The routing engine is unavailable."
-          },
-          "504": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponse"
-                }
-              }
-            },
-            "description": "The routing engine did not answer in time."
-          }
-        },
-        "summary": "Generate multi-day itinerary alternatives",
+        "summary": "Generate itinerary alternatives",
         "tags": [
           "solver"
         ]

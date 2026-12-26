@@ -11,13 +11,11 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CityRouteImport } from './routes/city'
-import { Route as ExploreRouteImport } from './routes/explore'
-import { Route as PlanRouteRouteImport } from './routes/plan/route'
+import { Route as RoutesRouteImport } from './routes/routes'
+import { Route as SavedRouteImport } from './routes/saved'
 import { Route as PlanIndexRouteImport } from './routes/plan/index'
+import { Route as PlanMapRouteImport } from './routes/plan/map'
 import { Route as PlanPlacesRouteImport } from './routes/plan/places'
-import { Route as PlanResultsRouteRouteImport } from './routes/plan/results/route'
-import { Route as PlanResultsIndexRouteImport } from './routes/plan/results/index'
-import { Route as PlanResultsAltRouteImport } from './routes/plan/results/$alt'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -29,113 +27,98 @@ const CityRoute = CityRouteImport.update({
   path: '/city',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ExploreRoute = ExploreRouteImport.update({
-  id: '/explore',
-  path: '/explore',
+const RoutesRoute = RoutesRouteImport.update({
+  id: '/routes',
+  path: '/routes',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PlanRouteRoute = PlanRouteRouteImport.update({
-  id: '/plan',
-  path: '/plan',
+const SavedRoute = SavedRouteImport.update({
+  id: '/saved',
+  path: '/saved',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlanIndexRoute = PlanIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => PlanRouteRoute,
+  id: '/plan/',
+  path: '/plan/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanMapRoute = PlanMapRouteImport.update({
+  id: '/plan/map',
+  path: '/plan/map',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const PlanPlacesRoute = PlanPlacesRouteImport.update({
-  id: '/places',
-  path: '/places',
-  getParentRoute: () => PlanRouteRoute,
-} as any)
-const PlanResultsRouteRoute = PlanResultsRouteRouteImport.update({
-  id: '/results',
-  path: '/results',
-  getParentRoute: () => PlanRouteRoute,
-} as any)
-const PlanResultsIndexRoute = PlanResultsIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => PlanResultsRouteRoute,
-} as any)
-const PlanResultsAltRoute = PlanResultsAltRouteImport.update({
-  id: '/$alt',
-  path: '/$alt',
-  getParentRoute: () => PlanResultsRouteRoute,
+  id: '/plan/places',
+  path: '/plan/places',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/plan': typeof PlanRouteRouteWithChildren
   '/city': typeof CityRoute
-  '/explore': typeof ExploreRoute
-  '/plan/results': typeof PlanResultsRouteRouteWithChildren
+  '/routes': typeof RoutesRoute
+  '/saved': typeof SavedRoute
+  '/plan/map': typeof PlanMapRoute
   '/plan/places': typeof PlanPlacesRoute
   '/plan/': typeof PlanIndexRoute
-  '/plan/results/$alt': typeof PlanResultsAltRoute
-  '/plan/results/': typeof PlanResultsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/city': typeof CityRoute
-  '/explore': typeof ExploreRoute
+  '/routes': typeof RoutesRoute
+  '/saved': typeof SavedRoute
+  '/plan/map': typeof PlanMapRoute
   '/plan/places': typeof PlanPlacesRoute
   '/plan': typeof PlanIndexRoute
-  '/plan/results/$alt': typeof PlanResultsAltRoute
-  '/plan/results': typeof PlanResultsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/plan': typeof PlanRouteRouteWithChildren
   '/city': typeof CityRoute
-  '/explore': typeof ExploreRoute
-  '/plan/results': typeof PlanResultsRouteRouteWithChildren
+  '/routes': typeof RoutesRoute
+  '/saved': typeof SavedRoute
+  '/plan/map': typeof PlanMapRoute
   '/plan/places': typeof PlanPlacesRoute
   '/plan/': typeof PlanIndexRoute
-  '/plan/results/$alt': typeof PlanResultsAltRoute
-  '/plan/results/': typeof PlanResultsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/plan'
     | '/city'
-    | '/explore'
-    | '/plan/results'
+    | '/routes'
+    | '/saved'
+    | '/plan/map'
     | '/plan/places'
     | '/plan/'
-    | '/plan/results/$alt'
-    | '/plan/results/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/city'
-    | '/explore'
+    | '/routes'
+    | '/saved'
+    | '/plan/map'
     | '/plan/places'
     | '/plan'
-    | '/plan/results/$alt'
-    | '/plan/results'
   id:
     | '__root__'
     | '/'
-    | '/plan'
     | '/city'
-    | '/explore'
-    | '/plan/results'
+    | '/routes'
+    | '/saved'
+    | '/plan/map'
     | '/plan/places'
     | '/plan/'
-    | '/plan/results/$alt'
-    | '/plan/results/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  PlanRouteRoute: typeof PlanRouteRouteWithChildren
   CityRoute: typeof CityRoute
-  ExploreRoute: typeof ExploreRoute
+  RoutesRoute: typeof RoutesRoute
+  SavedRoute: typeof SavedRoute
+  PlanMapRoute: typeof PlanMapRoute
+  PlanPlacesRoute: typeof PlanPlacesRoute
+  PlanIndexRoute: typeof PlanIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -154,92 +137,52 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CityRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/explore': {
-      id: '/explore'
-      path: '/explore'
-      fullPath: '/explore'
-      preLoaderRoute: typeof ExploreRouteImport
+    '/routes': {
+      id: '/routes'
+      path: '/routes'
+      fullPath: '/routes'
+      preLoaderRoute: typeof RoutesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/plan': {
-      id: '/plan'
-      path: '/plan'
-      fullPath: '/plan'
-      preLoaderRoute: typeof PlanRouteRouteImport
+    '/saved': {
+      id: '/saved'
+      path: '/saved'
+      fullPath: '/saved'
+      preLoaderRoute: typeof SavedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/plan/': {
       id: '/plan/'
-      path: '/'
+      path: '/plan'
       fullPath: '/plan/'
       preLoaderRoute: typeof PlanIndexRouteImport
-      parentRoute: typeof PlanRouteRoute
+      parentRoute: typeof rootRouteImport
+    }
+    '/plan/map': {
+      id: '/plan/map'
+      path: '/plan/map'
+      fullPath: '/plan/map'
+      preLoaderRoute: typeof PlanMapRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/plan/places': {
       id: '/plan/places'
-      path: '/places'
+      path: '/plan/places'
       fullPath: '/plan/places'
       preLoaderRoute: typeof PlanPlacesRouteImport
-      parentRoute: typeof PlanRouteRoute
-    }
-    '/plan/results': {
-      id: '/plan/results'
-      path: '/results'
-      fullPath: '/plan/results'
-      preLoaderRoute: typeof PlanResultsRouteRouteImport
-      parentRoute: typeof PlanRouteRoute
-    }
-    '/plan/results/': {
-      id: '/plan/results/'
-      path: '/'
-      fullPath: '/plan/results/'
-      preLoaderRoute: typeof PlanResultsIndexRouteImport
-      parentRoute: typeof PlanResultsRouteRoute
-    }
-    '/plan/results/$alt': {
-      id: '/plan/results/$alt'
-      path: '/$alt'
-      fullPath: '/plan/results/$alt'
-      preLoaderRoute: typeof PlanResultsAltRouteImport
-      parentRoute: typeof PlanResultsRouteRoute
+      parentRoute: typeof rootRouteImport
     }
   }
 }
 
-interface PlanResultsRouteRouteChildren {
-  PlanResultsAltRoute: typeof PlanResultsAltRoute
-  PlanResultsIndexRoute: typeof PlanResultsIndexRoute
-}
-
-const PlanResultsRouteRouteChildren: PlanResultsRouteRouteChildren = {
-  PlanResultsAltRoute: PlanResultsAltRoute,
-  PlanResultsIndexRoute: PlanResultsIndexRoute,
-}
-
-const PlanResultsRouteRouteWithChildren =
-  PlanResultsRouteRoute._addFileChildren(PlanResultsRouteRouteChildren)
-
-interface PlanRouteRouteChildren {
-  PlanResultsRouteRoute: typeof PlanResultsRouteRouteWithChildren
-  PlanPlacesRoute: typeof PlanPlacesRoute
-  PlanIndexRoute: typeof PlanIndexRoute
-}
-
-const PlanRouteRouteChildren: PlanRouteRouteChildren = {
-  PlanResultsRouteRoute: PlanResultsRouteRouteWithChildren,
-  PlanPlacesRoute: PlanPlacesRoute,
-  PlanIndexRoute: PlanIndexRoute,
-}
-
-const PlanRouteRouteWithChildren = PlanRouteRoute._addFileChildren(
-  PlanRouteRouteChildren,
-)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  PlanRouteRoute: PlanRouteRouteWithChildren,
   CityRoute: CityRoute,
-  ExploreRoute: ExploreRoute,
+  RoutesRoute: RoutesRoute,
+  SavedRoute: SavedRoute,
+  PlanMapRoute: PlanMapRoute,
+  PlanPlacesRoute: PlanPlacesRoute,
+  PlanIndexRoute: PlanIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

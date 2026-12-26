@@ -13,6 +13,14 @@ export default defineConfig(({ mode }) => {
   // `bun run dev:mock`: answer /api from recorded data, no backend needed.
   const mock = mode === 'mock'
 
+  // A Vercel build has no dev proxy, so a relative /api would hit Vercel's own SPA rewrite and
+  // answer every call with index.html (405 on POST). Fail the deploy instead of shipping that.
+  if (process.env.VERCEL && !mock && !(env.VITE_API_URL ?? process.env.VITE_API_URL)) {
+    throw new Error(
+      'VITE_API_URL is not set for this Vercel build. Set it for this environment (Terraform: Itinerly/infra, vercel_project_environment_variable).',
+    )
+  }
+
   return {
     plugins: [
       // Must run before react(): it generates src/routeTree.gen.ts from src/routes.

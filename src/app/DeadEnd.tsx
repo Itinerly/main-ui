@@ -1,22 +1,20 @@
 import { Link } from '@tanstack/react-router'
-import { buttonClass } from '@/shared/ui/button'
-import { ErrorCard } from '@/shared/ui/status-card'
+import { useT } from '@/shared/i18n'
+import { Alert } from '@/shared/ui/notice'
+import { Page } from '@/shared/ui/page'
 
-/** The page for a link that leads nowhere: why, and the way to plan a trip instead. */
-export function DeadEnd({ title, children }: { title: string; children: string }) {
+/** A link that leads nowhere. */
+export function DeadEnd() {
+  const t = useT()
   return (
-    <div className="px-4 pt-1">
-      <ErrorCard
-        className="mt-6 md:mt-24"
-        title={title}
-        actions={
-          <Link to="/plan" className={buttonClass()}>
-            Plan a trip
-          </Link>
-        }
+    <Page>
+      <Alert title={t('deadEnd.title')}>{t('deadEnd.text')}</Alert>
+      <Link
+        to="/"
+        className="mt-auto grid h-[52px] place-items-center rounded-chip bg-ink text-headline text-on-ink"
       >
-        {children}
-      </ErrorCard>
-    </div>
+        {t('deadEnd.home')}
+      </Link>
+    </Page>
   )
 }

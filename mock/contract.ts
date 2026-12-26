@@ -112,9 +112,10 @@ export function loadContract(file: URL = defaultSpec): Contract {
           }
           continue
         }
-        // Query values are strings; the mock only serves string parameters so far.
+        // Query values arrive as text; numbers are read as numbers, as FastAPI does.
+        const numeric = (param.schema as { type?: string }).type === 'number'
         const validate = validator(...op, 'parameters', String(index), 'schema')
-        if (!validate(value)) {
+        if (!validate(numeric ? Number(value) : value)) {
           for (const error of validate.errors ?? []) {
             problems.push({ ...toFieldProblem('query', error), loc: ['query', param.name] })
           }

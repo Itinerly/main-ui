@@ -1,39 +1,52 @@
-import type { ComponentProps } from 'react'
+import type { ButtonHTMLAttributes } from 'react'
 import { cn } from '@/shared/lib/utils'
-
-const BASE =
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-control text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+import { Icon, type IconName } from './icon'
 
 const VARIANTS = {
-  default: 'bg-primary font-semibold text-primary-foreground hover:bg-primary/90',
-  outline:
-    'border border-control-border bg-transparent text-secondary-foreground hover:bg-accent hover:text-foreground',
-  secondary: 'bg-control text-secondary-foreground hover:bg-accent hover:text-foreground',
-}
+  /** The one action of a screen: the full-width pill. */
+  primary: 'h-[52px] w-full bg-ink text-on-ink',
+  quiet: 'min-h-tap bg-surface px-5 text-ink',
+} as const
 
-const SIZES = {
-  default: 'h-10 px-4 py-2 has-[>svg]:px-3',
-  sm: 'h-8 gap-1.5 px-3 has-[>svg]:px-2.5',
-  lg: 'h-11 px-[18px] text-[15px]',
-  icon: 'size-10',
-}
-
-interface ButtonLook {
-  variant?: keyof typeof VARIANTS
-  size?: keyof typeof SIZES
-  className?: string
-}
-
-/** How a button looks, for a link that should look like one. */
-export function buttonClass({ variant = 'default', size = 'default', className }: ButtonLook = {}) {
-  return cn(BASE, VARIANTS[variant], SIZES[size], className)
-}
-
+/** A pill button. */
 export function Button({
-  variant,
-  size,
+  variant = 'primary',
   className,
-  ...props
-}: ComponentProps<'button'> & ButtonLook) {
-  return <button className={buttonClass({ variant, size, className })} {...props} />
+  type = 'button',
+  ...rest
+}: { variant?: keyof typeof VARIANTS } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type={type}
+      className={cn(
+        'flex items-center justify-center gap-2 rounded-chip text-headline disabled:opacity-40',
+        VARIANTS[variant],
+        className,
+      )}
+      {...rest}
+    />
+  )
+}
+
+/** A round 44px button that holds only an icon, so it needs a name. */
+export function IconButton({
+  icon,
+  label,
+  className,
+  type = 'button',
+  ...rest
+}: { icon: IconName; label: string } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>) {
+  return (
+    <button
+      type={type}
+      aria-label={label}
+      className={cn(
+        'grid size-tap shrink-0 place-items-center rounded-chip bg-surface text-ink disabled:opacity-40',
+        className,
+      )}
+      {...rest}
+    >
+      <Icon name={icon} />
+    </button>
+  )
 }

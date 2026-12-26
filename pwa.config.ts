@@ -1,7 +1,7 @@
 import type { VitePWAOptions } from 'vite-plugin-pwa'
 
-/** The panel's colour in the dark theme, the app's own, and what the icons are drawn on. */
-const PANEL_DARK = '#1b1a18'
+/** The app's background in the light theme, behind its first paint. */
+const BACKGROUND = '#ffffff'
 
 const DAY_SECONDS = 24 * 60 * 60
 
@@ -9,10 +9,9 @@ const DAY_SECONDS = 24 * 60 * 60
  * What makes the app installable (the manifest) and lets it work without a connection (the service
  * worker). Only a build has them: a worker in the dev server would serve yesterday's code.
  *
- * The worker keeps three things: the app's own files, all of them, when it installs; the backend's
- * lists, the last ones it got; and the map, as far as it was seen or saved with a route
- * (`src/app/offline.ts`). Solved plans are not its business: they are POSTs, and the last route
- * opened is already in `localStorage`.
+ * The worker keeps three things: the app's own files, all of them, when it installs; the city's
+ * places, the last list it got; and the map, as far as it was seen. Solved plans are not its
+ * business: they are POSTs, and the saved route is already in `localStorage`.
  */
 export const pwa: Partial<VitePWAOptions> = {
   injectRegister: 'script-defer',
@@ -20,13 +19,12 @@ export const pwa: Partial<VitePWAOptions> = {
     id: '/',
     name: 'Itinerly',
     short_name: 'Itinerly',
-    description:
-      'Plan a day or more in a city, compare routes on the map, and follow yours stop by stop.',
+    description: 'Plan a day in a city, compare routes on the map, and follow yours stop by stop.',
     lang: 'en',
     start_url: '/',
     display: 'standalone',
-    theme_color: PANEL_DARK,
-    background_color: PANEL_DARK,
+    theme_color: BACKGROUND,
+    background_color: BACKGROUND,
     categories: ['travel', 'navigation'],
     icons: [
       { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
@@ -51,8 +49,8 @@ export const pwa: Partial<VitePWAOptions> = {
     navigateFallbackDenylist: [/^\/api\//],
     runtimeCaching: [
       {
-        // The cities and their places: fresh whenever the backend answers in time.
-        urlPattern: /^https?:\/\/[^?]+\/(areas|pois)(\?|$)/,
+        // The city's places: fresh whenever the backend answers in time.
+        urlPattern: /^https?:\/\/[^?]+\/pois\/nearby(\?|$)/,
         handler: 'NetworkFirst',
         options: { cacheName: 'lists', networkTimeoutSeconds: 4 },
       },

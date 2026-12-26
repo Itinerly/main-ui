@@ -4,155 +4,79 @@
 @import "maplibre-gl/dist/maplibre-gl.css";
 @import "./fonts.css";
 
-@custom-variant dark (&:is(.dark *));
-
 /*
- * Design tokens. Every colour in the app comes from here; components never hard-code one.
- * Warm dark first (the design's own palette), with a warm-neutral light counterpart.
- * Colours the map paints with live in src/shared/lib/colors.ts, and place category colours in
- * src/features/pois/categories.ts, because the map needs them as values.
+ * Design tokens, from the Itinerly app-flow design. Every colour in the app comes from here;
+ * components never hard-code one. Colours the map paints with live in src/shared/lib/colors.ts,
+ * because MapLibre cannot read CSS variables.
+ * The theme follows the device.
  */
 :root {
-  /* Surfaces, back to front: page, panel (sidebar, map frame), card, control. */
-  --background: #e9e4dc;
-  --panel: #f6f3ee;
-  --card: #fbf9f6;
-  --control: #efeae3;
-  /* Behind a segmented control; the active segment sits raised on it. */
-  --sunken: #e6e0d7;
-  --raised: #fdfbf8;
-  /* Small fills: score badges, chips, stepper buttons. */
-  --badge: #e9e3da;
-  /* An avoided interest, pressed into the panel. */
-  --avoid: #e2dcd2;
-  --foreground: #2e2a25;
-  --heading: #1d1b18;
-  --secondary-foreground: #5e5850;
-  --muted-foreground: #69635b;
-  /* As light as text can be and still have a contrast of 4.5 on what it is used on. */
-  --label: #756e65;
-  --faint: #6f6962;
-  --subtle: #66615a;
-  --link: #6e5b43;
-  --primary: #2e2a25;
-  --primary-foreground: #f6f3ee;
-  --accent: #ebe5dc;
-  --success: #4e7a58;
-  --warning: #8e6035;
-  --destructive: #b04a3c;
-  /* Lines, from faintest: panel edges, cards, controls, floating things on the map. */
-  --border: #ddd6cb;
-  --card-border: #e2dbcf;
-  --control-border: #d8d0c4;
-  --edge: #cfc7ba;
-  --divider: #e2dbcf;
-  --ring: #8a7558;
-  /* The walking rail in a timeline, and the ring of a start or end marker. */
-  --rail: #a69f94;
-  --marker-ring: #b5ada1;
-  /* Controls and labels floating over the map. */
-  --overlay: rgb(251 249 246 / 0.94);
-  --overlay-foreground: #3a352f;
-  /* Ink on a coloured fill (a route, a category): the fills are muted, so it is dark. */
-  --on-color: #151413;
+  --bg: #ffffff;
+  --surface: #f5f5f7;
+  --surface-raised: #ffffff;
+  --ink: #1d1d1f;
+  --ink-muted: #636368;
+  --on-ink: #ffffff;
+  --hairline: #d9d9de;
+  --control-border: #85858b;
+  --route-a: #2743d6;
+  --route-b: #c2410c;
+  --route-c: #007a6a;
+  --on-route: #ffffff;
+  --danger: #c4162a;
+  --must: #f5b301;
+  --must-edge: #b37d00;
+  --shadow-float: 0 6px 24px rgb(0 0 0 / 0.16);
 }
 
-.dark {
-  --background: #121110;
-  --panel: #1b1a18;
-  --card: #222120;
-  --control: #242220;
-  --sunken: #201f1d;
-  --raised: #2e2c29;
-  --badge: #2b2a27;
-  --avoid: #151413;
-  --foreground: #e2dbd0;
-  --heading: #e8e1d6;
-  --secondary-foreground: #aca79f;
-  --muted-foreground: #a29d96;
-  --label: #97928b;
-  --faint: #8d8881;
-  --subtle: #87827b;
-  --link: #cfc5b7;
-  --primary: #e2dbd0;
-  --primary-foreground: #1b1a18;
-  --accent: #2c2a27;
-  --success: #9dbfa2;
-  --warning: #c2956b;
-  --destructive: #d48c80;
-  --border: #2a2826;
-  --card-border: #2e2c29;
-  --control-border: #302e2b;
-  --edge: #3a3835;
-  --divider: #33312e;
-  --ring: #cfc5b7;
-  --rail: #69655f;
-  --marker-ring: #58544f;
-  --overlay: rgb(30 29 27 / 0.94);
-  --overlay-foreground: #dcd5ca;
-  --on-color: #151413;
-  color-scheme: dark;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --surface-raised: #2c2c2e;
+    --ink: #f5f5f7;
+    --ink-muted: #a1a1a6;
+    --on-ink: #000000;
+    --hairline: #38383a;
+    --control-border: #7c7c80;
+    --route-a: #8ea2ff;
+    --route-b: #ff9a5c;
+    --route-c: #3fd1bd;
+    --on-route: #000000;
+    --danger: #ff7a72;
+    --shadow-float: 0 6px 24px rgb(0 0 0 / 0.6);
+    color-scheme: dark;
+  }
 }
 
 @theme inline {
-  --font-sans: Inter, system-ui, "Segoe UI", Roboto, sans-serif;
-  --font-serif: "Instrument Serif", Georgia, serif;
-  --color-background: var(--background);
-  --color-panel: var(--panel);
-  --color-foreground: var(--foreground);
-  --color-heading: var(--heading);
-  --color-card: var(--card);
-  --color-control: var(--control);
-  --color-sunken: var(--sunken);
-  --color-raised: var(--raised);
-  --color-badge: var(--badge);
-  --color-avoid: var(--avoid);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-label: var(--label);
-  --color-faint: var(--faint);
-  --color-subtle: var(--subtle);
-  --color-link: var(--link);
-  --color-accent: var(--accent);
-  --color-success: var(--success);
-  --color-destructive: var(--destructive);
-  --color-warning: var(--warning);
-  --color-border: var(--border);
-  --color-card-border: var(--card-border);
+  --font-sans: "Schibsted Grotesk", system-ui, -apple-system, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-on-ink: var(--on-ink);
+  --color-hairline: var(--hairline);
   --color-control-border: var(--control-border);
-  --color-edge: var(--edge);
-  --color-divider: var(--divider);
-  --color-ring: var(--ring);
-  --color-rail: var(--rail);
-  --color-marker-ring: var(--marker-ring);
-  --color-overlay: var(--overlay);
-  --color-overlay-foreground: var(--overlay-foreground);
-  --color-on-color: var(--on-color);
+  --color-route-a: var(--route-a);
+  --color-route-b: var(--route-b);
+  --color-route-c: var(--route-c);
+  --color-on-route: var(--on-route);
+  --color-danger: var(--danger);
+  --color-must: var(--must);
+  --color-must-edge: var(--must-edge);
+  --shadow-float: var(--shadow-float);
   /* The radius scale, by what each step is for. `cn` knows these names too. */
-  --radius-badge: 6px;
-  --radius-segment: 7px;
-  --radius-control: 10px;
+  --radius-field: 14px;
   --radius-card: 14px;
-  --radius-panel: 18px;
+  --radius-sheet: 24px;
+  --radius-chip: 999px;
+  /* The least a finger needs. */
+  --spacing-tap: 44px;
 }
 
 @theme {
-  --animate-pin-pulse: pin-pulse 1.8s ease-out infinite;
-  @keyframes pin-pulse {
-    0% {
-      transform: scale(0.6);
-      opacity: 1;
-    }
-    100% {
-      transform: scale(2.2);
-      opacity: 0;
-    }
-  }
-  /* A route drawing itself, for paths with pathLength and stroke-dasharray of 1. Without the
-     animation (reduced motion) the whole route shows. */
-  --animate-route-draw: route-draw 2.6s ease-in-out;
   --animate-route-loop: route-draw 1.8s ease-in-out infinite;
   @keyframes route-draw {
     0% {
@@ -167,7 +91,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-hairline;
   }
   html,
   body {
@@ -178,27 +102,68 @@
     height: 100dvh;
   }
   body {
-    /* The app never scrolls as a whole, so a pull on it must not bounce or reload it. */
+    @apply bg-surface text-ink font-sans antialiased;
     overscroll-behavior: none;
-    @apply bg-background text-foreground text-sm antialiased;
-    font-variant-numeric: tabular-nums;
-    scrollbar-color: var(--edge) transparent;
-    scrollbar-width: thin;
   }
   h1,
   h2,
   h3 {
-    @apply text-heading font-semibold;
+    @apply text-ink;
   }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+
+/* The type scale of the design, by what each step is for. */
+@utility text-large-title {
+  font-size: 34px;
+  line-height: 40px;
+  font-weight: 750;
+  letter-spacing: -0.022em;
+}
+@utility text-title {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+@utility text-headline {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 650;
+  letter-spacing: -0.005em;
+}
+@utility text-body {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 400;
+}
+@utility text-callout {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 400;
+}
+@utility text-footnote {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0.005em;
 }
 
 /* The bottom of the screen is the phone's own (a home bar): what is pinned there stays above it. */
 @utility pb-safe {
-  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+}
+@utility pt-safe {
+  padding-top: max(3rem, env(safe-area-inset-top));
 }
 
-/* iOS zooms the whole page in on a focused field with smaller text than this. Outside any layer,
-   so that it beats the fields' own size. */
+/* iOS zooms the whole page in on a focused field with smaller text than this. */
 @media (pointer: coarse) {
   input,
   select,
@@ -207,47 +172,12 @@
   }
 }
 
-/* On phones the map's credits sit on the sheet's top edge, until that is up at the buttons. */
-@media (width < 48rem) {
-  .maplibregl-ctrl.maplibregl-ctrl-attrib {
-    font-size: 10.5px;
-  }
-  .maplibregl-ctrl-bottom-right {
-    bottom: min(var(--sheet-height), 100% - 110px);
-  }
-}
-
-/* The place card draws its own box; the popup only positions it. */
-.maplibregl-popup-content {
-  @apply bg-transparent p-0 shadow-none;
-}
-.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
-  border-top-color: var(--edge);
-}
-.maplibregl-popup-anchor-top .maplibregl-popup-tip {
-  border-bottom-color: var(--edge);
-}
-.maplibregl-popup-anchor-left .maplibregl-popup-tip {
-  border-right-color: var(--edge);
-}
-.maplibregl-popup-anchor-right .maplibregl-popup-tip {
-  border-left-color: var(--edge);
-}
-.maplibregl-ctrl.maplibregl-ctrl-attrib {
-  @apply bg-overlay text-label;
-}
-.maplibregl-ctrl-attrib a {
-  @apply text-label;
-}
-.dark .maplibregl-ctrl-attrib-button {
-  filter: invert(1);
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    transition-duration: 0s !important;
-    animation-duration: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

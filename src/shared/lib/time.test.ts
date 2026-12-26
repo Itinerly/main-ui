@@ -1,14 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  addDays,
-  formatClock,
-  formatDay,
-  formatDayRange,
-  todayIn,
-  weekdayIn,
-  weekdayOf,
-  zonedIso,
-} from './time'
+import { addDays, formatClock, todayIn, zonedIso } from './time'
 
 describe('zonedIso', () => {
   test('uses the winter offset in December', () => {
@@ -31,27 +22,13 @@ describe('zonedIso', () => {
 describe('wall clock helpers', () => {
   const instant = new Date('2026-12-05T23:30:00Z') // already Sunday in Warsaw
 
-  test('today and weekday follow the city, not UTC', () => {
+  test('today follows the city, not UTC', () => {
     expect(todayIn('Europe/Warsaw', instant)).toBe('2026-12-06')
-    expect(weekdayIn('Europe/Warsaw', instant)).toBe('sunday')
-  })
-
-  test('formatDay names a calendar date the same in every timezone', () => {
-    expect(formatDay('2026-12-08')).toBe('Tue 8 Dec')
   })
 
   test('days add up across months and daylight-saving switches', () => {
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01')
     expect(addDays('2026-10-24', 2)).toBe('2026-10-26')
-  })
-
-  test('weekdayOf names the weekday of a calendar date', () => {
-    expect(weekdayOf('2026-12-08')).toBe('tuesday')
-  })
-
-  test('formatDayRange names the month once, unless it changes', () => {
-    expect(formatDayRange('2026-12-11', '2026-12-13')).toBe('Fri 11 – Sun 13 Dec')
-    expect(formatDayRange('2026-12-31', '2027-01-01')).toBe('Thu 31 Dec – Fri 1 Jan')
   })
 
   test('formatClock shows city time', () => {

@@ -45,10 +45,10 @@ Each layer only uses the layers below it:
 
 ```
 routes/     thin pages: read the URL, put features together
-app/        the shell: sidebar, map panel, which map layers show where
+app/        the shell: providers, the phone-width screen, the dead end
 features/   one folder per thing the user does
 api/        generated types, a typed client, one error shape
-shared/     UI primitives, small helpers, config, theme
+shared/     UI primitives, small helpers, config
 ```
 
 Biome enforces it (`noRestrictedImports` in [`biome.json`](biome.json)):
@@ -57,182 +57,76 @@ Biome enforces it (`noRestrictedImports` in [`biome.json`](biome.json)):
 - `features/` never imports `app/` or `routes/`;
 - `api/` and `shared/` import nothing above them.
 
+### The flow
+
+The design is a phone's. Up to tablet width the app keeps to it (`app/Screen.tsx` centres it at
+480 px); from 1024 px (Tailwind `lg`) it has a desktop layout, below. Screens, in order:
+
+| Route          | Screen                                                        |
+| -------------- | ------------------------------------------------------------- |
+| `/`            | Start; offers the saved route when there is one               |
+| `/city`        | Cities                                                        |
+| `/plan`        | Preferences: interests, when, start, how to get around        |
+| `/plan/places` | Places to include and to avoid                                |
+| `/routes`      | Building, then the routes on a map, then one route's timeline |
+| `/saved`       | The saved route's timeline, without asking the backend        |
+
+`/routes?route=1&open=true` is the second route with its timeline open. Which route and whether
+it is open live in the URL; the rest is the form's draft.
+
 ### Features
 
-| Feature     | Owns                                                                                                                      |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `start`     | The start page, how planning works, the way back to the last route                                                        |
-| `planner`   | The form and its settings (`PlanSearch`, `days.ts`), the request, plan query and state, start/end pins, the planner store |
-| `itinerary` | The plan model (`model.ts`), route cards, day timelines, route lines, what is lit up                                      |
-| `pois`      | Places: categories and icons, the Explore list, the place layer and its card                                              |
-| `map`       | The one map instance, recoloured basemap, zoom buttons, small map helpers                                                 |
-| `area`      | The cities from `GET /areas`: the picker and the picked one (`useArea()`)                                                 |
-
-To add one: create `src/features/<name>/index.ts` exporting its public parts, then use it from
-a route or `app/`.
+| Feature     | Owns                                                                                                |
+| ----------- | --------------------------------------------------------------------------------------------------- |
+| `city`      | The cities the app offers, and which of them the backend can plan in (`cities.ts`)                  |
+| `places`    | The city's places (`GET /pois/nearby`, loaded once) and searching them by name                      |
+| `planner`   | The draft and its screens, the request, the plan query, the picks of must and avoid places          |
+| `itinerary` | The route model (`model.ts`), route names, the routes on the map, the three sheets, the saved route |
+| `map`       | The one MapLibre map and its basemap, recoloured to the design                                      |
 
 ### Where state lives
 
-| What                                                                         | Where                                            | Why                                 |
-| ---------------------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------- |
-| Plan settings, chosen route, day, selected place                             | The URL (TanStack Router search params, zod)     | Refresh, back and shared links work |
-| Backend answers                                                              | TanStack Query, keyed by the settings            | The same plan never solves twice    |
-| The form draft, edited day and point, plan on the map, picks, last Plan page | `usePlanner` (zustand)                           | Survives a trip to Explore          |
-| The last opened route with its plan                                          | `useLastRouteStore` (zustand, `localStorage`)    | The start page reopens it unsolved  |
-| Explore's search text                                                        | `usePlaceSearch` (zustand)                       | Shared by the list and map places   |
-| Route in view                                                                | `useRouteInView` (zustand)                       | Shared by cards and map lines       |
-| Stop in view                                                                 | `useStopInView` (zustand)                        | Shared by timeline and map          |
-| Phone sheet height                                                           | `useSheet` (zustand, per page)                   | The map keeps clear of it           |
-| Cities (slug, name, country, timezone, centre, bounds)                       | `GET /areas`, loaded by the root route           | Nothing about a city is hardcoded   |
-| Picked city                                                                  | `useAreaStore` (zustand, `localStorage`) or link | The app is in one city at a time    |
+| What                                | Where                                        | Why                                 |
+| ----------------------------------- | -------------------------------------------- | ----------------------------------- |
+| Which route, and whether it is open | The URL (TanStack Router search params, zod) | Back and refresh work               |
+| Backend answers                     | TanStack Query, keyed by the request         | The same request never solves twice |
+| The draft, and what was submitted   | `usePlanner` (zustand, `sessionStorage`)     | A refresh keeps the form            |
+| The saved route                     | `useSavedRoute` (zustand, `localStorage`)    | The start page offers it next time  |
 
-### The states of a plan
+### What the backend does not do yet
 
-A requested plan is `solving`, `failed`, `misfit` (a must-visit place cannot be visited at all) or
-`solved`. Only `planState` (`features/planner/planState.ts`) reads the plan query's `isPending`
-and `error`. The results layout (`routes/plan/results/route.tsx`) has a page per state, so its
-children only see solved plans. The map and the phone's sheet follow `useActivePlan()`.
+The backend has `GET /pois/nearby`, `GET /pois/{id}` and `POST /solver/itinerary`, and plans in
+one city (Poznań, one OpenTripPlanner graph). So, in the UI:
 
-The form's values are the planner store's `draft`; `planSearchSchema` finds its mistakes. The
-same schema checks the URL, so a bad link says so instead of guessing.
+- **Cities** are a list in `features/city/cities.ts`, with `available` for the ones the backend can
+  plan in. The others show "coming soon".
+- **Start points** are a short list per city: the backend takes coordinates and has no geocoder.
+- **Place search** filters the city's places in the browser (`features/places`).
+- **Must include and avoid** cannot be sent: the solver has no such fields. The app asks for ten
+  routes and picks the ones that have every place asked for and none to avoid
+  (`planner/filter.ts`). When none is left it says why, as the design's error screen does. Move
+  this to the request when the backend takes the fields (ITIN-9), and delete the filter.
+- **Interests** are only those the backend has categories for. Food and Shopping, in the design,
+  are left out until it has them.
+- **Travel by car** is left out: the solver knows walking and public transport only.
 
-### Days
+### Phones and wider screens
 
-A plan is one to five days in a row (`MAX_DAYS`, the backend's limit). `PlanSearch` holds the
-first `date` and `days`, one entry per day with its own start and end point, times and travel
-limit. Every other setting covers the whole trip (tagged "Whole trip" on the form).
+Below 1024 px the layout is the phone's. The map screens put the map under a sheet; the sheet's
+height is measured (`useHeight`) and the map fits the route into what shows above it.
 
-A `day` is a day index, or `null` for all days: `draftDay` on the form, `?day=` on the results.
-Editing all days overwrites every day.
-
-One day goes to `POST /solver/itinerary`, more to `/solver/itinerary/multi-day`; both become the
-same `Plan`. The one-day endpoint always ends where it starts, so a single day with its own end
-uses multi-day too (`isTripRequest`).
-
-A day without an `end` ends at its start, and the form hides that end until "Add an end point"
-(`draftEndOpen`). Removing it puts the end back at the start.
-
-An open route shows one day at a time, picked in its `DaySwitch` or on the map, with the rest of
-the trip around it. Colours tell routes apart, never days: other days are grey
-(`otherDayColor`).
-
-### Moving between pages
-
-The URL changes a moment before the page does, so everything around the page (header, sheet
-height, map layers) follows `useShownPath` (`app/shownPath.ts`), not the router's `location`.
-For the same reason pages are not code-split: a first visit would wait for a download.
-
-### Phones
-
-Below Tailwind's `md`, the sidebar is a sheet over the map (`app/sheet.ts`): `peek`, `half` or
-`full`. It starts full everywhere except a plan's results. It is dragged by its top, by elements
-marked `data-sheet-grip` (add `max-md:touch-none`), or by pulling the page down
-(`useSheetDrag`). When it rests, `useFollowSheet` recentres the map; all map moves go through
-`features/map/fit.ts`, which knows what the sheet covers.
-
-Use `md:` / `max-md:` for what only looks different, `useIsPhone` for what behaves differently.
-To try it on a phone, run `bun run preview:mock --host` and judge speed on that build, not the
-dev server.
-
-### What is in view
-
-The map highlights what you look at, never what you hover, so phones and desktops work the same
-(`features/itinerary/inView.ts`). What is in view is what the list is scrolled to
-(`useScrolledTo`) or the last thing clicked. Clicking it again opens it.
-
-The route or stop in view lights up and the map frames it; at the top of the list, the map shows
-everything. On phones, the half sheet grows a little when that lets the routes list fit
-(`sheetFit`).
-
-### Start page
-
-`/` and `/city` have the sidebar to themselves (`SidePanel`'s `bare`). Opening a route saves it
-(`lastRoute.ts`), and the start page offers it next time from cache, without solving again. Raise
-`version` in `lastRoute.ts` when `Plan` or `PlanSearch` changes shape.
-
-### The city
-
-`/city` lists the cities from `GET /areas`, between the start page and the form. `useArea()` is
-the city everything works in: the picked one, or the first. Change it only with `switchArea`,
-which drops the form, the plan on the map and Explore's search. A plan's settings name their
-city (`PlanSearch.area`), so opening a plan link switches to it; an unknown city says so.
+From 1024 px the map fills the window and the sheet becomes a 420 px panel at its left
+(`PANEL_PX` in `shared/lib/layout.ts` must match the `lg:w-[420px]` classes); the maps fit into
+the space right of it (`useDesktop`). Screens without a map use `shared/ui/page.tsx`, one
+readable column in the middle; the start page puts its picture beside the text.
 
 ### When it goes wrong
 
-| Situation                        | Use                                       |
-| -------------------------------- | ----------------------------------------- |
-| A page with nothing else to show | `ErrorCard` (`shared/ui/status-card.tsx`) |
-| A link that leads nowhere        | `DeadEnd` (`app/DeadEnd.tsx`)             |
-| A message among other content    | `Notice`                                  |
-| Must-visit places prevent a plan | `PlacesDoNotFit`                          |
-| A route leaves out must-visits   | `SkippedLine`, `SkippedNotice`            |
-
-`PlacesDoNotFit` lets the traveller remove places or lengthen the day. It doesn't guess which
-place is the problem; the backend names it. `planState` spots a misfit as a 422 with no field
-errors.
-
-Must-visit places that can each be visited, but not all together, are no misfit: the backend plans
-as many as it can and each route lists the rest (`Alternative.skipped`).
-
-### Route names
-
-The backend's routes have no names. `routeNames.ts` names each by what sets it apart: most
-sights, least walking, most parks or most museums; else a well-known place only it visits; else
-its number.
-
-### Preferences
-
-Rules (like public transport), interests, and must-visit and never-visit places are part of
-`PlanSearch`, one set for the whole trip. The form has rules (`RuleToggles`) and interests
-(`InterestChips`); "Next" leads to `/plan/places` (`PlacesStep`) to pick places and request the
-plan.
-
-Places can also be picked on their card (`PlaceActions`), and lists mark picked ones
-(`PlaceMark`). On a plan's results, picks wait in the store's `picks` until the `ReplanBar`
-solves again (`usePlacePicks` in `places.ts`). Places the rules exclude or that are closed are
-left to the backend to refuse.
-
-Searches are always sent. The backend reports each as matched, unmatched or unavailable
-(`personalization.searches`) with the places that match best, and `SearchOutcomes` shows that above
-the routes. A route need not visit those places.
-
-`max_pois` is raised to the number of must-visit places (`request.ts`), as the backend refuses
-fewer.
-
-### The map
-
-One MapLibre map lives in the shell and is never unmounted. `app/MapLayers.tsx` decides what it
-shows, based on the planner store's `active` plan: `/plan` pages set it (`showPlan`,
-`clearPlan`), Explore never does.
-
-- **No plan:** the start and end pins. Drag them, or double-click the map to move one.
-- **A plan:** its routes for the picked day or all days, with fixed pins. When comparing, each
-  line shows its card's letter (`letterSpots`); an open route also shows the picked place's card
-  (`?poi=`).
-- **Explore** adds every place on top, filtered by its search. Clicks go to places only.
-
-`app/MapPanel.tsx` adds the legend and zoom buttons. The basemap is a third-party OpenMapTiles
-style (`VITE_MAP_STYLE_*`), recoloured on load by `features/map/basemap.ts`. Layers are
-react-map-gl `<Source>` / `<Layer>` children; `RouteLayers` changes paint and filters for the
-route in view and the open day, never the data, so nothing is redrawn.
-
-### Installed and offline
-
-The app is an installable PWA. `pwa.config.ts` has the manifest and service worker, built by
-`vite-plugin-pwa`. The worker caches the app's files, the last city and place lists, and map
-files it has seen.
-
-An opened route works offline: `useLastRouteStore` saves its plan, and `useKeepOffline`
-(`app/offline.ts`) caches the places and map along it (`features/map/saveMap.ts`, about 6 MB a
-day). Planning still needs the backend.
-
-- Only a build has the worker: test with `bun run preview:mock`. A new build shows on the second
-  load, for users too.
-- Service workers need `localhost` or HTTPS, so `preview:mock --host` on a phone has none.
-- The server must send `sw.js` and `index.html` with `Cache-Control: no-cache`.
-- Code-split pages would break open tabs when a new version takes over (`skipWaiting`).
-- Icons in `public/icons` come from `public/favicon.svg` and `scripts/maskable-icon.svg`.
-  Redraw with `rsvg-convert -w 512 -h 512 <svg> -o <png>`.
+| Situation                                | Use                                                |
+| ---------------------------------------- | -------------------------------------------------- |
+| The backend cannot plan (down, 404, 429) | `PlanError`: what happened, and a way to try again |
+| No route has the places asked for        | `PlacesStep` with a `Problem` from `whyNoRoute`    |
+| A link that leads nowhere                | `DeadEnd` (`app/DeadEnd.tsx`)                      |
 
 ### The backend contract
 
@@ -243,14 +137,30 @@ Never edit either by hand; `bun run check:api` fails if they're stale.
 | File                              | Holds                                                                                 |
 | --------------------------------- | ------------------------------------------------------------------------------------- |
 | `src/api/types.ts`                | Short type names, plus fixes where the generator is wrong                             |
-| `src/api/endpoints.ts`            | One function per backend call, with no casts                                          |
+| `src/api/endpoints.ts`            | One function per backend call                                                         |
 | `src/api/errors.ts`               | Turns problem+json, FastAPI 422s and non-JSON failures into one `ApiError`            |
 | `src/features/itinerary/model.ts` | All knowledge of the response's shape; usually the only file to touch when it changes |
 
 `mock/` stands in for the backend under `bun run dev:mock`: a dev-only Vite plugin
-([`mock/api.ts`](mock/api.ts)) answers `/api` from recordings. It validates requests against the
-spec ([`mock/contract.ts`](mock/contract.ts)) and returns a 422 like the backend does, so wrong
-fields fail locally too. Its tests check every recording against the response schemas.
+([`mock/api.ts`](mock/api.ts)) answers `/api` from a list of places and a stand-in solver
+(`mock/solver.ts`). It validates requests against the spec ([`mock/contract.ts`](mock/contract.ts))
+and returns a 422 like the backend does, and its tests check what it answers against the response
+schemas.
+
+### Installed and offline
+
+The app is an installable PWA. `pwa.config.ts` has the manifest and service worker, built by
+`vite-plugin-pwa`. The worker caches the app's files, the last list of places, and map files it has
+seen. A saved route works offline: it is in `localStorage`, and `/saved` does not ask the backend.
+Planning needs the backend.
+
+- Only a build has the worker: test with `bun run preview:mock`. A new build shows on the second
+  load, for users too.
+- Service workers need `localhost` or HTTPS.
+- The server must send `sw.js` and `index.html` with `Cache-Control: no-cache`.
+- Pages are not code-split: a new version taking over (`skipWaiting`) would break open tabs.
+- Icons in `public/icons` come from `public/favicon.svg` and `scripts/maskable-icon.svg`.
+  Redraw with `rsvg-convert -w 512 -h 512 <svg> -o <png>`.
 
 ### CI
 
@@ -269,17 +179,23 @@ fields fail locally too. Its tests check every recording against the response sc
   the city. Show both in the city's timezone (`src/shared/lib/time.ts`).
 - Coordinates are GeoJSON `[lon, lat]`; the backend's `[lat, lon]` is flipped once, in
   `features/itinerary/model.ts`.
-- Corners use the radius scale in `src/styles/index.css`: `rounded-panel`, `rounded-card`,
-  `rounded-control`, `rounded-segment`, `rounded-badge`.
-- Text is Inter; Instrument Serif (`font-serif`) is for the wordmark, mode tabs and a few
-  headings. Fonts are served from `src/styles/fonts`.
-- Text contrast is at least 4.5 in both themes; `colors.test.ts` checks it. A route's colour as
-  text is `routeTextColor`.
+- Corners use the radius scale in `src/styles/index.css`: `rounded-field`, `rounded-card`,
+  `rounded-sheet`, `rounded-chip`.
+- Text is Schibsted Grotesk, one variable file for every weight, served from `src/styles/fonts`.
+  The type scale is `text-large-title` … `text-footnote` in `src/styles/index.css`.
+- Text contrast is at least 4.5 in both themes (the tokens come from the design, which checked
+  them). The theme follows the device (`prefers-color-scheme`).
 - Colours come from tokens in `src/styles/index.css`, or for the map from
-  `src/shared/lib/colors.ts` and `src/features/pois/categories.ts`. No hex or Tailwind palette
-  colours elsewhere, except in `pwa.config.ts` and `index.html`.
-- UI primitives live in `src/shared/ui`. A link that looks like a button uses `buttonClass()`.
+  `src/shared/lib/colors.ts` (MapLibre cannot read CSS variables, so keep the two in step). No hex
+  or Tailwind palette colours elsewhere, except in `pwa.config.ts`, `index.html` and the start
+  page's artwork.
+- UI primitives live in `src/shared/ui`. Controls are real `button`s and `input`s with a name, and
+  at least 44 px (`size-tap`) to touch.
 - User-facing text says what happened and what to do next.
+- Interface text is in English and Polish (`src/shared/i18n`, no library). A new string is a key in
+  `en.ts` and in `pl.ts` (a missing one fails the type check); components read it with `useT()`,
+  and a message that changes with a count has plural forms (`one`, `few`, `many`, `other` for
+  Polish). Names that come from the backend or from `cities.ts` are shown as they are.
 
 ## Configuration
 
@@ -301,5 +217,5 @@ the first render. `env.ts` and `app/queryClient.ts` are the only exceptions.
 
 `bun test` runs everything under `src/` with happy-dom. Test logic as plain functions, and
 components with Testing Library by what the user sees. Start from
-[`test/fixtures.tsx`](test/fixtures.tsx). Don't test markup, class names, or what the types
+[`test/fixtures.ts`](test/fixtures.ts). Don't test markup, class names, or what the types
 already say.

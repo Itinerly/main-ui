@@ -50,15 +50,6 @@ export function formatClock(iso: string, timeZone: string): string {
   }).format(new Date(iso))
 }
 
-type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday'
-
-/** The weekday it is in `timeZone`, lower-case, matching the backend's opening-hours keys. */
-export function weekdayIn(timeZone: string, now = new Date()): Weekday {
-  return new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'long' })
-    .format(now)
-    .toLowerCase() as Weekday
-}
-
 /** A wall-clock date as an instant at midnight UTC, so no timezone or clock change shifts it. */
 function dateAsUtc(date: string): Date {
   const [y, m, d] = date.split('-').map(Number)
@@ -70,33 +61,4 @@ export function addDays(date: string, days: number): string {
   const day = dateAsUtc(date)
   day.setUTCDate(day.getUTCDate() + days)
   return day.toISOString().slice(0, 10)
-}
-
-/** `'2026-12-08'` -> `'tuesday'`. */
-export function weekdayOf(date: string): Weekday {
-  return weekdayIn('UTC', dateAsUtc(date))
-}
-
-/** `'2026-12-08'` -> `'Tue 8 Dec'`. A wall-clock date, so no timezone shifts it. */
-export function formatDay(date: string): string {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'UTC',
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  }).formatToParts(dateAsUtc(date))
-  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
-  return `${part('weekday')} ${part('day')} ${part('month')}`
-}
-
-/** `'2026-12-08'` -> `'Tue'`. */
-export function formatWeekday(date: string): string {
-  return formatDay(date).split(' ')[0] ?? ''
-}
-
-/** `('2026-12-11', '2026-12-13')` -> `'Fri 11 – Sun 13 Dec'`, naming both months if they differ. */
-export function formatDayRange(first: string, last: string): string {
-  const [from, to] = [formatDay(first), formatDay(last)]
-  const sameMonth = first.slice(0, 7) === last.slice(0, 7)
-  return `${sameMonth ? from.split(' ').slice(0, 2).join(' ') : from} – ${to}`
 }

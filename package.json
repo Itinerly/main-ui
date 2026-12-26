@@ -16,7 +16,6 @@
     "typecheck": "tsc --noEmit",
     "gen:api": "bun scripts/gen-api.ts",
     "check:api": "bun scripts/gen-api.ts --check",
-    "record:mock": "bun scripts/record-mock.ts",
     "check": "biome ci . && tsc --noEmit && bun test && bunx --bun vite build"
   },
   "dependencies": {
