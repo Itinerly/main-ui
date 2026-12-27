@@ -1,5 +1,6 @@
-import type { ItineraryRequest } from '@/api'
+import type { ItineraryRequest, Preferences } from '@/api'
 import type { City } from '@/features/city'
+import { env } from '@/shared/config/env'
 import { addMinutesToClock } from '@/shared/lib/format'
 import { addDays, todayIn, zonedIso } from '@/shared/lib/time'
 import { categoriesOf } from './interests'
@@ -42,6 +43,14 @@ export function clampEnd(startTime: string, end: string): string {
   return clockMinutes(end) < clockMinutes(earliest) ? earliest : end
 }
 
+function toPreferences(draft: Draft): Preferences {
+  return {
+    categories: Object.fromEntries(categoriesOf(draft.interests).map((c) => [c, 'love'])),
+    must_visit: draft.must.map((p) => p.id),
+    forbidden: draft.avoid.map((p) => p.id),
+  }
+}
+
 /** Places the solver weighs; the time a solve takes grows with their square. */
 const MAX_POIS = 25
 const LIGHTER_MAX_POIS = 12
@@ -52,12 +61,18 @@ const LIGHTER_MAX_POIS = 12
  * routes, as the traveller would then be told they do not fit.
  */
 export function lighterRequest(request: ItineraryRequest, must: number): ItineraryRequest | null {
-  if (must > 0 || request.max_pois <= LIGHTER_MAX_POIS) return null
-  return { ...request, max_pois: LIGHTER_MAX_POIS }
+  if (must > 0 && !request.preferences) return null
+  const maxPois = Math.max(LIGHTER_MAX_POIS, must)
+  return maxPois < request.max_pois ? { ...request, max_pois: maxPois } : null
 }
 
 /** The draft as the solver wants it, or null while the draft has no start point. */
-export function toRequest(draft: Draft, city: City, now = new Date()): ItineraryRequest | null {
+export function toRequest(
+  draft: Draft,
+  city: City,
+  now = new Date(),
+  personalized = env.personalization,
+): ItineraryRequest | null {
   const start = draft.startPoint
   if (!start) return null
   const date = tripDate(draft, city, now)
@@ -68,9 +83,15 @@ export function toRequest(draft: Draft, city: City, now = new Date()): Itinerary
     ...(draft.endPoint && { end: { latitude: draft.endPoint.lat, longitude: draft.endPoint.lon } }),
     start_time: zonedIso(date, draft.startTime, city.timezone),
     end_time: zonedIso(date, clampEnd(draft.startTime, draft.endTime), city.timezone),
-    interests: categoriesOf(draft.interests),
+    // As interests the categories are a filter: only their places are planned. As preferences they
+    // raise a place's worth, so the two are not sent together.
+    interests: personalized ? [] : categoriesOf(draft.interests),
+    ...(personalized && { preferences: toPreferences(draft) }),
     transit: draft.travel === 'transit',
-    count: draft.must.length + draft.avoid.length > 0 ? COUNT_WHEN_FILTERING : ROUTE_COUNT,
+    count:
+      !personalized && draft.must.length + draft.avoid.length > 0
+        ? COUNT_WHEN_FILTERING
+        : ROUTE_COUNT,
     // The rest of the contract's fields, at the backend's own defaults: its types call them
     // required, as they are always present in what it describes.
     engine: 'otp',

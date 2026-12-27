@@ -3,6 +3,7 @@ import type { Route } from '@/features/itinerary'
 import type { PlaceRef } from '@/features/places'
 import { visitMinutes } from '@/features/places'
 import { ROUTE_COUNT } from './request'
+import type { Submitted } from './store'
 
 /**
  * The backend has no must-visit or never-visit places yet, so the app picks from the routes it
@@ -21,6 +22,13 @@ export function pickRoutes(
       return wanted.every((id) => ids.has(id)) && !route.stops.some((s) => unwanted.has(s.id))
     })
     .slice(0, ROUTE_COUNT)
+}
+
+/** The routes to show: the backend's own choice when it was told the places, the app's otherwise. */
+export function routesFor(routes: Route[], submitted: Submitted): Route[] {
+  return submitted.request.preferences
+    ? routes.slice(0, ROUTE_COUNT)
+    : pickRoutes(routes, submitted)
 }
 
 /** Why no route is left, in the order the traveller can fix it. */

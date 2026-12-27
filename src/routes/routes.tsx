@@ -16,7 +16,7 @@ import { usePois } from '@/features/places'
 import {
   PlacesStep,
   PlanError,
-  pickRoutes,
+  routesFor,
   useBuild,
   usePlan,
   usePlanner,
@@ -56,7 +56,7 @@ function RoutesPage() {
 
   const all = plan.data
   const routes = useMemo(
-    () => (all && submitted ? pickRoutes(all, submitted) : []),
+    () => (all && submitted ? routesFor(all, submitted) : []),
     [all, submitted],
   )
   const names = useMemo(() => routeNames(routes, pois ?? [], t), [routes, pois, t])

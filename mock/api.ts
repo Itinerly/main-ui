@@ -106,7 +106,9 @@ export function handle(
   const route = ROUTES[`${method} ${path}`]
   // Starlette's answer for a route it does not have.
   if (!route) return { status: 404, contentType: 'application/json', body: { detail: 'Not Found' } }
-  const problems = mock.contract.checkRequest(method, path, query, body)
+  // The contract does not have `preferences` yet; the app sends them with VITE_PERSONALIZATION only.
+  const { preferences: _, ...known } = (body ?? {}) as Partial<ItineraryRequest>
+  const problems = mock.contract.checkRequest(method, path, query, body && known)
   return problems.length > 0 ? invalid(problems) : route(mock, query, body, [])
 }
 

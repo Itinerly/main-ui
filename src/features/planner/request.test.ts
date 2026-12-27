@@ -54,8 +54,29 @@ describe('toRequest', () => {
   })
 })
 
+describe('with personalization', () => {
+  const place = (id: string) => ({ id, name: id })
+  const asked = draft({ interests: ['museums'], must: [place('a')], avoid: [place('b')] })
+
+  test('the backend is told what is liked, asked for and avoided', () => {
+    const request = toRequest(asked, city, now, true)
+    expect(request?.preferences).toEqual({
+      categories: { museum: 'love' },
+      must_visit: ['a'],
+      forbidden: ['b'],
+    })
+    // As interests they would leave out every other place.
+    expect(request?.interests).toEqual([])
+    expect(request?.count).toBe(ROUTE_COUNT)
+  })
+
+  test('a backend without it is sent nothing it would refuse', () => {
+    expect(toRequest(asked, city, now, false)).not.toHaveProperty('preferences')
+  })
+})
+
 describe('lighterRequest', () => {
-  const request = toRequest(draft(), city, now) as ItineraryRequest
+  const request = toRequest(draft(), city, now, false) as ItineraryRequest
 
   test('is the same day with fewer places to choose from, once', () => {
     const lighter = lighterRequest(request, 0) as ItineraryRequest
