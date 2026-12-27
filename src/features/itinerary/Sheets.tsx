@@ -145,10 +145,12 @@ export function RoutesSheet({
   const t = useT()
   const desktop = useDesktop()
   const stops = routes[selected]?.stops ?? []
+  const hops = routes[selected]?.hops ?? []
+  const hopLine = (hop: Hop | undefined) =>
+    hop && <HopLine hop={hop} color={routeColor(selected)} />
   const opened = stops.find((s) => s.id === openStop)
   const row = (stop: Stop) => (
     <StopRow
-      key={stop.id}
       stop={stop}
       poi={pois.find((p) => p.id === stop.id)}
       timezone={timezone}
@@ -189,7 +191,7 @@ export function RoutesSheet({
             onClick={() => onSelect(i)}
             style={on ? { borderColor: routeColor(i) } : undefined}
             className={cn(
-              'flex min-h-16 items-center gap-3 rounded-card bg-bg p-3 text-left',
+              'flex min-h-16 shrink-0 items-center gap-3 rounded-card bg-bg p-3 text-left',
               on ? 'border-2' : 'border border-hairline',
             )}
           >
@@ -210,7 +212,17 @@ export function RoutesSheet({
       <Button className="shrink-0" onClick={onOpen}>
         {t('routes.view', { letter: routeLetter(selected) })}
       </Button>
-      {desktop && <div className="mt-2 flex flex-col gap-1">{stops.map(row)}</div>}
+      {desktop && (
+        <ol className="mt-2">
+          {stops.map((stop, i) => (
+            <li key={stop.id}>
+              {hopLine(hops[i])}
+              {row(stop)}
+            </li>
+          ))}
+          <li>{hopLine(hops[stops.length])}</li>
+        </ol>
+      )}
     </Sheet>
   )
 }

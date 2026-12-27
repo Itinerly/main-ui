@@ -1,15 +1,18 @@
 import { useMemo } from 'react'
 import { Layer, Marker, Source } from 'react-map-gl/maplibre'
-import { useT } from '@/shared/i18n'
+import { type T, useT } from '@/shared/i18n'
 import { currentTheme, MAP, routeColor } from '@/shared/lib/colors'
 import { cn } from '@/shared/lib/utils'
-import { type Route, routeCoordinates, routeLine } from './model'
+import { hopLines, type Route, routeCoordinates, routeLine } from './model'
+import { partOf } from './sketch'
+import { hopSummary } from './summary'
 import { useFit } from './useFit'
+import { pillName, usePills } from './usePills'
 
 /**
  * The routes on the map. The one in `selected` is drawn solid with its numbered stops; the
- * others are dotted behind it, as in the design. Stops carry their names where there is room, and
- * tapping one opens it (`openStop`). `coveredPx` is how much of the map's bottom
+ * others are dotted behind it, as in the design. Stops carry their names, and the ways between them
+ * their time and distance, where there is room; tapping a stop opens it (`openStop`). `coveredPx` is how much of the map's bottom
  * the sheet hides, so the route is fitted into what shows; on desktop the panel hides the
  * map's left side instead.
  */
@@ -33,7 +36,9 @@ export function RouteMap({
   const points = useMemo(() => (route ? routeCoordinates(route) : []), [route])
   useFit(points, coveredPx)
   const names = useMemo(() => stopNames(route), [route])
+  const hops = useMemo(() => hopLabels(route, t), [route, t])
   const { ground: halo, stopName } = MAP[currentTheme()]
+  const pills = usePills(routes.length, halo)
   return (
     <>
       {routes.map((r, i) => {
@@ -88,6 +93,42 @@ export function RouteMap({
               'text-color': stopName,
               'text-halo-color': halo,
               'text-halo-width': 2,
+            }}
+          />
+          {/* Unseen, as big as the pins, which are not the map's own: keeps texts from under them.
+              The last layer takes its room first. */}
+          <Layer
+            id="stop-pins-room"
+            type="symbol"
+            layout={{
+              'text-field': '00',
+              'text-font': ['Noto Sans Bold'],
+              'text-size': 22,
+              'text-allow-overlap': true,
+            }}
+            paint={{ 'text-opacity': 0 }}
+          />
+        </Source>
+      )}
+      {route && pills && (
+        <Source id="hop-labels" type="geojson" data={hops}>
+          <Layer
+            id="hop-labels"
+            // Under the layers above, which so take their room first.
+            beforeId="stop-names"
+            type="symbol"
+            layout={{
+              'text-field': ['get', 'text'],
+              'text-font': ['Noto Sans Bold'],
+              'text-size': 13,
+              'text-max-width': 20,
+              'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right'],
+              'text-radial-offset': 0.8,
+              'icon-image': pillName(selected),
+              'icon-text-fit': 'both',
+            }}
+            paint={{
+              'text-color': halo,
             }}
           />
         </Source>
@@ -150,6 +191,24 @@ function lineFeature(route: Route) {
     type: 'Feature' as const,
     properties: {},
     geometry: { type: 'LineString' as const, coordinates: routeLine(route) },
+  }
+}
+
+/** The time and distance of each hop, halfway along it. */
+function hopLabels(route: Route | undefined, t: T) {
+  const lines = route ? hopLines(route) : []
+  return {
+    type: 'FeatureCollection' as const,
+    features: (route?.hops ?? []).flatMap((hop, i) => {
+      const middle = partOf(lines[i] ?? [], 0.5).at(-1)
+      const text = hopSummary(hop, t)
+      if (!middle || !text) return []
+      return {
+        type: 'Feature' as const,
+        properties: { text },
+        geometry: { type: 'Point' as const, coordinates: middle },
+      }
+    }),
   }
 }
 

@@ -42,12 +42,13 @@ function isoAt(instant: number, offset: string): string {
 
 function hop(from: Point, to: Point, transit: boolean): { minutes: number; legs: LegResponse[] } {
   const meters = haversine(from, to) * DETOUR
-  // The path bends once, like streets do.
-  const geometry = [
-    [from.lat, from.lon],
-    [from.lat, to.lon],
-    [to.lat, to.lon],
-  ]
+  // The mock knows no streets: a slight bow, so that a hop back does not lie on the way there.
+  const geometry = Array.from({ length: 17 }, (_, i) => {
+    const along = i / 16
+    const aside = 0.12 * Math.sin(along * Math.PI)
+    const [dLat, dLon] = [to.lat - from.lat, to.lon - from.lon]
+    return [from.lat + dLat * along + dLon * aside * 0.6, from.lon + dLon * along - dLat * aside]
+  })
   const ride = transit && meters >= MIN_RIDE_METERS
   const minutes = ride
     ? RIDE_WAIT_MINUTES + meters / RIDE_METERS_PER_MINUTE

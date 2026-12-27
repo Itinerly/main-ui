@@ -161,17 +161,16 @@ export function routeCoordinates(route: Route): LngLat[] {
 }
 
 /**
- * The line a route draws on the map: the routed paths hop by hop, and a straight line across
- * any hop the backend gave no path for, so the line never has a gap.
+ * The line of each hop: the routed path, and a straight line across any hop the backend gave no
+ * path for, so that the route never has a gap.
  */
-export function routeLine(route: Route): LngLat[] {
+export function hopLines(route: Route): LngLat[][] {
   const points = [route.start.position, ...route.stops.map((s) => s.position), route.end.position]
-  const line: LngLat[] = []
-  route.hops.forEach((hop, i) => {
+  return route.hops.map((hop, i) => {
     const path = hop.legs.flatMap((leg) => leg.path)
-    const from = points[i]
-    const to = points[i + 1]
-    line.push(...(path.length > 1 ? path : [from, to].filter((p): p is LngLat => !!p)))
+    return path.length > 1 ? path : [points[i], points[i + 1]].filter((p): p is LngLat => !!p)
   })
-  return line
 }
+
+/** The line a route draws on the map, hop by hop. */
+export const routeLine = (route: Route): LngLat[] => hopLines(route).flat()

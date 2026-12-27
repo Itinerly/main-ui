@@ -1,6 +1,14 @@
 import type { T } from '@/shared/i18n'
 import { formatDistance, formatMinutes } from '@/shared/lib/format'
-import type { Route } from './model'
+import type { Hop, Route } from './model'
+
+/** `'6 min · 450 m'`: how far the next place is; null when the backend found no way to say. */
+export function hopSummary(hop: Hop, t: T): string | null {
+  if (hop.legs.length === 0) return null
+  return [formatMinutes(hop.minutes), hop.meters > 0 && formatDistance(hop.meters, t.lang)]
+    .filter(Boolean)
+    .join(' · ')
+}
 
 /** `'5 h 30 min · 6 stops · 1.3 km'`: how much there is to a route, in one line. */
 export function routeSummary(route: Route, t: T): string {
