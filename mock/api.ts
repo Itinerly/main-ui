@@ -28,7 +28,7 @@ export interface MockResponse {
 }
 
 /** Long enough to see the loading state; the real solver takes 15 s or more. */
-const SOLVE_DELAY_MS = 2500
+const SOLVE_DELAY_MS = Number(process.env.MOCK_SOLVE_MS ?? 2500)
 const SERVED_CITY = 'poznan'
 
 export function loadMock(): Mock {

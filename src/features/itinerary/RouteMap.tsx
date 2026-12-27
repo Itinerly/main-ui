@@ -1,10 +1,9 @@
-import { useEffect } from 'react'
+import { useMemo } from 'react'
 import { Layer, Marker, Source } from 'react-map-gl/maplibre'
-import { type LngLat, useMainMap } from '@/features/map'
 import { useT } from '@/shared/i18n'
 import { currentTheme, MAP, routeColor } from '@/shared/lib/colors'
-import { PANEL_PX, useDesktop } from '@/shared/lib/layout'
 import { type Route, routeCoordinates, routeLine } from './model'
+import { useFit } from './useFit'
 
 /**
  * The routes on the map. The one in `selected` is drawn solid with its numbered stops; the
@@ -24,28 +23,9 @@ export function RouteMap({
   onSelect?: (index: number) => void
 }) {
   const t = useT()
-  const map = useMainMap()
   const route = routes[selected]
-  const desktop = useDesktop()
-
-  useEffect(() => {
-    if (!map || !route) return
-    const points = routeCoordinates(route)
-    const lons = points.map(([lon]) => lon)
-    const lats = points.map(([, lat]) => lat)
-    if (points.length === 0) return
-    const bounds: [LngLat, LngLat] = [
-      [Math.min(...lons), Math.min(...lats)],
-      [Math.max(...lons), Math.max(...lats)],
-    ]
-    map.fitBounds(bounds, {
-      padding: desktop
-        ? { top: 80, left: PANEL_PX + 48, right: 48, bottom: 48 }
-        : { top: 110, left: 48, right: 48, bottom: coveredPx + 48 },
-      maxZoom: 16,
-      duration: 600,
-    })
-  }, [map, route, coveredPx, desktop])
+  const points = useMemo(() => (route ? routeCoordinates(route) : []), [route])
+  useFit(points, coveredPx)
 
   const halo = MAP[currentTheme()].ground
   return (

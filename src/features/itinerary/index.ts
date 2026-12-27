@@ -1,3 +1,4 @@
+export { GeneratingMap } from './GeneratingMap'
 export { type Route, type Stop, toRoutes } from './model'
 export { routeLetter, routeNames } from './names'
 export { RouteMap } from './RouteMap'

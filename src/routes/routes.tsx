@@ -1,9 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router'
-import { useMemo } from 'react'
+import { type ComponentProps, useMemo } from 'react'
 import { z } from 'zod'
+import type { Poi } from '@/api'
 import { cityBySlug } from '@/features/city'
 import {
+  GeneratingMap,
   GeneratingSheet,
   RouteMap,
   RoutesSheet,
@@ -14,12 +16,14 @@ import {
 import { MapView } from '@/features/map'
 import { usePois } from '@/features/places'
 import {
+  type Attempt,
   PlacesStep,
   PlanError,
   routesFor,
   useBuild,
   usePlan,
   usePlanner,
+  useProgress,
   whyNoRoute,
 } from '@/features/planner'
 import { useT } from '@/shared/i18n'
@@ -40,6 +44,19 @@ export const Route = createFileRoute('/routes')({
 
 /** The timeline's sheet starts this far from the top, as in the design. */
 const TIMELINE_TOP_PX = 236
+/** One list for all renders while the places load, so that nothing redraws for a new one. */
+const NO_POIS: Poi[] = []
+
+/** Apart from the page, so that its clock redraws the sheet and not the map. */
+function Building({
+  attempt,
+  ...rest
+}: { attempt: Attempt | null } & Pick<
+  ComponentProps<typeof GeneratingSheet>,
+  'sheetRef' | 'onCancel'
+>) {
+  return <GeneratingSheet {...useProgress(attempt)} {...rest} />
+}
 
 function RoutesPage() {
   const t = useT()
@@ -48,7 +65,7 @@ function RoutesPage() {
   const queryClient = useQueryClient()
   const { submitted, draft } = usePlanner()
   const city = cityBySlug(draft.citySlug)
-  const plan = usePlan(submitted)
+  const { plan, attempt } = usePlan(submitted)
   const pois = usePois(city ?? ({ slug: '' } as never))
   const build = useBuild(city ?? ({ slug: '' } as never))
   const { saved, save } = useSavedRoute()
@@ -94,12 +111,26 @@ function RoutesPage() {
   const selected = Math.min(search.route, Math.max(0, routes.length - 1))
   const route = routes[selected]
   const open = search.open && route !== undefined
+  const { start, end, interests, preferences } = submitted.request
+  const from = start ?? { latitude: city.centre.lat, longitude: city.centre.lon }
+  const to = end ?? from
   const covered = open ? Math.max(0, window.innerHeight - TIMELINE_TOP_PX) : sheet.height
 
   return (
     <div className="relative h-full">
       <div className="absolute inset-0">
         <MapView centre={city.centre}>
+          {plan.isPending && (
+            <GeneratingMap
+              pois={pois ?? NO_POIS}
+              categories={
+                interests?.length ? interests : Object.keys(preferences?.categories ?? {})
+              }
+              start={[from.longitude, from.latitude]}
+              end={[to.longitude, to.latitude]}
+              coveredPx={sheet.height}
+            />
+          )}
           {routes.length > 0 && (
             <RouteMap
               routes={routes}
@@ -116,7 +147,7 @@ function RoutesPage() {
         className="absolute top-12 left-4 bg-bg shadow-float lg:top-4 lg:left-[436px]"
         onClick={() => (open ? navigate({ search: { route: selected, open: false } }) : back())}
       />
-      {plan.isPending && <GeneratingSheet onCancel={back} />}
+      {plan.isPending && <Building attempt={attempt} sheetRef={sheet.ref} onCancel={back} />}
       {route && !open && (
         <RoutesSheet
           sheetRef={sheet.ref}
