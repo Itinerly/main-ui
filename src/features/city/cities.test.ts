@@ -7,7 +7,7 @@ test('finds a city without its accents', () => {
 })
 
 test('lists every city for an empty search', () => {
-  expect(searchCities('')).toHaveLength(4)
+  expect(searchCities('')).toHaveLength(7)
 })
 
 test('only Poznań can be planned in, as the backend has one routing graph', () => {
