@@ -125,6 +125,8 @@ export const en = {
   'error.generic': 'Something went wrong',
   'error.unsupportedCity': 'Itinerly cannot plan in this city yet. Pick another one.',
   'error.engineDown': 'The route planner is not answering. Try again in a minute.',
+  'error.timeout.title': 'Building routes took too long',
+  'error.timeout.text': 'Try again, or make the day shorter.',
   'error.reload': 'Reload the page and try again.',
   'error.tooMany': 'Too many requests from this device. Wait a minute and try again.',
   'error.retry': 'Try again.',

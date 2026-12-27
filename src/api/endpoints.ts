@@ -1,5 +1,5 @@
 import { client } from './client'
-import { unwrap } from './errors'
+import { ApiError, unwrap } from './errors'
 import { getTurnstileToken } from './turnstile'
 import type { ItineraryRequest, MultiDaySolutionResponse, Poi, SolutionResponse } from './types'
 
@@ -30,6 +30,20 @@ const isOneDay = (
   solution: SolutionResponse | MultiDaySolutionResponse,
 ): solution is SolutionResponse => 'schedule' in solution
 
+/** A solve cut off after this long was given up on; before it, the server could not be reached. */
+const GAVE_UP_AFTER_MS = 50_000
+
+/**
+ * A proxy that gives up on a slow solve answers without CORS headers, and a browser that does gives
+ * no answer at all. Both look like no connection (status 0), and "check your connection" would be
+ * wrong advice: how long it took, with the device online, tells them apart.
+ */
+export function asTimeout(error: unknown, elapsedMs: number, online = navigator.onLine): unknown {
+  const cutOff = error instanceof ApiError && error.status === 0
+  if (!cutOff || !online || elapsedMs < GAVE_UP_AFTER_MS) return error
+  return new ApiError({ status: 504, title: 'The server is not responding', cause: error })
+}
+
 /**
  * One day's alternatives, best first. Solving can take a minute: the backend routes every hop
  * through OpenTripPlanner.
@@ -39,8 +53,11 @@ export async function solveItinerary(
   signal?: AbortSignal,
 ): Promise<SolutionResponse[]> {
   const headers = await turnstileHeaders(signal)
+  const startedAt = Date.now()
   const solutions: (SolutionResponse | MultiDaySolutionResponse)[] = await unwrap(
     client.POST('/solver/itinerary', { body: request, headers, signal }),
-  )
+  ).catch((error: unknown) => {
+    throw asTimeout(error, Date.now() - startedAt)
+  })
   return solutions.filter(isOneDay)
 }

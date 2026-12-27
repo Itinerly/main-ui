@@ -122,11 +122,12 @@ readable column in the middle; the start page puts its picture beside the text.
 
 ### When it goes wrong
 
-| Situation                                | Use                                                |
-| ---------------------------------------- | -------------------------------------------------- |
-| The backend cannot plan (down, 404, 429) | `PlanError`: what happened, and a way to try again |
-| No route has the places asked for        | `PlacesStep` with a `Problem` from `whyNoRoute`    |
-| A link that leads nowhere                | `DeadEnd` (`app/DeadEnd.tsx`)                      |
+| Situation                                | Use                                                                 |
+| ---------------------------------------- | ------------------------------------------------------------------- |
+| The backend cannot plan (down, 404, 429) | `PlanError`: what happened, and a way to try again                  |
+| The solver ran out of time               | One more try with fewer places (`lighterRequest`), then `PlanError` |
+| No route has the places asked for        | `PlacesStep` with a `Problem` from `whyNoRoute`                     |
+| A link that leads nowhere                | `DeadEnd` (`app/DeadEnd.tsx`)                                       |
 
 ### The backend contract
 

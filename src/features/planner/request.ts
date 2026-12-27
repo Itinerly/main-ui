@@ -42,6 +42,20 @@ export function clampEnd(startTime: string, end: string): string {
   return clockMinutes(end) < clockMinutes(earliest) ? earliest : end
 }
 
+/** Places the solver weighs; the time a solve takes grows with their square. */
+const MAX_POIS = 25
+const LIGHTER_MAX_POIS = 12
+
+/**
+ * The same day with fewer places to weigh, for when the solver ran out of time: about a quarter of
+ * the travel times to look up. Null when it could lose places the app itself has to find in the
+ * routes, as the traveller would then be told they do not fit.
+ */
+export function lighterRequest(request: ItineraryRequest, must: number): ItineraryRequest | null {
+  if (must > 0 || request.max_pois <= LIGHTER_MAX_POIS) return null
+  return { ...request, max_pois: LIGHTER_MAX_POIS }
+}
+
 /** The draft as the solver wants it, or null while the draft has no start point. */
 export function toRequest(draft: Draft, city: City, now = new Date()): ItineraryRequest | null {
   const start = draft.startPoint
@@ -61,7 +75,7 @@ export function toRequest(draft: Draft, city: City, now = new Date()): Itinerary
     // required, as they are always present in what it describes.
     engine: 'otp',
     method: 'heuristic',
-    max_pois: 25,
+    max_pois: MAX_POIS,
     min_rating: 0,
     multi_day: false,
     parallel: true,
