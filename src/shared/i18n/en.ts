@@ -64,7 +64,6 @@ export const en = {
   'map.endLabel': 'End: ',
   'map.hintPins': 'Click or tap the map, or drag a pin, to move the {pin} pin.',
   'map.planRoute': 'Plan a route',
-  'map.newPin': 'Pin on the map',
   'timeline.leave': 'Leave at {time}',
   'timeline.back': 'Back at {time}',
 
@@ -112,6 +111,13 @@ export const en = {
   'places.none.title': 'No route found',
   'places.none.text': 'Nothing fits between those times. End later or start somewhere else.',
 
+  'category.beach': 'beach',
+  'category.wildlife': 'wildlife',
+  'category.amusement': 'amusement',
+  'category.sports_venue': 'sports venue',
+  'category.activity': 'activity',
+  'category.wellness': 'wellness',
+  'category.other': 'other',
   'category.historical_site': 'historical site',
   'category.landmark': 'landmark',
   'category.religious_site': 'religious site',
@@ -139,6 +145,7 @@ export const en = {
   'routes.timeLeft': 'About {seconds} s left',
   'routes.late': 'Taking longer than usual, still working',
   'routes.lighter': 'That took too long. Trying again with fewer places to choose from.',
+  'routes.leftOut': 'Did not fit: {names}',
   'routes.checking': 'Checking opening hours and walking times.',
   'routes.heading': {
     one: 'One route through {city}',
@@ -159,6 +166,17 @@ export const en = {
   'name.route': 'Route {letter}',
 
   'summary.stops': { one: '{count} stop', other: '{count} stops' },
+
+  'stop.hours': 'Open:',
+  'stop.closed': 'closed that day',
+  'stop.allDay': 'all day',
+  'stop.free': 'free entry',
+  'stop.paid': 'paid entry',
+  'stop.wheelchair.yes': 'wheelchair access',
+  'stop.wheelchair.limited': 'limited wheelchair access',
+  'stop.wheelchair.no': 'no wheelchair access',
+  'stop.children': 'good for children',
+  'stop.googleMaps': 'Open in Google Maps',
 
   'hop.walk': 'walk',
   'hop.by': 'by {vehicle}',

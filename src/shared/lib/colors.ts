@@ -37,6 +37,8 @@ export const MAP: Record<
     rail: string
     boundary: string
     label: string
+    /** Names of the route's own stops, which must read over its line: `--ink`. */
+    stopName: string
   }
 > = {
   light: {
@@ -50,6 +52,7 @@ export const MAP: Record<
     rail: '#d3d7cc',
     boundary: '#b9beb0',
     label: '#636368',
+    stopName: '#1d1d1f',
   },
   dark: {
     ground: '#16191d',
@@ -62,5 +65,6 @@ export const MAP: Record<
     rail: '#2a2f35',
     boundary: '#3d4249',
     label: '#a1a1a6',
+    stopName: '#f5f5f7',
   },
 }

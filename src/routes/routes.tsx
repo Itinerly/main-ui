@@ -1,12 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router'
-import { type ComponentProps, useMemo } from 'react'
+import { type ComponentProps, useMemo, useState } from 'react'
 import { z } from 'zod'
 import type { Poi } from '@/api'
-import { cityBySlug } from '@/features/city'
+import { cityBySlug, pointName } from '@/features/city'
 import {
   GeneratingMap,
   GeneratingSheet,
+  nameStops,
   RouteMap,
   RoutesSheet,
   routeNames,
@@ -66,6 +67,7 @@ function RoutesPage() {
   const { submitted, draft } = usePlanner()
   const city = cityBySlug(draft.citySlug)
   const { plan, attempt } = usePlan(submitted)
+  const [openStop, setOpenStop] = useState<string | null>(null)
   const pois = usePois(city ?? ({ slug: '' } as never))
   const build = useBuild(city ?? ({ slug: '' } as never))
   const { saved, save } = useSavedRoute()
@@ -76,11 +78,20 @@ function RoutesPage() {
     () => (all && submitted ? routesFor(all, submitted) : []),
     [all, submitted],
   )
+  // For showing only: what is saved, and compared with it, is the route as it came.
+  const shown = useMemo(
+    () => routes.map((r) => nameStops(r, pois ?? NO_POIS, t.lang)),
+    [routes, pois, t.lang],
+  )
   const names = useMemo(() => routeNames(routes, pois ?? [], t), [routes, pois, t])
 
   // Nothing was asked: a refresh in a new tab, or an old link.
   if (!city || !submitted) return <Navigate to="/" replace />
 
+  const select = (index: number) => {
+    setOpenStop(null)
+    navigate({ search: { route: index, open: false } })
+  }
   const back = () => navigate({ to: '/plan/places' })
 
   if (plan.isError) {
@@ -133,10 +144,12 @@ function RoutesPage() {
           )}
           {routes.length > 0 && (
             <RouteMap
-              routes={routes}
+              routes={shown}
               selected={selected}
               coveredPx={covered}
-              onSelect={(index) => navigate({ search: { route: index, open: false } })}
+              onSelect={select}
+              openStop={openStop}
+              onStop={(id) => setOpenStop(id === openStop ? null : id)}
             />
           )}
         </MapView>
@@ -151,23 +164,31 @@ function RoutesPage() {
       {route && !open && (
         <RoutesSheet
           sheetRef={sheet.ref}
-          routes={routes}
+          routes={shown}
           names={names}
           cityName={city.name}
           selected={selected}
-          onSelect={(index) => navigate({ search: { route: index, open: false } })}
+          onSelect={select}
+          pois={pois ?? NO_POIS}
+          must={submitted.must}
+          timezone={city.timezone}
+          openStop={openStop}
+          onStop={setOpenStop}
           onOpen={() => navigate({ search: { route: selected, open: true } })}
         />
       )}
       {route && open && (
         <TimelineSheet
-          route={route}
+          route={shown[selected] ?? route}
           name={names[selected] ?? ''}
           index={selected}
           timezone={city.timezone}
-          startName={submitted.startName || t('common.start')}
-          endName={submitted.endName || t('common.end')}
-          mustIds={submitted.must.map((p) => p.id)}
+          startName={pointName(submitted.startName, t.lang) || t('common.start')}
+          endName={pointName(submitted.endName, t.lang) || t('common.end')}
+          must={submitted.must}
+          pois={pois ?? NO_POIS}
+          openStop={openStop}
+          onStop={setOpenStop}
           saved={saved?.route === route}
           onSave={() =>
             save({

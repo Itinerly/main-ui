@@ -1,3 +1,5 @@
+import type { Lang } from '@/shared/i18n'
+
 /**
  * The cities the app offers. The backend has no list of its own: it routes in one city's
  * OpenTripPlanner graph (today Poznań), and answers any other `city` with a 404. So the list
@@ -6,6 +8,7 @@
  */
 
 export interface StartPoint {
+  /** In English for the ones below, which `pointName` translates. */
   name: string
   lat: number
   lon: number
@@ -23,6 +26,34 @@ export interface City {
   available: boolean
   /** Where a day can start. The backend takes coordinates, and has no geocoder. */
   startPoints: StartPoint[]
+}
+
+/** What a pin dropped on the map is called. */
+export const PIN_NAME = 'Pin on the map'
+
+/** The Polish for the start points below and the pin. */
+const POLISH_NAMES: Record<string, string> = {
+  'Poznań Główny station': 'Dworzec Poznań Główny',
+  'Old Market Square': 'Stary Rynek',
+  'Cathedral Island': 'Ostrów Tumski',
+  'Lake Malta': 'Jezioro Maltańskie',
+  [PIN_NAME]: 'Pinezka na mapie',
+}
+
+/**
+ * A start or end point's name in the interface's language. Drafts and saved routes keep the English
+ * one, so it is translated where it shows. Any other name, such as a place's, stays as it is.
+ */
+export function pointName(name: string, lang: Lang): string {
+  return lang === 'pl' ? (POLISH_NAMES[name] ?? name) : name
+}
+
+/** The start points whose name, in either language, contains what was typed. */
+export function searchStartPoints(city: City, query: string): StartPoint[] {
+  const needle = fold(query.trim())
+  return city.startPoints.filter(({ name }) =>
+    [name, pointName(name, 'pl')].some((n) => fold(n).includes(needle)),
+  )
 }
 
 export const CITIES: City[] = [

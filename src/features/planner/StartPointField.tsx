@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { type City, fold, type StartPoint } from '@/features/city'
+import { type City, pointName, type StartPoint, searchStartPoints } from '@/features/city'
 import { useT } from '@/shared/i18n'
 import { SearchField } from '@/shared/ui/field'
 
@@ -21,18 +21,14 @@ export function StartPointField({
 }) {
   const t = useT()
   const [typed, setTyped] = useState<string | null>(null)
-  const needle = fold((typed ?? '').trim())
-  const matches =
-    typed === null
-      ? []
-      : city.startPoints.filter((p) => needle === '' || fold(p.name).includes(needle))
+  const matches = typed === null ? [] : searchStartPoints(city, typed)
 
   return (
     <div className="flex flex-col gap-2">
       <SearchField
         label={separateEnd ? t('common.start') : t('common.startAndEnd')}
         placeholder={t('start.field.placeholder')}
-        value={typed ?? value?.name ?? ''}
+        value={typed ?? (value ? pointName(value.name, t.lang) : '')}
         onFocus={() => setTyped('')}
         onChange={(e) => setTyped(e.target.value)}
         onBlur={() => setTimeout(() => setTyped(null), 150)}
@@ -50,7 +46,7 @@ export function StartPointField({
                   setTyped(null)
                 }}
               >
-                {point.name}
+                {pointName(point.name, t.lang)}
               </button>
             </li>
           ))}

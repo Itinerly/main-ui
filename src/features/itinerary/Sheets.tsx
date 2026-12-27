@@ -1,14 +1,18 @@
 import type { ComponentProps, Ref } from 'react'
+import type { Poi } from '@/api'
+import type { PlaceRef } from '@/features/places'
 import { type T, useT } from '@/shared/i18n'
 import { routeColor } from '@/shared/lib/colors'
 import { formatDistance, formatMinutes } from '@/shared/lib/format'
+import { useDesktop } from '@/shared/lib/layout'
 import { formatClock } from '@/shared/lib/time'
 import { cn } from '@/shared/lib/utils'
-import { Button } from '@/shared/ui/button'
-import { Icon, type IconName, MustStar } from '@/shared/ui/icon'
+import { Button, IconButton } from '@/shared/ui/button'
+import { Icon, type IconName } from '@/shared/ui/icon'
 import { RouteBadge } from '@/shared/ui/route-badge'
-import type { Hop, Route } from './model'
+import type { Hop, Route, Stop } from './model'
 import { routeLetter } from './names'
+import { StopRow } from './Stops'
 import { routeSummary } from './summary'
 
 /** The panel that rises from the bottom of the map; on desktop it is a column at its left. */
@@ -90,6 +94,30 @@ export function GeneratingSheet({
   )
 }
 
+/** What showing a route's stops takes, on both sheets that do. */
+interface StopProps {
+  /** The city's places, for what is known about each stop. */
+  pois: Poi[]
+  /** Places the traveller asked for, marked with a star. */
+  must: PlaceRef[]
+  timezone: string
+  /** The stop whose details show. */
+  openStop: string | null
+  onStop: (id: string | null) => void
+}
+
+/** Places asked for that the solver could not fit. */
+function LeftOut({ must, stops }: { must: PlaceRef[]; stops: Stop[] }) {
+  const t = useT()
+  const left = must.filter((place) => !stops.some((s) => s.id === place.id))
+  if (left.length === 0) return null
+  return (
+    <p className="text-callout text-danger">
+      {t('routes.leftOut', { names: left.map((p) => p.name).join(', ') })}
+    </p>
+  )
+}
+
 /** Screen 5: the routes to choose from. */
 export function RoutesSheet({
   routes,
@@ -99,6 +127,11 @@ export function RoutesSheet({
   onSelect,
   onOpen,
   sheetRef,
+  pois,
+  must,
+  timezone,
+  openStop,
+  onStop,
 }: {
   routes: Route[]
   names: string[]
@@ -108,8 +141,35 @@ export function RoutesSheet({
   onOpen: () => void
   /** For measuring how much of the map the sheet covers. */
   sheetRef?: Ref<HTMLDivElement>
-}) {
+} & StopProps) {
   const t = useT()
+  const desktop = useDesktop()
+  const stops = routes[selected]?.stops ?? []
+  const opened = stops.find((s) => s.id === openStop)
+  const row = (stop: Stop) => (
+    <StopRow
+      key={stop.id}
+      stop={stop}
+      poi={pois.find((p) => p.id === stop.id)}
+      timezone={timezone}
+      color={routeColor(selected)}
+      must={must.some((p) => p.id === stop.id)}
+      open={stop.id === openStop}
+      onToggle={() => onStop(stop.id === openStop ? null : stop.id)}
+    />
+  )
+
+  // A phone has no room for the list: a stop tapped on the map takes the routes' place.
+  if (opened && !desktop) {
+    return (
+      <Sheet ref={sheetRef} className="max-h-[60dvh]">
+        <div className="flex min-h-0 items-start gap-3 overflow-y-auto">
+          <div className="min-w-0 flex-1">{row(opened)}</div>
+          <IconButton icon="close" label={t('common.close')} onClick={() => onStop(null)} />
+        </div>
+      </Sheet>
+    )
+  }
   return (
     <Sheet ref={sheetRef}>
       <h1 className="text-title">
@@ -137,11 +197,20 @@ export function RoutesSheet({
             <span className="flex-1">
               <span className="block text-headline">{names[i]}</span>
               <span className="block text-callout text-ink-muted">{routeSummary(route, t)}</span>
+              {on && !desktop && (
+                <span className="line-clamp-2 text-footnote text-ink-muted">
+                  {route.stops.map((s) => s.name).join(' → ')}
+                </span>
+              )}
             </span>
           </button>
         )
       })}
-      <Button onClick={onOpen}>{t('routes.view', { letter: routeLetter(selected) })}</Button>
+      <LeftOut must={must} stops={stops} />
+      <Button className="shrink-0" onClick={onOpen}>
+        {t('routes.view', { letter: routeLetter(selected) })}
+      </Button>
+      {desktop && <div className="mt-2 flex flex-col gap-1">{stops.map(row)}</div>}
     </Sheet>
   )
 }
@@ -171,22 +240,22 @@ export function TimelineSheet({
   timezone,
   startName,
   endName,
-  mustIds,
+  must,
+  pois,
+  openStop,
+  onStop,
   saved,
   onSave,
 }: {
   route: Route
   name: string
   index: number
-  timezone: string
   /** Where the day starts and ends: the traveller's own points, not places. */
   startName: string
   endName: string
-  /** Places the traveller asked for, marked with a star. */
-  mustIds: string[]
   saved: boolean
   onSave: () => void
-}) {
+} & StopProps) {
   const t = useT()
   const color = routeColor(index)
   const clock = (iso: string) => formatClock(iso, timezone)
@@ -202,6 +271,7 @@ export function TimelineSheet({
           </p>
         </div>
       </div>
+      <LeftOut must={must} stops={route.stops} />
       <ol className="flex-1 overflow-y-auto">
         <li>
           <Waypoint
@@ -212,35 +282,20 @@ export function TimelineSheet({
           />
           {route.hops[0] && <HopLine hop={route.hops[0]} color={color} />}
         </li>
-        {route.stops.map((stop, i) => {
-          return (
-            <li key={stop.id}>
-              <div className="flex items-center gap-3">
-                <span
-                  aria-hidden
-                  style={{ background: color }}
-                  className="grid size-6 shrink-0 place-items-center rounded-chip text-[13px] font-bold text-on-route"
-                >
-                  {stop.number}
-                </span>
-                <div className="flex-1">
-                  <div className="text-headline">
-                    {stop.name}
-                    {mustIds.includes(stop.id) && (
-                      <span className="ml-1.5 inline-block align-[-2px]">
-                        <MustStar />
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-callout text-ink-muted">
-                    {clock(stop.arrival)}–{clock(stop.departure)}
-                  </div>
-                </div>
-              </div>
-              {route.hops[i + 1] && <HopLine hop={route.hops[i + 1] as Hop} color={color} />}
-            </li>
-          )
-        })}
+        {route.stops.map((stop, i) => (
+          <li key={stop.id}>
+            <StopRow
+              stop={stop}
+              poi={pois.find((p) => p.id === stop.id)}
+              timezone={timezone}
+              color={color}
+              must={must.some((p) => p.id === stop.id)}
+              open={openStop === stop.id}
+              onToggle={() => onStop(openStop === stop.id ? null : stop.id)}
+            />
+            {route.hops[i + 1] && <HopLine hop={route.hops[i + 1] as Hop} color={color} />}
+          </li>
+        ))}
         <li>
           <Waypoint
             name={endName}

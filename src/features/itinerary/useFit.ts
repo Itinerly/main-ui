@@ -19,7 +19,7 @@ export function useFit(points: LngLat[], coveredPx: number) {
     ]
     map.fitBounds(bounds, {
       padding: desktop
-        ? { top: 80, left: PANEL_PX + 48, right: 48, bottom: 48 }
+        ? { top: 80, left: PANEL_PX + 48, right: 140, bottom: 48 }
         : { top: 110, left: 48, right: 48, bottom: coveredPx + 48 },
       maxZoom: 16,
       duration: 600,

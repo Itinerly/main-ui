@@ -69,7 +69,7 @@ The design is a phone's. Up to tablet width the app keeps to it (`app/Screen.tsx
 | `/plan`        | Preferences: interests, when, start, how to get around        |
 | `/plan/places` | Places to include and to avoid                                |
 | `/routes`      | Building, then the routes on a map, then one route's timeline |
-| `/saved`       | The saved route's timeline, without asking the backend        |
+| `/saved`       | The saved route's timeline, without waiting for the backend   |
 
 `/routes?route=1&open=true` is the second route with its timeline open. Which route and whether
 it is open live in the URL; the rest is the form's draft.
@@ -157,7 +157,8 @@ schemas.
 
 The app is an installable PWA. `pwa.config.ts` has the manifest and service worker, built by
 `vite-plugin-pwa`. The worker caches the app's files, the last list of places, and map files it has
-seen. A saved route works offline: it is in `localStorage`, and `/saved` does not ask the backend.
+seen. A saved route works offline: it is in `localStorage`, and `/saved` only asks for the places,
+for the details of its stops.
 Planning needs the backend.
 
 - Only a build has the worker: test with `bun run preview:mock`. A new build shows on the second
@@ -201,7 +202,8 @@ Planning needs the backend.
 - Interface text is in English and Polish (`src/shared/i18n`, no library). A new string is a key in
   `en.ts` and in `pl.ts` (a missing one fails the type check); components read it with `useT()`,
   and a message that changes with a count has plural forms (`one`, `few`, `many`, `other` for
-  Polish). Names that come from the backend or from `cities.ts` are shown as they are.
+  Polish). Places are named by `placeName` and start points by `pointName`, from
+  the names the backend and `cities.ts` have in each language.
 
 ## Configuration
 
