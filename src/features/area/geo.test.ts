@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { type City, cityBySlug } from '@/features/city'
 import { makePoi } from '../../../test/fixtures'
-import { distanceMeters, droppedPin, isInsideCity, poiCollection } from './geo'
+import { droppedPin, isInsideCity, nearestId, poiCollection } from './geo'
 
 const poznan = cityBySlug('poznan') as City
 
@@ -16,22 +16,22 @@ describe('isInsideCity', () => {
   })
 })
 
-describe('distanceMeters', () => {
-  test('is zero for the same point and about 111 km per degree of latitude', () => {
-    expect(distanceMeters(poznan.centre, poznan.centre)).toBe(0)
-    const d = distanceMeters({ lat: 52, lon: 17 }, { lat: 53, lon: 17 })
-    expect(d).toBeGreaterThan(111_000)
-    expect(d).toBeLessThan(111_400)
-  })
-})
-
 describe('poiCollection', () => {
   test('puts longitude first, as GeoJSON wants', () => {
     const poi = makePoi('1', {})
-    const [feature] = poiCollection([poi]).features
+    const [feature] = poiCollection([poi], 'en').features
     expect(feature?.geometry.coordinates).toEqual([poi.location.lon, poi.location.lat])
     expect(feature?.properties.id).toBe('1')
   })
+})
+
+test('a tap between dots means the nearest one', () => {
+  const places = [
+    { id: 'far', at: { x: 20, y: 0 } },
+    { id: 'near', at: { x: 6, y: 0 } },
+  ]
+  expect(nearestId(places, { x: 10, y: 0 })).toBe('near')
+  expect(nearestId([], { x: 10, y: 0 })).toBeUndefined()
 })
 
 test('droppedPin keeps the coordinates', () => {

@@ -112,6 +112,9 @@ one city (Poznań, one OpenTripPlanner graph). So, in the UI:
   Until then `/plan` builds the routes itself and `/plan/places` leads back to it.
 - **Interests** are only those the backend has categories for. Food and Shopping, in the design,
   are left out until it has them.
+- **Photos and ratings** come straight from Google to the browser, in Google's own component
+  (`GooglePhotos`), with `VITE_GOOGLE_MAPS_KEY` only. The backend has no Google place id, so the
+  place is found by name and address, and dropped when it is not where ours is.
 - **Travel by car** is left out: the solver knows walking and public transport only.
 
 ### Phones and wider screens
