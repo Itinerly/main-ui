@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import type { Poi, PoiCategory } from '@/api'
-import type { City } from '@/features/city'
+import { type City, cityName } from '@/features/city'
 import { MapView } from '@/features/map'
 import { poisQuery } from '@/features/places'
 import { useT } from '@/shared/i18n'
@@ -60,7 +60,7 @@ export function Explore({
           onClick={onBack}
         />
         <h1 className="rounded-chip bg-bg px-4 py-2 text-headline shadow-float">
-          {city.name}
+          {cityName(city, t.lang)}
           {!failed && (
             <span className="text-footnote text-ink-muted">
               {` · ${pois ? t('map.places', { count: shown.length }) : t('map.loading')}`}

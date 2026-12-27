@@ -48,6 +48,16 @@ export function pointName(name: string, lang: Lang): string {
   return lang === 'pl' ? (POLISH_NAMES[name] ?? name) : name
 }
 
+const POLISH_CITY_NAMES: Record<string, string> = {
+  Rome: 'Rzym',
+  London: 'Londyn',
+}
+
+/** A city's name in the interface's language ("Rome" is "Rzym" in Polish). */
+export function cityName(city: City, lang: Lang): string {
+  return lang === 'pl' ? (POLISH_CITY_NAMES[city.name] ?? city.name) : city.name
+}
+
 /** The start points whose name, in either language, contains what was typed. */
 export function searchStartPoints(city: City, query: string): StartPoint[] {
   const needle = fold(query.trim())
@@ -151,5 +161,7 @@ export function fold(text: string): string {
 /** The cities whose name contains what was typed. */
 export function searchCities(query: string): City[] {
   const needle = fold(query.trim())
-  return CITIES.filter((city) => fold(city.name).includes(needle))
+  return CITIES.filter((city) =>
+    [city.name, cityName(city, 'pl')].some((name) => fold(name).includes(needle)),
+  )
 }
