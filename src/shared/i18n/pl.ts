@@ -72,7 +72,6 @@ export const pl = {
   'map.hintPins':
     'Kliknij lub dotknij mapy albo przeciągnij pinezkę, aby przesunąć pinezkę: {pin}.',
   'map.planRoute': 'Zaplanuj trasę',
-  'map.newPin': 'Pinezka na mapie',
   'timeline.leave': 'Wyjście o {time}',
   'timeline.back': 'Powrót o {time}',
 
@@ -123,6 +122,13 @@ export const pl = {
   'places.none.text':
     'W tych godzinach nic się nie mieści. Zakończ później albo zacznij gdzie indziej.',
 
+  'category.beach': 'plaża',
+  'category.wildlife': 'zwierzęta',
+  'category.amusement': 'rozrywka',
+  'category.sports_venue': 'obiekt sportowy',
+  'category.activity': 'aktywność',
+  'category.wellness': 'wellness',
+  'category.other': 'inne',
   'category.historical_site': 'miejsce historyczne',
   'category.landmark': 'zabytek',
   'category.religious_site': 'obiekt sakralny',
@@ -150,6 +156,7 @@ export const pl = {
   'routes.timeLeft': 'Zostało około {seconds} s',
   'routes.late': 'Trwa to dłużej niż zwykle, nadal liczymy',
   'routes.lighter': 'Trwało to zbyt długo. Próbujemy ponownie z mniejszą liczbą miejsc do wyboru.',
+  'routes.leftOut': 'Nie zmieściły się: {names}',
   'routes.checking': 'Sprawdzamy godziny otwarcia i czasy spacerów.',
   'routes.heading': {
     one: 'Jedna trasa: {city}',
@@ -177,6 +184,17 @@ export const pl = {
     many: '{count} przystanków',
     other: '{count} przystanku',
   },
+
+  'stop.hours': 'Otwarte:',
+  'stop.closed': 'tego dnia zamknięte',
+  'stop.allDay': 'całą dobę',
+  'stop.free': 'wstęp wolny',
+  'stop.paid': 'wstęp płatny',
+  'stop.wheelchair.yes': 'dostępne dla wózków',
+  'stop.wheelchair.limited': 'częściowo dostępne dla wózków',
+  'stop.wheelchair.no': 'niedostępne dla wózków',
+  'stop.children': 'dobre dla dzieci',
+  'stop.googleMaps': 'Otwórz w Mapach Google',
 
   'hop.walk': 'pieszo',
   'hop.by': '{vehicle}',

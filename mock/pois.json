@@ -11,11 +11,49 @@
   },
   "name_pl": "Zamek Królewski",
   "name_en": "Royal Castle",
-  "description_en": null,
-  "description_pl": null,
+  "description_en": "Example text: a castle on a hill, with a museum inside.",
+  "description_pl": "Przykładowy opis: zamek na wzgórzu z muzeum w środku.",
   "address": null,
   "timezone": "Europe/Warsaw",
-  "opening_hours": null,
+  "opening_hours": {
+   "monday": [],
+   "tuesday": [
+    {
+     "start": "10:00:00",
+     "end": "18:00:00"
+    }
+   ],
+   "wednesday": [
+    {
+     "start": "10:00:00",
+     "end": "18:00:00"
+    }
+   ],
+   "thursday": [
+    {
+     "start": "10:00:00",
+     "end": "18:00:00"
+    }
+   ],
+   "friday": [
+    {
+     "start": "10:00:00",
+     "end": "18:00:00"
+    }
+   ],
+   "saturday": [
+    {
+     "start": "10:00:00",
+     "end": "18:00:00"
+    }
+   ],
+   "sunday": [
+    {
+     "start": "10:00:00",
+     "end": "18:00:00"
+    }
+   ]
+  },
   "visit_duration": {
    "min_m": 36.0,
    "avg_m": 60,
@@ -25,9 +63,9 @@
   "google_maps_url": "https://www.google.com/maps/search/?api=1&query=52.4092,16.9304",
   "statistics": null,
   "attributes": {
-   "free_entry": null,
-   "wheelchair": null,
-   "good_for_children": null
+   "free_entry": false,
+   "wheelchair": "limited",
+   "good_for_children": true
   }
  },
  {
@@ -42,11 +80,54 @@
   },
   "name_pl": "Stary Ratusz",
   "name_en": "Old Town Hall",
-  "description_en": null,
-  "description_pl": null,
+  "description_en": "Example text: the old town hall on the market square.",
+  "description_pl": "Przykładowy opis: dawny ratusz na rynku.",
   "address": null,
   "timezone": "Europe/Warsaw",
-  "opening_hours": null,
+  "opening_hours": {
+   "monday": [
+    {
+     "start": "09:00:00",
+     "end": "17:00:00"
+    }
+   ],
+   "tuesday": [
+    {
+     "start": "09:00:00",
+     "end": "17:00:00"
+    }
+   ],
+   "wednesday": [
+    {
+     "start": "09:00:00",
+     "end": "17:00:00"
+    }
+   ],
+   "thursday": [
+    {
+     "start": "09:00:00",
+     "end": "17:00:00"
+    }
+   ],
+   "friday": [
+    {
+     "start": "09:00:00",
+     "end": "17:00:00"
+    }
+   ],
+   "saturday": [
+    {
+     "start": "09:00:00",
+     "end": "17:00:00"
+    }
+   ],
+   "sunday": [
+    {
+     "start": "09:00:00",
+     "end": "17:00:00"
+    }
+   ]
+  },
   "visit_duration": {
    "min_m": 36.0,
    "avg_m": 60,
@@ -56,7 +137,7 @@
   "google_maps_url": "https://www.google.com/maps/search/?api=1&query=52.4085,16.9338",
   "statistics": null,
   "attributes": {
-   "free_entry": null,
+   "free_entry": false,
    "wheelchair": null,
    "good_for_children": null
   }
@@ -349,11 +430,54 @@
   },
   "name_pl": "Park Cytadela",
   "name_en": "Citadel Park",
-  "description_en": null,
-  "description_pl": null,
+  "description_en": "Example text: a large park north of the centre.",
+  "description_pl": "Przykładowy opis: duży park na północ od centrum.",
   "address": null,
   "timezone": "Europe/Warsaw",
-  "opening_hours": null,
+  "opening_hours": {
+   "monday": [
+    {
+     "start": "00:00:00",
+     "end": "23:59:59"
+    }
+   ],
+   "tuesday": [
+    {
+     "start": "00:00:00",
+     "end": "23:59:59"
+    }
+   ],
+   "wednesday": [
+    {
+     "start": "00:00:00",
+     "end": "23:59:59"
+    }
+   ],
+   "thursday": [
+    {
+     "start": "00:00:00",
+     "end": "23:59:59"
+    }
+   ],
+   "friday": [
+    {
+     "start": "00:00:00",
+     "end": "23:59:59"
+    }
+   ],
+   "saturday": [
+    {
+     "start": "00:00:00",
+     "end": "23:59:59"
+    }
+   ],
+   "sunday": [
+    {
+     "start": "00:00:00",
+     "end": "23:59:59"
+    }
+   ]
+  },
   "visit_duration": {
    "min_m": 54.0,
    "avg_m": 90,
@@ -363,9 +487,9 @@
   "google_maps_url": "https://www.google.com/maps/search/?api=1&query=52.4155,16.9372",
   "statistics": null,
   "attributes": {
-   "free_entry": null,
-   "wheelchair": null,
-   "good_for_children": null
+   "free_entry": true,
+   "wheelchair": "yes",
+   "good_for_children": true
   }
  },
  {

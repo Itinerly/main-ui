@@ -2,7 +2,7 @@ import type { GeoJSONSource, MapMouseEvent } from 'maplibre-gl'
 import { useEffect, useMemo, useRef } from 'react'
 import { Layer, Marker, Source } from 'react-map-gl/maplibre'
 import type { Poi } from '@/api'
-import type { StartPoint } from '@/features/city'
+import { pointName, type StartPoint } from '@/features/city'
 import { type LngLat, useMainMap } from '@/features/map'
 import { useT } from '@/shared/i18n'
 import { currentTheme, MAP, routeColor } from '@/shared/lib/colors'
@@ -169,7 +169,9 @@ export function AreaMap({
         >
           <span
             role="img"
-            aria-label={t(end ? 'map.pinStart' : 'map.pin', { name: start.name })}
+            aria-label={t(end ? 'map.pinStart' : 'map.pin', {
+              name: pointName(start.name, t.lang),
+            })}
             className="grid size-10 place-items-center rounded-chip border-2 border-white bg-ink text-on-ink shadow-float"
           >
             <Icon name="pin" size={22} />
@@ -186,7 +188,7 @@ export function AreaMap({
         >
           <span
             role="img"
-            aria-label={t('map.pinEnd', { name: end.name })}
+            aria-label={t('map.pinEnd', { name: pointName(end.name, t.lang) })}
             className="grid size-10 place-items-center rounded-chip border-2 border-white bg-route-b text-on-route shadow-float"
           >
             <Icon name="flag" size={22} />

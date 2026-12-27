@@ -1,6 +1,6 @@
 import type { FeatureCollection, Point } from 'geojson'
 import type { Poi } from '@/api'
-import type { City, StartPoint } from '@/features/city'
+import { type City, PIN_NAME, type StartPoint } from '@/features/city'
 
 const EARTH_RADIUS_M = 6_371_000
 
@@ -24,7 +24,7 @@ export function isInsideCity(city: City, point: { lat: number; lon: number }): b
 
 /** A start point the traveller dropped on the map. The name is what the later screens show. */
 export function droppedPin(lat: number, lon: number): StartPoint {
-  return { name: 'Pin on the map', lat, lon }
+  return { name: PIN_NAME, lat, lon }
 }
 
 /** The places as one GeoJSON collection, for a map layer that can draw hundreds of them. */

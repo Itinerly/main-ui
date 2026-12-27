@@ -23,6 +23,8 @@ const MAIN_MAP_ID = 'main'
 function plainStyle(theme: 'light' | 'dark'): StyleSpecification {
   return {
     version: 8,
+    // A style must say where letters come from before anything can be written on it.
+    glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     sources: {},
     layers: [{ id: 'land', type: 'background', paint: { 'background-color': MAP[theme].ground } }],
   }

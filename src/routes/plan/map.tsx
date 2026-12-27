@@ -1,7 +1,7 @@
 import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
 import { AreaMap, isInsideCity } from '@/features/area'
-import { type City, cityBySlug, type StartPoint } from '@/features/city'
+import { type City, cityBySlug, PIN_NAME, pointName, type StartPoint } from '@/features/city'
 import { MapView } from '@/features/map'
 import { placeName, usePois } from '@/features/places'
 import { usePlanner } from '@/features/planner'
@@ -44,6 +44,8 @@ function AreaStep({ city }: { city: City }) {
   const setEnd = useCallback((endPoint: StartPoint) => update({ endPoint }), [update])
   const setActive = active === 'end' ? setEnd : setStart
 
+  const startName = start ? pointName(start.name, t.lang) : t('map.tapToSet')
+
   const finishElsewhere = (elsewhere: boolean) => {
     if (!elsewhere) {
       update({ endPoint: null })
@@ -51,8 +53,7 @@ function AreaStep({ city }: { city: City }) {
       return
     }
     // The new pin starts next to the start, ready to be moved.
-    if (start)
-      update({ endPoint: { name: t('map.newPin'), lat: start.lat + 0.004, lon: start.lon } })
+    if (start) update({ endPoint: { name: PIN_NAME, lat: start.lat + 0.004, lon: start.lon } })
     setPlacing('end')
   }
 
@@ -139,16 +140,16 @@ function AreaStep({ city }: { city: City }) {
                 />
                 <p className="text-callout">
                   <span className="text-headline">{t('map.startLabel')}</span>
-                  {start?.name ?? t('map.tapToSet')}
+                  {startName}
                   <br />
                   <span className="text-headline">{t('map.endLabel')}</span>
-                  {end.name}
+                  {pointName(end.name, t.lang)}
                 </p>
               </>
             ) : (
               <p className="text-callout">
                 <span className="text-headline">{t('map.startAndEnd')}</span>
-                {start?.name ?? t('map.tapToSet')}
+                {startName}
               </p>
             )}
             <p className="text-footnote text-ink-muted">
@@ -164,7 +165,7 @@ function AreaStep({ city }: { city: City }) {
               pressed={(active === 'end' ? end : start)?.name === point.name}
               onClick={() => setActive(point)}
             >
-              {point.name}
+              {pointName(point.name, t.lang)}
             </Chip>
           ))}
         </div>

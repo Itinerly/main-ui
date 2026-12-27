@@ -2,12 +2,14 @@ import { useMemo } from 'react'
 import { Layer, Marker, Source } from 'react-map-gl/maplibre'
 import { useT } from '@/shared/i18n'
 import { currentTheme, MAP, routeColor } from '@/shared/lib/colors'
+import { cn } from '@/shared/lib/utils'
 import { type Route, routeCoordinates, routeLine } from './model'
 import { useFit } from './useFit'
 
 /**
  * The routes on the map. The one in `selected` is drawn solid with its numbered stops; the
- * others are dotted behind it, as in the design. `coveredPx` is how much of the map's bottom
+ * others are dotted behind it, as in the design. Stops carry their names where there is room, and
+ * tapping one opens it (`openStop`). `coveredPx` is how much of the map's bottom
  * the sheet hides, so the route is fitted into what shows; on desktop the panel hides the
  * map's left side instead.
  */
@@ -16,18 +18,22 @@ export function RouteMap({
   selected,
   coveredPx,
   onSelect,
+  openStop,
+  onStop,
 }: {
   routes: Route[]
   selected: number
   coveredPx: number
   onSelect?: (index: number) => void
+  openStop: string | null
+  onStop: (id: string) => void
 }) {
   const t = useT()
   const route = routes[selected]
   const points = useMemo(() => (route ? routeCoordinates(route) : []), [route])
   useFit(points, coveredPx)
-
-  const halo = MAP[currentTheme()].ground
+  const names = useMemo(() => stopNames(route), [route])
+  const { ground: halo, stopName } = MAP[currentTheme()]
   return (
     <>
       {routes.map((r, i) => {
@@ -63,18 +69,52 @@ export function RouteMap({
           />
         </Source>
       )}
+      {route && (
+        <Source id="stop-names" type="geojson" data={names}>
+          <Layer
+            id="stop-names"
+            type="symbol"
+            layout={{
+              'text-field': ['get', 'name'],
+              'text-font': ['Noto Sans Bold'],
+              'text-size': 13,
+              'text-max-width': 9,
+              // The side with room; a name with none is left out until the map is closer.
+              'text-variable-anchor': ['left', 'right', 'top', 'bottom'],
+              'text-radial-offset': 1.4,
+              'text-justify': 'auto',
+            }}
+            paint={{
+              'text-color': stopName,
+              'text-halo-color': halo,
+              'text-halo-width': 2,
+            }}
+          />
+        </Source>
+      )}
       {route?.stops.map(
         (stop) =>
           stop.position && (
-            <Marker key={stop.id} longitude={stop.position[0]} latitude={stop.position[1]}>
-              <span
-                role="img"
+            <Marker
+              key={stop.id}
+              longitude={stop.position[0]}
+              latitude={stop.position[1]}
+              // Over the pins of places next door.
+              style={{ zIndex: stop.id === openStop ? 2 : 1 }}
+            >
+              <button
+                type="button"
+                aria-pressed={stop.id === openStop}
+                onClick={() => onStop(stop.id)}
                 aria-label={t('routes.stop', { number: stop.number, name: stop.name })}
                 style={{ background: routeColor(selected) }}
-                className="grid size-7 place-items-center rounded-chip border-2 border-white text-[13px] font-bold text-on-route shadow-float"
+                className={cn(
+                  'grid size-7 place-items-center rounded-chip border-2 border-white text-[13px] font-bold text-on-route shadow-float',
+                  stop.id === openStop && 'size-10 text-[17px]',
+                )}
               >
                 {stop.number}
-              </span>
+              </button>
             </Marker>
           ),
       )}
@@ -110,6 +150,21 @@ function lineFeature(route: Route) {
     type: 'Feature' as const,
     properties: {},
     geometry: { type: 'LineString' as const, coordinates: routeLine(route) },
+  }
+}
+
+function stopNames(route: Route | undefined) {
+  return {
+    type: 'FeatureCollection' as const,
+    features: (route?.stops ?? []).flatMap((stop) =>
+      stop.position
+        ? {
+            type: 'Feature' as const,
+            properties: { name: stop.name },
+            geometry: { type: 'Point' as const, coordinates: stop.position },
+          }
+        : [],
+    ),
   }
 }
 

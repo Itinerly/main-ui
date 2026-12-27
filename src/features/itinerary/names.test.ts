@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { translator } from '@/shared/i18n'
 import { makePoi, makeRoute } from '../../../test/fixtures'
-import { routeNames as namesFor, routeLetter } from './names'
+import { nameStops, routeNames as namesFor, routeLetter } from './names'
 
 const t = translator('en')
 const routeNames: typeof namesFor extends (a: infer R, b: infer P, ...rest: never[]) => infer O
@@ -32,4 +32,12 @@ describe('routeNames', () => {
 
 test('letters follow the list', () => {
   expect([0, 1, 2].map(routeLetter)).toEqual(['A', 'B', 'C'])
+})
+
+test('stops are named in the language of the interface, whatever the solver called them', () => {
+  const route = makeRoute(['a', 'gone'])
+  const pois = [makePoi('a', { name_en: 'Freedom Square', name_pl: 'Plac Wolności' })]
+  const namesIn = (lang: 'en' | 'pl') => nameStops(route, pois, lang).stops.map((s) => s.name)
+  expect(namesIn('pl')).toEqual(['Plac Wolności', 'gone'])
+  expect(namesIn('en')).toEqual(['Freedom Square', 'gone'])
 })

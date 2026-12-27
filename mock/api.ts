@@ -6,7 +6,7 @@
  * like the backend would, so a UI bug that sends a bad field fails here too. Like the backend
  * today, it plans in Poznań only.
  *
- * The places' coordinates are approximate and their texts are empty; the plans are not the real
+ * The places' coordinates are approximate, and the few texts and opening hours are made up; the plans are not the real
  * solver's. It is for seeing the app work, not for judging what it plans.
  */
 import { readFileSync } from 'node:fs'

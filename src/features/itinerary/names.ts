@@ -1,5 +1,6 @@
 import type { Poi } from '@/api'
-import type { T } from '@/shared/i18n'
+import { placeName } from '@/features/places'
+import type { Lang, T } from '@/shared/i18n'
 import type { Route } from './model'
 
 /** How much less walking earns a route its name; below this the difference does not matter. */
@@ -8,6 +9,21 @@ const MIN_WALKING_SAVED_MINUTES = 5
 /** `'A'` for the first route in the list, `'B'` for the next. */
 export function routeLetter(index: number): string {
   return String.fromCharCode(65 + index)
+}
+
+/**
+ * The route with its stops named in the interface's language. The solver names them in English
+ * only; the city's places have both. A stop that is not among them keeps the solver's name.
+ */
+export function nameStops(route: Route, pois: Poi[], lang: Lang): Route {
+  const byId = new Map(pois.map((p) => [p.id, p]))
+  return {
+    ...route,
+    stops: route.stops.map((stop) => {
+      const poi = byId.get(stop.id)
+      return poi ? { ...stop, name: placeName(poi, lang) } : stop
+    }),
+  }
 }
 
 const GREEN = new Set(['park_garden', 'nature'])
