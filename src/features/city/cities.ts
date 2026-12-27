@@ -113,7 +113,7 @@ export const CITIES: City[] = [
     startPoints: [],
   },
   {
-    slug: 'london',
+    slug: 'greater-london',
     name: 'London',
     country: 'United Kingdom',
     timezone: 'Europe/London',
