@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import type { City } from '@/features/city'
+import { env } from '@/shared/config/env'
 import { useT } from '@/shared/i18n'
 import { addMinutesToClock } from '@/shared/lib/format'
 import { todayIn } from '@/shared/lib/time'
@@ -12,14 +13,19 @@ import { INTERESTS } from './interests'
 import { canEndAfter, clampEnd, clockMinutes, earliestEnd, LATEST_END } from './request'
 import { StartPointField } from './StartPointField'
 import { type DayChoice, type Travel, usePlanner } from './store'
+import { useBuild } from './useBuild'
 
 const STEP_MINUTES = 30
 
-/** Screen 2 of the flow: what the traveller likes, when, from where, and how they get around. */
+/**
+ * Screen 2 of the flow: what the traveller likes, when, from where, and how they get around. Without
+ * personalization there are no likes and no places step after it, so it builds the routes itself.
+ */
 export function Preferences({ city }: { city: City }) {
   const t = useT()
   const navigate = useNavigate()
   const { draft, update } = usePlanner()
+  const build = useBuild(city)
   const today = todayIn(city.timezone)
   const endAt = clampEnd(draft.startTime, draft.endTime)
 
@@ -38,29 +44,33 @@ export function Preferences({ city }: { city: City }) {
           onClick={() => navigate({ to: '/plan/map' })}
         />
         <h1 className="flex-1 text-title">{t('prefs.title', { city: city.name })}</h1>
-        <span className="text-footnote text-ink-muted">{t('prefs.step')}</span>
+        {env.personalization && (
+          <span className="text-footnote text-ink-muted">{t('prefs.step')}</span>
+        )}
       </header>
 
-      <section className="flex flex-col gap-2">
-        <h2 className="text-headline">{t('prefs.likes')}</h2>
-        <div className="flex flex-wrap gap-2">
-          {INTERESTS.map(({ id, label }) => (
-            <Chip
-              key={id}
-              pressed={draft.interests.includes(id)}
-              onClick={() =>
-                update({
-                  interests: draft.interests.includes(id)
-                    ? draft.interests.filter((i) => i !== id)
-                    : [...draft.interests, id],
-                })
-              }
-            >
-              {t(label)}
-            </Chip>
-          ))}
-        </div>
-      </section>
+      {env.personalization && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-headline">{t('prefs.likes')}</h2>
+          <div className="flex flex-wrap gap-2">
+            {INTERESTS.map(({ id, label }) => (
+              <Chip
+                key={id}
+                pressed={draft.interests.includes(id)}
+                onClick={() =>
+                  update({
+                    interests: draft.interests.includes(id)
+                      ? draft.interests.filter((i) => i !== id)
+                      : [...draft.interests, id],
+                  })
+                }
+              >
+                {t(label)}
+              </Chip>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="flex flex-col gap-2">
         <h2 className="text-headline">{t('prefs.when')}</h2>
@@ -125,9 +135,20 @@ export function Preferences({ city }: { city: City }) {
       </section>
 
       <div className="mt-auto lg:mt-4">
-        <Button disabled={!draft.startPoint} onClick={() => navigate({ to: '/plan/places' })}>
-          {t('prefs.next')}
-        </Button>
+        {env.personalization ? (
+          <Button disabled={!draft.startPoint} onClick={() => navigate({ to: '/plan/places' })}>
+            {t('prefs.next')}
+          </Button>
+        ) : (
+          <Button
+            disabled={!draft.startPoint}
+            onClick={() => {
+              if (build()) navigate({ to: '/routes', search: { route: 0 } })
+            }}
+          >
+            {t('places.build')}
+          </Button>
+        )}
       </div>
     </Page>
   )

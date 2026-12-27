@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { routeLetter, routeSummary, useSavedRoute } from '@/features/itinerary'
+import { env } from '@/shared/config/env'
 import { type MessageKey, useT } from '@/shared/i18n'
 import { routeColor } from '@/shared/lib/colors'
 import { Brand } from '@/shared/ui/brand'
@@ -11,7 +12,11 @@ import { RouteBadge } from '@/shared/ui/route-badge'
 export const Route = createFileRoute('/')({ component: Start })
 
 const STEPS: { icon: IconName; title: MessageKey; text: MessageKey }[] = [
-  { icon: 'pin', title: 'start.step1.title', text: 'start.step1.text' },
+  {
+    icon: 'pin',
+    title: 'start.step1.title',
+    text: env.personalization ? 'start.step1.text' : 'start.step1.plain',
+  },
   { icon: 'search', title: 'start.step2.title', text: 'start.step2.text' },
   { icon: 'check', title: 'start.step3.title', text: 'start.step3.text' },
 ]

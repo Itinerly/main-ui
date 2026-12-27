@@ -23,6 +23,7 @@ export const en = {
   'start.tagline': 'Itinerly builds a route around the places you care about.',
   'start.step1.title': 'Choose a city',
   'start.step1.text': 'Say what you like and what to skip.',
+  'start.step1.plain': 'Say when you go and where you start.',
   'start.step2.title': 'Compare routes',
   'start.step2.text': 'Get up to three options on the map.',
   'start.step3.title': 'Follow your day',

@@ -23,6 +23,7 @@ export const pl = {
   'start.tagline': 'Itinerly układa trasę wokół miejsc, na których Ci zależy.',
   'start.step1.title': 'Wybierz miasto',
   'start.step1.text': 'Powiedz, co lubisz, a co pominąć.',
+  'start.step1.plain': 'Powiedz, kiedy i skąd wyruszasz.',
   'start.step2.title': 'Porównaj trasy',
   'start.step2.text': 'Zobacz na mapie do trzech propozycji.',
   'start.step3.title': 'Podążaj za planem',
