@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { type City, searchCities } from '@/features/city'
+import { type City, cityName, searchCities } from '@/features/city'
 import { usePlanner } from '@/features/planner'
 import { useT } from '@/shared/i18n'
 import { Brand } from '@/shared/ui/brand'
@@ -52,7 +52,7 @@ function CityPage() {
           >
             <Icon name="pin" />
             <span className="flex-1">
-              <span className="block text-headline">{city.name}</span>
+              <span className="block text-headline">{cityName(city, t.lang)}</span>
               <span className="block text-footnote text-ink-muted">
                 {city.available ? country(city) : t('city.soon', { country: country(city) })}
               </span>

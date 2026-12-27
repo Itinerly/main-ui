@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import type { City } from '@/features/city'
+import { type City, cityName } from '@/features/city'
 import { env } from '@/shared/config/env'
 import { useT } from '@/shared/i18n'
 import { addMinutesToClock } from '@/shared/lib/format'
@@ -43,7 +43,7 @@ export function Preferences({ city }: { city: City }) {
           label={t('common.back')}
           onClick={() => navigate({ to: '/plan/map' })}
         />
-        <h1 className="flex-1 text-title">{t('prefs.title', { city: city.name })}</h1>
+        <h1 className="flex-1 text-title">{t('prefs.title', { city: cityName(city, t.lang) })}</h1>
         {env.personalization && (
           <span className="text-footnote text-ink-muted">{t('prefs.step')}</span>
         )}
