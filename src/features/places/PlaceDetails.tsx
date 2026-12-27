@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import type { Poi } from '@/api'
 import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
 import { descriptionOf, hoursOn } from './facts'
+import { GooglePhotos } from './GooglePhotos'
 
 /** What is known about a place. `at` is the visit, whose day the opening hours are for; now without it. */
 export function PlaceDetails({
@@ -16,6 +18,7 @@ export function PlaceDetails({
   className?: string
 }) {
   const t = useT()
+  const [onGoogleCard, setOnGoogleCard] = useState<string | null>(null)
   const description = descriptionOf(poi, t)
   const hours = at
     ? hoursOn(poi, at, timezone, t)
@@ -30,6 +33,7 @@ export function PlaceDetails({
   ].filter(Boolean)
   return (
     <div className={cn('flex flex-col gap-1 rounded-card bg-surface p-3 text-callout', className)}>
+      <GooglePhotos key={poi.id} poi={poi} onShown={setOnGoogleCard} />
       {description && <p>{description}</p>}
       {hours && (
         <p>
@@ -39,14 +43,17 @@ export function PlaceDetails({
       )}
       {poi.address && <p className="text-ink-muted">{poi.address}</p>}
       {notes.length > 0 && <p className="text-ink-muted">{notes.join(' · ')}</p>}
-      <a
-        href={poi.google_maps_url}
-        target="_blank"
-        rel="noreferrer"
-        className="flex min-h-tap items-center self-start font-semibold underline"
-      >
-        {t('stop.googleMaps')}
-      </a>
+      {/* Google's card has its own link, to the very place; ours only searches for it. */}
+      {onGoogleCard !== poi.id && (
+        <a
+          href={poi.google_maps_url}
+          target="_blank"
+          rel="noreferrer"
+          className="flex min-h-tap items-center self-start font-semibold underline"
+        >
+          {t('stop.googleMaps')}
+        </a>
+      )}
     </div>
   )
 }

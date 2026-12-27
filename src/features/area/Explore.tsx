@@ -5,6 +5,7 @@ import type { City } from '@/features/city'
 import { MapView } from '@/features/map'
 import { poisQuery } from '@/features/places'
 import { useT } from '@/shared/i18n'
+import { useDesktop } from '@/shared/lib/layout'
 import { useHeight } from '@/shared/lib/useHeight'
 import { IconButton } from '@/shared/ui/button'
 import { browsePlaces } from './browse'
@@ -30,6 +31,7 @@ export function Explore({
   const [categories, setCategories] = useState<PoiCategory[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const sheet = useHeight()
+  const desktop = useDesktop()
   const shown = useMemo(
     () => browsePlaces(pois ?? NO_POIS, query, categories),
     [pois, query, categories],
@@ -44,6 +46,7 @@ export function Explore({
           all={pois ?? NO_POIS}
           shown={shown}
           selected={selected}
+          timezone={city.timezone}
           coveredPx={sheet.height}
           onSelect={setSelectedId}
         />
@@ -77,7 +80,7 @@ export function Explore({
         onQuery={setQuery}
         categories={categories}
         onCategories={setCategories}
-        selected={selected}
+        selected={desktop ? undefined : selected}
         onSelect={setSelectedId}
         onNext={onNext}
       />

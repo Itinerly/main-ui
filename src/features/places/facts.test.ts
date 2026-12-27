@@ -28,3 +28,10 @@ test('opening hours are those of the day of the visit, in the city', () => {
 test('unknown hours are not called closed', () => {
   expect(hoursOn(makePoi('b'), '2026-12-22T10:00:00+01:00', 'Europe/Warsaw', t)).toBeNull()
 })
+
+test('a place open around the clock all week says nothing, as that may be only assumed', () => {
+  const allDay = [{ start: '00:00:00', end: '23:59:59' }]
+  const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
+  const park = makePoi('p', { opening_hours: Object.fromEntries(days.map((d) => [d, allDay])) })
+  expect(hoursOn(park, '2026-12-22T10:00:00+01:00', 'Europe/Warsaw', t)).toBeNull()
+})

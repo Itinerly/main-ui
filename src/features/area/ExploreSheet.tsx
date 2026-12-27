@@ -1,12 +1,13 @@
 import type { Poi, PoiCategory } from '@/api'
-import { categoryName, categoryNames, PlaceDetails, placeName } from '@/features/places'
+import { categoryName, categoryNames, placeName } from '@/features/places'
 import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
-import { Button, IconButton } from '@/shared/ui/button'
+import { Button } from '@/shared/ui/button'
 import { Chip } from '@/shared/ui/chip'
 import { SearchField } from '@/shared/ui/field'
 import { Alert } from '@/shared/ui/notice'
 import { categoryCounts } from './browse'
+import { OpenPlace } from './OpenPlace'
 
 /**
  * What the map shows, to narrow down and read about. On a phone the list opens only for a search,
@@ -39,6 +40,7 @@ export function ExploreSheet({
   onQuery: (query: string) => void
   categories: PoiCategory[]
   onCategories: (categories: PoiCategory[]) => void
+  /** The place to read about here; on desktop the map's popup has it instead. */
   selected: Poi | undefined
   onSelect: (id: string | null) => void
   onNext: () => void
@@ -58,18 +60,12 @@ export function ExploreSheet({
         </>
       )}
       {selected ? (
-        <>
-          <div className="flex items-start gap-3">
-            <div className="flex-1">
-              <h2 className="text-headline">{placeName(selected, t.lang)}</h2>
-              <p className="text-footnote text-ink-muted">{categoryNames(selected, t)}</p>
-            </div>
-            <IconButton icon="close" label={t('common.close')} onClick={() => onSelect(null)} />
-          </div>
-          <div className="max-h-[35dvh] overflow-y-auto lg:max-h-none lg:min-h-0">
-            <PlaceDetails poi={selected} timezone={timezone} />
-          </div>
-        </>
+        <OpenPlace
+          poi={selected}
+          timezone={timezone}
+          onClose={() => onSelect(null)}
+          scrollClassName="max-h-[35dvh]"
+        />
       ) : (
         all && (
           <>
