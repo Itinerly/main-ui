@@ -76,19 +76,6 @@
   --spacing-tap: 44px;
 }
 
-@theme {
-  --animate-route-loop: route-draw 1.8s ease-in-out infinite;
-  @keyframes route-draw {
-    0% {
-      stroke-dashoffset: 1;
-    }
-    65%,
-    100% {
-      stroke-dashoffset: 0;
-    }
-  }
-}
-
 @layer base {
   * {
     @apply border-hairline;

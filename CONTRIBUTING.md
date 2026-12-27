@@ -91,6 +91,7 @@ it is open live in the URL; the rest is the form's draft.
 | Which route, and whether it is open | The URL (TanStack Router search params, zod) | Back and refresh work               |
 | Backend answers                     | TanStack Query, keyed by the request         | The same request never solves twice |
 | The draft, and what was submitted   | `usePlanner` (zustand, `sessionStorage`)     | A refresh keeps the form            |
+| How long solves took                | `useSolveTimes` (zustand, `localStorage`)    | The time left is estimated from it  |
 | The saved route                     | `useSavedRoute` (zustand, `localStorage`)    | The start page offers it next time  |
 
 ### What the backend does not do yet

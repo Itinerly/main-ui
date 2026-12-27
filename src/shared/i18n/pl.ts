@@ -146,6 +146,10 @@ export const pl = {
   'deadEnd.home': 'Wróć na początek',
 
   'routes.building': 'Budowanie tras',
+  'routes.usualTime': 'Zwykle trwa to do minuty',
+  'routes.timeLeft': 'Zostało około {seconds} s',
+  'routes.late': 'Trwa to dłużej niż zwykle, nadal liczymy',
+  'routes.lighter': 'Trwało to zbyt długo. Próbujemy ponownie z mniejszą liczbą miejsc do wyboru.',
   'routes.checking': 'Sprawdzamy godziny otwarcia i czasy spacerów.',
   'routes.heading': {
     one: 'Jedna trasa: {city}',

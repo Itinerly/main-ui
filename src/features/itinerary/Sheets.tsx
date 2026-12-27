@@ -6,7 +6,6 @@ import { formatClock } from '@/shared/lib/time'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { Icon, type IconName, MustStar } from '@/shared/ui/icon'
-import { RouteLoader } from '@/shared/ui/loader'
 import { RouteBadge } from '@/shared/ui/route-badge'
 import type { Hop, Route } from './model'
 import { routeLetter } from './names'
@@ -25,14 +24,65 @@ export function Sheet({ className, ...rest }: ComponentProps<'div'>) {
   )
 }
 
-/** Routes are being built. */
-export function GeneratingSheet({ onCancel }: { onCancel: () => void }) {
+/** `'1:05'`: how long something has taken. */
+const formatElapsed = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+
+/** Routes are being built: how long it has taken, and how long it still should. */
+export function GeneratingSheet({
+  elapsedSeconds,
+  secondsLeft,
+  late,
+  lighter,
+  fraction,
+  onCancel,
+  sheetRef,
+}: {
+  elapsedSeconds: number
+  /** Null when there is nothing to estimate it from. */
+  secondsLeft: number | null
+  /** It takes longer than it was expected to. */
+  late: boolean
+  /** A second try, with fewer places, after the first ran out of time. */
+  lighter: boolean
+  /** How full the bar is, 0 to 1. */
+  fraction: number
+  onCancel: () => void
+  sheetRef?: Ref<HTMLDivElement>
+}) {
   const t = useT()
+  const estimate = late
+    ? t('routes.late')
+    : secondsLeft === null
+      ? t('routes.usualTime')
+      : t('routes.timeLeft', { seconds: secondsLeft })
   return (
-    <Sheet role="status" className="items-center gap-2 pt-2 text-center lg:justify-center">
-      <RouteLoader />
-      <div className="text-headline">{t('routes.building')}</div>
-      <p className="text-callout text-ink-muted">{t('routes.checking')}</p>
+    <Sheet ref={sheetRef} className="gap-3 lg:justify-center">
+      {/* Announced when it changes; the clock below is not, or it would talk every second. */}
+      <div role="status">
+        <div className="text-headline">{t('routes.building')}</div>
+        <p className="text-callout text-ink-muted">
+          {lighter ? t('routes.lighter') : t('routes.checking')}
+        </p>
+      </div>
+      <div
+        role="progressbar"
+        aria-label={t('routes.building')}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(fraction * 100)}
+        aria-valuetext={estimate}
+        className="h-1.5 overflow-hidden rounded-chip bg-hairline"
+      >
+        <div
+          style={{ width: `${fraction * 100}%` }}
+          className="h-full rounded-chip bg-route-a transition-[width] duration-1000 ease-linear"
+        />
+      </div>
+      <div className="flex justify-between gap-3 text-footnote text-ink-muted">
+        <span>{estimate}</span>
+        <span className="tabular-nums">{formatElapsed(elapsedSeconds)}</span>
+      </div>
       <Button variant="quiet" onClick={onCancel} className="w-full">
         {t('common.cancel')}
       </Button>
