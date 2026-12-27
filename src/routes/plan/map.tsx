@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react'
 import { AreaMap, isInsideCity } from '@/features/area'
 import { type City, cityBySlug, PIN_NAME, pointName, type StartPoint } from '@/features/city'
 import { MapView } from '@/features/map'
-import { placeName, usePois } from '@/features/places'
+import { categoryNames, placeName, usePois } from '@/features/places'
 import { usePlanner } from '@/features/planner'
 import { useT } from '@/shared/i18n'
 import { Button, IconButton } from '@/shared/ui/button'
@@ -21,9 +21,9 @@ function MapPage() {
 }
 
 /**
- * Screen 2 of the flow: the city's places on a map. The traveller sees what there is, puts the
- * start pin where the day begins, and goes on to say what they like. The day ends back at the
- * start unless the traveller asks to finish elsewhere, which adds a second pin.
+ * The step after exploring: the traveller puts the start pin where the day begins, and goes on to
+ * say what they like. The day ends back at the start unless the traveller asks to finish
+ * elsewhere, which adds a second pin.
  */
 function AreaStep({ city }: { city: City }) {
   const t = useT()
@@ -77,7 +77,7 @@ function AreaStep({ city }: { city: City }) {
           icon="back"
           label={t('common.back')}
           className="shadow-float"
-          onClick={() => navigate({ to: '/city' })}
+          onClick={() => navigate({ to: '/plan/explore' })}
         />
         <span className="rounded-chip bg-bg px-4 py-2 text-headline shadow-float">
           {city.name}
@@ -92,11 +92,7 @@ function AreaStep({ city }: { city: City }) {
           <div className="flex items-start gap-3">
             <div className="flex-1">
               <p className="text-headline">{placeName(selected, t.lang)}</p>
-              <p className="text-footnote text-ink-muted">
-                {selected.categories
-                  .map((c) => t.opt(`category.${c}`) ?? c.replaceAll('_', ' '))
-                  .join(', ')}
-              </p>
+              <p className="text-footnote text-ink-muted">{categoryNames(selected, t)}</p>
             </div>
             <Button
               variant="quiet"

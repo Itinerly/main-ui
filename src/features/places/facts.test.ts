@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { translator } from '@/shared/i18n'
 import { makePoi } from '../../../test/fixtures'
-import { hoursOn } from './stopFacts'
+import { hoursOn } from './facts'
 
 const t = translator('en')
 const poi = makePoi('a', {

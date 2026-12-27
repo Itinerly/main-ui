@@ -73,6 +73,16 @@ export const pl = {
   'map.hintPins':
     'Kliknij lub dotknij mapy albo przeciągnij pinezkę, aby przesunąć pinezkę: {pin}.',
   'map.planRoute': 'Zaplanuj trasę',
+
+  'explore.title': 'Zobacz, co tu jest',
+  'explore.filters': 'Rodzaje miejsc',
+  'explore.none': 'Żadne miejsce nie pasuje. Zmień wyszukiwanie lub rodzaje.',
+  'explore.failed.title': 'Nie udało się wczytać miejsc',
+  'explore.failed.text': 'Sprawdź połączenie i spróbuj ponownie.',
+  'explore.today': 'Otwarte dziś:',
+  'explore.closed': 'zamknięte',
+  'explore.next': 'Wybierz miejsce startu',
+
   'timeline.leave': 'Wyjście o {time}',
   'timeline.back': 'Powrót o {time}',
 

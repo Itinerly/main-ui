@@ -62,14 +62,16 @@ Biome enforces it (`noRestrictedImports` in [`biome.json`](biome.json)):
 The design is a phone's. Up to tablet width the app keeps to it (`app/Screen.tsx` centres it at
 480 px); from 1024 px (Tailwind `lg`) it has a desktop layout, below. Screens, in order:
 
-| Route          | Screen                                                        |
-| -------------- | ------------------------------------------------------------- |
-| `/`            | Start; offers the saved route when there is one               |
-| `/city`        | Cities                                                        |
-| `/plan`        | Preferences: interests, when, start, how to get around        |
-| `/plan/places` | Places to include and to avoid, with personalization only     |
-| `/routes`      | Building, then the routes on a map, then one route's timeline |
-| `/saved`       | The saved route's timeline, without waiting for the backend   |
+| Route           | Screen                                                        |
+| --------------- | ------------------------------------------------------------- |
+| `/`             | Start; offers the saved route when there is one               |
+| `/city`         | Cities                                                        |
+| `/plan/explore` | The city's places on a map, to filter, search and read about  |
+| `/plan/map`     | The start pin on the same map, and the end pin if it differs  |
+| `/plan`         | Preferences: interests, when, start, how to get around        |
+| `/plan/places`  | Places to include and to avoid, with personalization only     |
+| `/routes`       | Building, then the routes on a map, then one route's timeline |
+| `/saved`        | The saved route's timeline, without waiting for the backend   |
 
 `/routes?route=1&open=true` is the second route with its timeline open. Which route and whether
 it is open live in the URL; the rest is the form's draft.
@@ -79,7 +81,8 @@ it is open live in the URL; the rest is the form's draft.
 | Feature     | Owns                                                                                                |
 | ----------- | --------------------------------------------------------------------------------------------------- |
 | `city`      | The cities the app offers, and which of them the backend can plan in (`cities.ts`)                  |
-| `places`    | The city's places (`GET /pois/nearby`, loaded once) and searching them by name                      |
+| `places`    | The city's places (`GET /pois/nearby`, loaded once), searching them, and what is known of one       |
+| `area`      | The city's places on a map: exploring them, and placing the start and end pins                      |
 | `planner`   | The draft and its screens, the request, the plan query, the picks of must and avoid places          |
 | `itinerary` | The route model (`model.ts`), route names, the routes on the map, the three sheets, the saved route |
 | `map`       | The one MapLibre map and its basemap, recoloured to the design                                      |

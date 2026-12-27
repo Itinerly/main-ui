@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react'
 import type { Poi } from '@/api'
+import { categoryNames, PlaceDetails } from '@/features/places'
 import { useT } from '@/shared/i18n'
 import { formatMinutes } from '@/shared/lib/format'
 import { formatClock } from '@/shared/lib/time'
 import { MustStar } from '@/shared/ui/icon'
 import type { Stop } from './model'
-import { categoryNames, descriptionOf, hoursOn } from './stopFacts'
 
 /**
  * One stop of a route: when, what it is and for how long, and on a tap the rest of what is known.
@@ -70,42 +70,9 @@ export function StopRow({
           </span>
         </span>
       </button>
-      {open && poi && <Details poi={poi} at={stop.arrival} timezone={timezone} />}
-    </div>
-  )
-}
-
-function Details({ poi, at, timezone }: { poi: Poi; at: string; timezone: string }) {
-  const t = useT()
-  const description = descriptionOf(poi, t)
-  const hours = hoursOn(poi, at, timezone, t)
-  const { free_entry: free, wheelchair, good_for_children: children } = poi.attributes
-  // Unknown is not "no": only what the backend knows is said.
-  const notes = [
-    free === true && t('stop.free'),
-    free === false && t('stop.paid'),
-    wheelchair && t(`stop.wheelchair.${wheelchair}`),
-    children === true && t('stop.children'),
-  ].filter(Boolean)
-  return (
-    <div className="mt-1 mb-2 ml-9 flex flex-col gap-1 rounded-card bg-surface p-3 text-callout">
-      {description && <p>{description}</p>}
-      {hours && (
-        <p>
-          <span className="text-ink-muted">{t('stop.hours')} </span>
-          {hours}
-        </p>
+      {open && poi && (
+        <PlaceDetails className="mt-1 mb-2 ml-9" poi={poi} at={stop.arrival} timezone={timezone} />
       )}
-      {poi.address && <p className="text-ink-muted">{poi.address}</p>}
-      {notes.length > 0 && <p className="text-ink-muted">{notes.join(' · ')}</p>}
-      <a
-        href={poi.google_maps_url}
-        target="_blank"
-        rel="noreferrer"
-        className="flex min-h-tap items-center self-start font-semibold underline"
-      >
-        {t('stop.googleMaps')}
-      </a>
     </div>
   )
 }
