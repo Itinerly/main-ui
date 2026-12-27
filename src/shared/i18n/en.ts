@@ -65,6 +65,16 @@ export const en = {
   'map.endLabel': 'End: ',
   'map.hintPins': 'Click or tap the map, or drag a pin, to move the {pin} pin.',
   'map.planRoute': 'Plan a route',
+
+  'explore.title': 'See what there is',
+  'explore.filters': 'Kinds of places',
+  'explore.none': 'No place matches. Change the search or the kinds.',
+  'explore.failed.title': 'The places did not load',
+  'explore.failed.text': 'Check your connection and try again.',
+  'explore.today': 'Open today:',
+  'explore.closed': 'closed',
+  'explore.next': 'Choose where to start',
+
   'timeline.leave': 'Leave at {time}',
   'timeline.back': 'Back at {time}',
 

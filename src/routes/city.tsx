@@ -22,7 +22,7 @@ function CityPage() {
 
   const pick = (city: City) => {
     startTrip(city)
-    navigate({ to: '/plan/map' })
+    navigate({ to: '/plan/explore' })
   }
 
   return (
