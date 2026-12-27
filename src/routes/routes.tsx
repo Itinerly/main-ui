@@ -27,6 +27,7 @@ import {
   useProgress,
   whyNoRoute,
 } from '@/features/planner'
+import { env } from '@/shared/config/env'
 import { useT } from '@/shared/i18n'
 import { useHeight } from '@/shared/lib/useHeight'
 import { IconButton } from '@/shared/ui/button'
@@ -92,7 +93,7 @@ function RoutesPage() {
     setOpenStop(null)
     navigate({ search: { route: index, open: false } })
   }
-  const back = () => navigate({ to: '/plan/places' })
+  const back = () => navigate({ to: env.personalization ? '/plan/places' : '/plan' })
 
   if (plan.isError) {
     return (

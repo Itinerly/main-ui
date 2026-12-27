@@ -1,7 +1,15 @@
 import { describe, expect, test } from 'bun:test'
 import type { ItineraryRequest } from '@/api'
 import { city } from '../../../test/fixtures'
-import { canEndAfter, clampEnd, lighterRequest, ROUTE_COUNT, toRequest, tripDate } from './request'
+import {
+  canEndAfter,
+  clampEnd,
+  lighterRequest,
+  ROUTE_COUNT,
+  toRequest,
+  tripDate,
+  visibleDraft,
+} from './request'
 import { DEFAULT_DRAFT, type Draft } from './store'
 
 const draft = (changes: Partial<Draft> = {}): Draft => ({
@@ -68,6 +76,11 @@ describe('with personalization', () => {
     // As interests they would leave out every other place.
     expect(request?.interests).toEqual([])
     expect(request?.count).toBe(ROUTE_COUNT)
+  })
+
+  test('without it, choices left from before are not used unseen', () => {
+    expect(visibleDraft(asked, false)).toEqual(draft({ interests: [], must: [], avoid: [] }))
+    expect(visibleDraft(asked, true)).toEqual(asked)
   })
 
   test('a backend without it is sent nothing it would refuse', () => {

@@ -1,6 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import type { City } from '@/features/city'
 import { usePois } from '@/features/places'
+import { env } from '@/shared/config/env'
 import { type T, useT } from '@/shared/i18n'
 import { addMinutesToClock } from '@/shared/lib/format'
 import { Button, IconButton } from '@/shared/ui/button'
@@ -28,7 +29,8 @@ function whyText(problem: Problem, t: T): { title: string; text: string } {
 
 /**
  * Screen 3 of the flow: places that must be in the day and places that must not. The same screen
- * shows why no route was found (the design's error state), with the end time to change.
+ * shows why no route was found (the design's error state), with the end time to change; without
+ * personalization that is all it is for.
  */
 export function PlacesStep({
   city,
@@ -55,30 +57,38 @@ export function PlacesStep({
           label={t('common.back')}
           onClick={() => navigate({ to: '/plan' })}
         />
-        <h1 className="flex-1 text-title">{t('places.title')}</h1>
-        <span className="text-footnote text-ink-muted">{t('places.step')}</span>
+        <h1 className="flex-1 text-title">
+          {env.personalization ? t('places.title') : t('prefs.title', { city: city.name })}
+        </h1>
+        {env.personalization && (
+          <span className="text-footnote text-ink-muted">{t('places.step')}</span>
+        )}
       </header>
 
       {why && <Alert title={why.title}>{why.text}</Alert>}
 
-      <PlacePicker
-        label={t('common.mustInclude')}
-        tone="must"
-        pois={pois}
-        picked={draft.must}
-        taken={taken}
-        onAdd={(place) => update({ must: [...draft.must, place] })}
-        onRemove={(id) => update({ must: draft.must.filter((p) => p.id !== id) })}
-      />
-      <PlacePicker
-        label={t('common.avoid')}
-        tone="avoid"
-        pois={pois}
-        picked={draft.avoid}
-        taken={taken}
-        onAdd={(place) => update({ avoid: [...draft.avoid, place] })}
-        onRemove={(id) => update({ avoid: draft.avoid.filter((p) => p.id !== id) })}
-      />
+      {env.personalization && (
+        <>
+          <PlacePicker
+            label={t('common.mustInclude')}
+            tone="must"
+            pois={pois}
+            picked={draft.must}
+            taken={taken}
+            onAdd={(place) => update({ must: [...draft.must, place] })}
+            onRemove={(id) => update({ must: draft.must.filter((p) => p.id !== id) })}
+          />
+          <PlacePicker
+            label={t('common.avoid')}
+            tone="avoid"
+            pois={pois}
+            picked={draft.avoid}
+            taken={taken}
+            onAdd={(place) => update({ avoid: [...draft.avoid, place] })}
+            onRemove={(id) => update({ avoid: draft.avoid.filter((p) => p.id !== id) })}
+          />
+        </>
+      )}
 
       {problem && (
         <Stepper

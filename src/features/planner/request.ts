@@ -43,6 +43,14 @@ export function clampEnd(startTime: string, end: string): string {
   return clockMinutes(end) < clockMinutes(earliest) ? earliest : end
 }
 
+/**
+ * The draft with what the traveller can see of it. Without personalization the likes and the places
+ * are not on the screen, but a draft kept in the tab from before may still have them.
+ */
+export function visibleDraft(draft: Draft, personalized = env.personalization): Draft {
+  return personalized ? draft : { ...draft, interests: [], must: [], avoid: [] }
+}
+
 function toPreferences(draft: Draft): Preferences {
   return {
     categories: Object.fromEntries(categoriesOf(draft.interests).map((c) => [c, 'love'])),

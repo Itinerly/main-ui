@@ -67,7 +67,7 @@ The design is a phone's. Up to tablet width the app keeps to it (`app/Screen.tsx
 | `/`            | Start; offers the saved route when there is one               |
 | `/city`        | Cities                                                        |
 | `/plan`        | Preferences: interests, when, start, how to get around        |
-| `/plan/places` | Places to include and to avoid                                |
+| `/plan/places` | Places to include and to avoid, with personalization only     |
 | `/routes`      | Building, then the routes on a map, then one route's timeline |
 | `/saved`       | The saved route's timeline, without waiting for the backend   |
 
@@ -103,14 +103,10 @@ one city (Poznań, one OpenTripPlanner graph). So, in the UI:
   plan in. The others show "coming soon".
 - **Start points** are a short list per city: the backend takes coordinates and has no geocoder.
 - **Place search** filters the city's places in the browser (`features/places`).
-- **Personalization** is written but off: with `VITE_PERSONALIZATION=true` the likes, must-visit and
-  avoided places go to the solver as `preferences`. The backend's `dev` and `main` refuse that field,
-  so turn it on for an environment only once its backend has it (ITIN-82), then delete the flag,
-  `Preferences` in `api/types.ts`, and `planner/filter.ts`'s `pickRoutes`. Until then:
-- **Must include and avoid** cannot be sent: the solver has no such fields. The app asks for ten
-  routes and picks the ones that have every place asked for and none to avoid
-  (`planner/filter.ts`). When none is left it says why, as the design's error screen does. Move
-  this to the request when the backend takes the fields (ITIN-9), and delete the filter.
+- **Personalization** is written but off: the likes, must-visit and avoided places show only with
+  `VITE_PERSONALIZATION=true`, and then go to the solver as `preferences`. The backend's `dev` and
+  `main` refuse that field, so turn it on for an environment only once its backend has it (ITIN-82).
+  Until then `/plan` builds the routes itself and `/plan/places` leads back to it.
 - **Interests** are only those the backend has categories for. Food and Shopping, in the design,
   are left out until it has them.
 - **Travel by car** is left out: the solver knows walking and public transport only.
