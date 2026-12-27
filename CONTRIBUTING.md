@@ -102,6 +102,10 @@ one city (Poznań, one OpenTripPlanner graph). So, in the UI:
   plan in. The others show "coming soon".
 - **Start points** are a short list per city: the backend takes coordinates and has no geocoder.
 - **Place search** filters the city's places in the browser (`features/places`).
+- **Personalization** is written but off: with `VITE_PERSONALIZATION=true` the likes, must-visit and
+  avoided places go to the solver as `preferences`. The backend's `dev` and `main` refuse that field,
+  so turn it on for an environment only once its backend has it (ITIN-82), then delete the flag,
+  `Preferences` in `api/types.ts`, and `planner/filter.ts`'s `pickRoutes`. Until then:
 - **Must include and avoid** cannot be sent: the solver has no such fields. The app asks for ten
   routes and picks the ones that have every place asked for and none to avoid
   (`planner/filter.ts`). When none is left it says why, as the design's error screen does. Move

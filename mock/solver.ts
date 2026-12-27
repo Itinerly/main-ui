@@ -109,11 +109,12 @@ function walkThrough(
   const finish = Date.parse(endTime)
   const transit = request.transit ?? true
   const score = STRATEGIES[strategy % STRATEGIES.length] as (typeof STRATEGIES)[number]
-  const wanted = new Set(request.interests ?? [])
+  const { categories = {}, must_visit: must = [], forbidden = [] } = request.preferences ?? {}
+  const wanted = new Set<string>([...(request.interests ?? []), ...Object.keys(categories)])
 
   let at = begin
   let here = origin
-  const left = [...pois]
+  const left = pois.filter((p) => !forbidden.includes(p.id))
   const stops: { poi: Poi; arrival: number; departure: number; hop: ReturnType<typeof hop> }[] = []
   for (;;) {
     let best: { poi: Poi; rank: number; hop: ReturnType<typeof hop> } | null = null
@@ -131,7 +132,9 @@ function walkThrough(
           poi,
           toThere.minutes,
           poi.categories.some((c) => wanted.has(c)),
-        ) * jitter
+        ) *
+        jitter *
+        (must.includes(poi.id) ? 1000 : 1)
       if (!best || rank > best.rank) best = { poi, rank, hop: toThere }
     }
     if (!best) break

@@ -16,7 +16,21 @@ type Received<T> = T extends readonly (infer Item)[]
 
 export type PoiCategory = Schemas['PoiCategory']
 export type Poi = Schemas['PoiResponse']
-export type ItineraryRequest = Schemas['ItineraryRequest']
+
+/**
+ * What the traveller likes, as the backend's personalization takes it. Written by hand: it is in no
+ * released contract yet (main-platform's ITIN-65 and ITIN-67 branches), and a backend without it
+ * refuses the whole request. Sent only with `VITE_PERSONALIZATION`; once the contract has it, take
+ * it from there.
+ */
+export interface Preferences {
+  categories: Partial<Record<PoiCategory, 'hate' | 'neutral' | 'love'>>
+  /** Visited before any other place; those that do not fit are left out of the route. */
+  must_visit: string[]
+  /** Never visited. */
+  forbidden: string[]
+}
+export type ItineraryRequest = Schemas['ItineraryRequest'] & { preferences?: Preferences }
 export type SolutionResponse = Received<Schemas['ItinerarySolutionResponse']>
 export type MultiDaySolutionResponse = Received<Schemas['MultiDaySolutionResponse']>
 export type LegResponse = Received<Schemas['LegSchema']>

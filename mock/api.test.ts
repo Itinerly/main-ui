@@ -76,6 +76,16 @@ describe('the stand-in solver', () => {
     expect(post({ ...request, city: 'krakow' }).status).toBe(404)
   })
 
+  test('keeps to the preferences it is given', () => {
+    const preferences = { categories: {}, must_visit: ['poi-14'], forbidden: ['poi-02'] }
+    const { body, status } = post({ ...request, preferences })
+    expect(status).toBe(200)
+    for (const { route } of body as SolutionResponse[]) {
+      expect(route).toContain('poi-14')
+      expect(route).not.toContain('poi-02')
+    }
+  })
+
   test('refuses what the contract does, with a 422', () => {
     expect(post({ ...request, surprise: true }).status).toBe(422)
     expect(post({ ...request, interests: ['pizza'] }).status).toBe(422)
