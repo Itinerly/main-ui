@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import type { City } from '@/features/city'
+import { type City, cityName } from '@/features/city'
 import { usePois } from '@/features/places'
 import { env } from '@/shared/config/env'
 import { type T, useT } from '@/shared/i18n'
@@ -58,7 +58,9 @@ export function PlacesStep({
           onClick={() => navigate({ to: '/plan' })}
         />
         <h1 className="flex-1 text-title">
-          {env.personalization ? t('places.title') : t('prefs.title', { city: city.name })}
+          {env.personalization
+            ? t('places.title')
+            : t('prefs.title', { city: cityName(city, t.lang) })}
         </h1>
         {env.personalization && (
           <span className="text-footnote text-ink-muted">{t('places.step')}</span>

@@ -1,7 +1,14 @@
 import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
 import { AreaMap, isInsideCity } from '@/features/area'
-import { type City, cityBySlug, PIN_NAME, pointName, type StartPoint } from '@/features/city'
+import {
+  type City,
+  cityBySlug,
+  cityName,
+  PIN_NAME,
+  pointName,
+  type StartPoint,
+} from '@/features/city'
 import { MapView } from '@/features/map'
 import { categoryNames, placeName, usePois } from '@/features/places'
 import { usePlanner } from '@/features/planner'
@@ -80,7 +87,7 @@ function AreaStep({ city }: { city: City }) {
           onClick={() => navigate({ to: '/plan/explore' })}
         />
         <span className="rounded-chip bg-bg px-4 py-2 text-headline shadow-float">
-          {city.name}
+          {cityName(city, t.lang)}
           <span className="text-footnote text-ink-muted">
             {` · ${pois ? t('map.places', { count: pois.length }) : t('map.loading')}`}
           </span>
@@ -166,7 +173,9 @@ function AreaStep({ city }: { city: City }) {
           ))}
         </div>
         {(outside || endOutside) && (
-          <Alert title={t('map.tooFar.title')}>{t('map.tooFar.text', { city: city.name })}</Alert>
+          <Alert title={t('map.tooFar.title')}>
+            {t('map.tooFar.text', { city: cityName(city, t.lang) })}
+          </Alert>
         )}
         <Button
           className="lg:mt-auto"

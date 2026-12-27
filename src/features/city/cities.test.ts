@@ -1,5 +1,13 @@
 import { expect, test } from 'bun:test'
-import { CITIES, type City, pointName, searchCities, searchStartPoints } from './cities'
+import {
+  CITIES,
+  type City,
+  cityBySlug,
+  cityName,
+  pointName,
+  searchCities,
+  searchStartPoints,
+} from './cities'
 
 test('finds a city without its accents', () => {
   expect(searchCities('wroclaw').map((c) => c.name)).toEqual(['Wrocław'])
@@ -7,7 +15,7 @@ test('finds a city without its accents', () => {
 })
 
 test('lists every city for an empty search', () => {
-  expect(searchCities('')).toHaveLength(4)
+  expect(searchCities('')).toHaveLength(7)
 })
 
 test('only Poznań can be planned in, as the backend has one routing graph', () => {
@@ -32,4 +40,14 @@ test('a start point is found by its name in either language', () => {
   expect(found('rynek')).toEqual(['Old Market Square'])
   expect(found('market')).toEqual(['Old Market Square'])
   expect(found('')).toHaveLength(poznan.startPoints.length)
+})
+
+test('shows London and Rome by their Polish names in Polish, and finds them by either', () => {
+  const london = cityBySlug('greater-london')
+  const rome = cityBySlug('roma')
+  expect(london && cityName(london, 'en')).toBe('London')
+  expect(london && cityName(london, 'pl')).toBe('Londyn')
+  expect(rome && cityName(rome, 'pl')).toBe('Rzym')
+  expect(searchCities('Londyn').map((c) => c.slug)).toEqual(['greater-london'])
+  expect(searchCities('rzym').map((c) => c.slug)).toEqual(['roma'])
 })
