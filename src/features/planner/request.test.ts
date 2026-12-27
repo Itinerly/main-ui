@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
+import type { ItineraryRequest } from '@/api'
 import { city } from '../../../test/fixtures'
-import { canEndAfter, clampEnd, ROUTE_COUNT, toRequest, tripDate } from './request'
+import { canEndAfter, clampEnd, lighterRequest, ROUTE_COUNT, toRequest, tripDate } from './request'
 import { DEFAULT_DRAFT, type Draft } from './store'
 
 const draft = (changes: Partial<Draft> = {}): Draft => ({
@@ -50,6 +51,21 @@ describe('toRequest', () => {
   test('asks for more routes when places must or must not be in them, to pick from', () => {
     const request = toRequest(draft({ avoid: [{ id: 'x', name: 'X' }] }), city, now)
     expect(request?.count).toBeGreaterThan(ROUTE_COUNT)
+  })
+})
+
+describe('lighterRequest', () => {
+  const request = toRequest(draft(), city, now) as ItineraryRequest
+
+  test('is the same day with fewer places to choose from, once', () => {
+    const lighter = lighterRequest(request, 0) as ItineraryRequest
+    expect(lighter.max_pois).toBeLessThan(request.max_pois)
+    expect({ ...lighter, max_pois: request.max_pois }).toEqual(request)
+    expect(lighterRequest(lighter, 0)).toBeNull()
+  })
+
+  test('is not made when a place asked for could be lost with the rest', () => {
+    expect(lighterRequest(request, 1)).toBeNull()
   })
 })
 

@@ -136,6 +136,8 @@ export const pl = {
   'error.generic': 'Coś poszło nie tak',
   'error.unsupportedCity': 'Itinerly nie planuje jeszcze w tym mieście. Wybierz inne.',
   'error.engineDown': 'Planer tras nie odpowiada. Spróbuj ponownie za minutę.',
+  'error.timeout.title': 'Budowanie tras trwało zbyt długo',
+  'error.timeout.text': 'Spróbuj ponownie albo skróć dzień.',
   'error.reload': 'Odśwież stronę i spróbuj ponownie.',
   'error.tooMany': 'Zbyt wiele zapytań z tego urządzenia. Poczekaj minutę i spróbuj ponownie.',
   'error.retry': 'Spróbuj ponownie.',

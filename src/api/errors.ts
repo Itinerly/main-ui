@@ -30,6 +30,11 @@ export class ApiError extends Error {
     this.fieldErrors = init.fieldErrors
   }
 
+  /** Nobody answered in time: OTP was too slow for the backend, or a proxy gave up on both. */
+  get isTimeout(): boolean {
+    return this.status === 504
+  }
+
   /** OTP (the trip planner engine) is down or too slow; the backend says 502 or 504. */
   get isEngineDown(): boolean {
     return this.status === 502 || this.status === 504
