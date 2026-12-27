@@ -14,7 +14,9 @@ export function usePlan(submitted: Submitted | null) {
     toRoutes(await solveItinerary(request, signal))
 
   return useQuery({
-    queryKey: ['plan', submitted?.request],
+    // Whether places were asked for is not in the request, but a plan made with fewer places will not
+    // do once they are.
+    queryKey: ['plan', submitted?.request, (submitted?.must.length ?? 0) > 0],
     enabled: submitted !== null,
     queryFn: async ({ signal }): Promise<Route[]> => {
       const { request, must } = submitted as Submitted
