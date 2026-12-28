@@ -18,12 +18,12 @@ test('lists every city for an empty search', () => {
   expect(searchCities('')).toHaveLength(7)
 })
 
-test('only Poznań can be planned in, as the backend has one routing graph', () => {
+test('only the cities with a routing graph and loaded places can be planned in', () => {
   expect(
     searchCities('')
       .filter((c) => c.available)
       .map((c) => c.slug),
-  ).toEqual(['poznan'])
+  ).toEqual(['poznan', 'wroclaw', 'krakow'])
 })
 
 test('every start point has a Polish name, and a name that is not one of them stays', () => {
