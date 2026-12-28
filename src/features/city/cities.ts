@@ -2,7 +2,7 @@ import type { Lang } from '@/shared/i18n'
 
 /**
  * The cities the app offers. The backend has no list of its own: it routes in one city's
- * OpenTripPlanner graph (today Poznań), and answers any other `city` with a 404. So the list
+ * OpenTripPlanner graph (Poznań, Wrocław and Kraków), and answers any other `city` with a 404. So the list
  * lives here, and `available` says which of them the backend can plan in. Raise it when
  * the backend gets another graph.
  */
@@ -37,6 +37,11 @@ const POLISH_NAMES: Record<string, string> = {
   'Old Market Square': 'Stary Rynek',
   'Cathedral Island': 'Ostrów Tumski',
   'Lake Malta': 'Jezioro Maltańskie',
+  'Wrocław Główny station': 'Dworzec Wrocław Główny',
+  'Wrocław Market Square': 'Rynek we Wrocławiu',
+  'Kraków Główny station': 'Dworzec Kraków Główny',
+  'Main Market Square': 'Rynek Główny',
+  'Wawel Castle': 'Zamek Królewski na Wawelu',
   [PIN_NAME]: 'Pinezka na mapie',
 }
 
@@ -89,8 +94,12 @@ export const CITIES: City[] = [
     timezone: 'Europe/Warsaw',
     centre: { lat: 51.1079, lon: 17.0385 },
     radiusMeters: 8000,
-    available: false,
-    startPoints: [],
+    available: true,
+    startPoints: [
+      { name: 'Wrocław Główny station', lat: 51.0987, lon: 17.0368 },
+      { name: 'Wrocław Market Square', lat: 51.11, lon: 17.0319 },
+      { name: 'Cathedral Island', lat: 51.1141, lon: 17.0463 },
+    ],
   },
   {
     slug: 'krakow',
@@ -99,8 +108,12 @@ export const CITIES: City[] = [
     timezone: 'Europe/Warsaw',
     centre: { lat: 50.0614, lon: 19.9366 },
     radiusMeters: 8000,
-    available: false,
-    startPoints: [],
+    available: true,
+    startPoints: [
+      { name: 'Kraków Główny station', lat: 50.0675, lon: 19.9449 },
+      { name: 'Main Market Square', lat: 50.0617, lon: 19.9373 },
+      { name: 'Wawel Castle', lat: 50.054, lon: 19.9352 },
+    ],
   },
   {
     slug: 'barcelona',
