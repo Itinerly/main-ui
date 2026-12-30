@@ -2,7 +2,7 @@ import type { Lang } from '@/shared/i18n'
 
 /**
  * The cities the app offers. The backend has no list of its own: it routes in one city's
- * OpenTripPlanner graph (Poznań, Wrocław and Kraków), and answers any other `city` with a 404. So the list
+ * OpenTripPlanner graph (Poznań, Wrocław, Kraków and London), and answers any other `city` with a 404. So the list
  * lives here, and `available` says which of them the backend can plan in. Raise it when
  * the backend gets another graph.
  */
@@ -42,6 +42,10 @@ const POLISH_NAMES: Record<string, string> = {
   'Kraków Główny station': 'Dworzec Kraków Główny',
   'Main Market Square': 'Rynek Główny',
   'Wawel Castle': 'Zamek Królewski na Wawelu',
+  "King's Cross St Pancras station": "Dworzec King's Cross St Pancras",
+  'Westminster Abbey': 'Opactwo Westminsterskie',
+  'Tower of London': 'Twierdza Tower of London',
+  'London Bridge station': 'Dworzec London Bridge',
   [PIN_NAME]: 'Pinezka na mapie',
 }
 
@@ -142,8 +146,13 @@ export const CITIES: City[] = [
     timezone: 'Europe/London',
     centre: { lat: 51.5074, lon: -0.1278 },
     radiusMeters: 10000,
-    available: false,
-    startPoints: [],
+    available: true,
+    startPoints: [
+      { name: "King's Cross St Pancras station", lat: 51.5308, lon: -0.1238 },
+      { name: 'Westminster Abbey', lat: 51.4994, lon: -0.1273 },
+      { name: 'Tower of London', lat: 51.5081, lon: -0.0759 },
+      { name: 'London Bridge station', lat: 51.5055, lon: -0.0864 },
+    ],
   },
   {
     slug: 'gdansk',
