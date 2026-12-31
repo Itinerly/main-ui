@@ -51,6 +51,8 @@ export const en = {
   'sources.timetables': 'Public transport timetables',
   'sources.processed':
     'Timetables are processed by Itinerly to plan routes, so what the app shows can differ from the operator’s own timetable.',
+  'sources.updated': 'timetables updated',
+  'sources.updated.unknown': 'date unavailable',
   'sources.licence': 'Licence',
   'sources.places': 'Places',
   'sources.osm': 'Locations, names, categories and opening hours. Licence:',

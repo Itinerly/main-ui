@@ -24,6 +24,18 @@ const request: ItineraryRequest = {
   parallel: true,
 }
 
+describe('the timetable date', () => {
+  test("is the served city's, in the contract's shape", () => {
+    const answer = get('/cities/poznan/timetables')
+    expect(answer.status).toBe(200)
+    expect(mock.contract.checkResponse('GET', '/cities/{city}/timetables', answer)).toEqual([])
+  })
+
+  test('is not found for another city, like the backend today', () => {
+    expect(get('/cities/krakow/timetables').status).toBe(404)
+  })
+})
+
 describe('the recorded places', () => {
   test('fit the contract', () => {
     const answer = get('/pois/nearby', { lat: '52.4082', lon: '16.9335', radius_m: '8000' })

@@ -14,6 +14,7 @@ type Received<T> = T extends readonly (infer Item)[]
     ? { [K in keyof T]: Received<T[K]> }
     : T
 
+export type TimetableInfo = Schemas['TimetableInfo']
 export type PoiCategory = Schemas['PoiCategory']
 export type Poi = Schemas['PoiResponse']
 

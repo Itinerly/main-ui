@@ -19,8 +19,8 @@ export interface Provider {
   wording?: string
   /**
    * The terms ask for the date of the last update, which only the backend knows (it changes with
-   * every timetable rebuild). A city of such a provider must not go live until the backend returns
-   * it; `sources.test.ts` enforces this.
+   * every timetable rebuild). The Data sources page asks for it per city and shows it under the
+   * provider (`GET /cities/{city}/timetables`).
    */
   needsUpdateDate?: boolean
 }
