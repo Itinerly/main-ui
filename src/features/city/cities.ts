@@ -53,6 +53,9 @@ const POLISH_NAMES: Record<string, string> = {
   'Gdańsk Główny station': 'Dworzec Gdańsk Główny',
   'Long Market': 'Długi Targ',
   'Oliwa Cathedral': 'Katedra w Oliwie',
+  'Barcelona Sants station': 'Dworzec Barcelona Sants',
+  'Plaça de Catalunya': 'Plac Katalonii',
+  'Sagrada Família': 'Sagrada Família (bazylika)',
   [PIN_NAME]: 'Pinezka na mapie',
 }
 
@@ -162,8 +165,12 @@ export const CITIES: City[] = [
     timezone: 'Europe/Madrid',
     centre: { lat: 41.3874, lon: 2.1686 },
     radiusMeters: 8000,
-    available: false,
-    startPoints: [],
+    available: true,
+    startPoints: [
+      { name: 'Barcelona Sants station', lat: 41.3791, lon: 2.14 },
+      { name: 'Plaça de Catalunya', lat: 41.387, lon: 2.17 },
+      { name: 'Sagrada Família', lat: 41.4036, lon: 2.1744 },
+    ],
   },
   {
     slug: 'roma',

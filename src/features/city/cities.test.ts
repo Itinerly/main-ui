@@ -23,7 +23,7 @@ test('only the cities with a routing graph and loaded places can be planned in',
     searchCities('')
       .filter((c) => c.available)
       .map((c) => c.slug),
-  ).toEqual(['poznan', 'wroclaw', 'krakow', 'gdansk', 'greater-london', 'roma'])
+  ).toEqual(['poznan', 'wroclaw', 'krakow', 'gdansk', 'greater-london', 'barcelona', 'roma'])
 })
 
 test('every start point has a Polish name, and a name that is not one of them stays', () => {

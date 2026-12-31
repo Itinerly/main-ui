@@ -31,8 +31,11 @@ describe('DataSources', () => {
   })
 
   test('does not list a provider whose city is not on offer', () => {
-    render(page('2026-12-31'))
-    expect(screen.queryByText('TMB')).toBeNull()
+    const offline = CITIES.map((city) =>
+      city.slug === 'barcelona' ? { ...city, available: false } : city,
+    )
+    expect(timetableProviders().some(({ provider }) => provider.name === 'TMB')).toBe(true)
+    expect(timetableProviders(offline).some(({ provider }) => provider.name === 'TMB')).toBe(false)
   })
 
   test('reads in Polish', () => {
@@ -66,11 +69,15 @@ describe('DataSources', () => {
   test('writes the date the way the language does', async () => {
     useLang.setState({ lang: 'pl' })
     render(page('2026-12-31'))
-    expect(await screen.findByText(/rozkłady zaktualizowano 31 grudnia 2026/)).toBeTruthy()
+    expect(
+      (await screen.findAllByText(/rozkłady zaktualizowano 31 grudnia 2026/)).length,
+    ).toBeGreaterThan(0)
   })
 
   test('says so when the backend does not know the date', async () => {
     render(page(null))
-    expect(await screen.findByText(/timetables updated date unavailable/)).toBeTruthy()
+    expect(
+      (await screen.findAllByText(/timetables updated date unavailable/)).length,
+    ).toBeGreaterThan(0)
   })
 })
