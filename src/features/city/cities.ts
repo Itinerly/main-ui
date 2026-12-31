@@ -50,6 +50,9 @@ const POLISH_NAMES: Record<string, string> = {
   Colosseum: 'Koloseum',
   'Piazza Navona': 'Plac Navona',
   "St Peter's Square": 'Plac Świętego Piotra',
+  'Gdańsk Główny station': 'Dworzec Gdańsk Główny',
+  'Long Market': 'Długi Targ',
+  'Oliwa Cathedral': 'Katedra w Oliwie',
   [PIN_NAME]: 'Pinezka na mapie',
 }
 
@@ -124,6 +127,35 @@ export const CITIES: City[] = [
     ],
   },
   {
+    slug: 'gdansk',
+    name: 'Gdańsk',
+    country: 'Poland',
+    timezone: 'Europe/Warsaw',
+    centre: { lat: 54.352, lon: 18.6466 },
+    radiusMeters: 8000,
+    available: true,
+    startPoints: [
+      { name: 'Gdańsk Główny station', lat: 54.3563, lon: 18.6431 },
+      { name: 'Long Market', lat: 54.3486, lon: 18.6531 },
+      { name: 'Oliwa Cathedral', lat: 54.4096, lon: 18.5593 },
+    ],
+  },
+  {
+    slug: 'greater-london',
+    name: 'London',
+    country: 'United Kingdom',
+    timezone: 'Europe/London',
+    centre: { lat: 51.5074, lon: -0.1278 },
+    radiusMeters: 10000,
+    available: true,
+    startPoints: [
+      { name: "King's Cross St Pancras station", lat: 51.5308, lon: -0.1238 },
+      { name: 'Westminster Abbey', lat: 51.4994, lon: -0.1273 },
+      { name: 'Tower of London', lat: 51.5081, lon: -0.0759 },
+      { name: 'London Bridge station', lat: 51.5055, lon: -0.0864 },
+    ],
+  },
+  {
     slug: 'barcelona',
     name: 'Barcelona',
     country: 'Spain',
@@ -147,31 +179,6 @@ export const CITIES: City[] = [
       { name: 'Piazza Navona', lat: 41.8992, lon: 12.4731 },
       { name: "St Peter's Square", lat: 41.9022, lon: 12.4539 },
     ],
-  },
-  {
-    slug: 'greater-london',
-    name: 'London',
-    country: 'United Kingdom',
-    timezone: 'Europe/London',
-    centre: { lat: 51.5074, lon: -0.1278 },
-    radiusMeters: 10000,
-    available: true,
-    startPoints: [
-      { name: "King's Cross St Pancras station", lat: 51.5308, lon: -0.1238 },
-      { name: 'Westminster Abbey', lat: 51.4994, lon: -0.1273 },
-      { name: 'Tower of London', lat: 51.5081, lon: -0.0759 },
-      { name: 'London Bridge station', lat: 51.5055, lon: -0.0864 },
-    ],
-  },
-  {
-    slug: 'gdansk',
-    name: 'Gdańsk',
-    country: 'Poland',
-    timezone: 'Europe/Warsaw',
-    centre: { lat: 54.352, lon: 18.6466 },
-    radiusMeters: 8000,
-    available: false,
-    startPoints: [],
   },
 ]
 
