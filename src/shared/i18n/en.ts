@@ -44,6 +44,23 @@ export const en = {
     'No account. Your last trip is stored on this device. Map and routing providers still receive your requests.',
   'country.poland': 'Poland',
 
+  'start.sources': 'Data sources',
+  'sources.title': 'Data sources',
+  'sources.intro':
+    'Itinerly puts together data that others publish. Thank you to everyone below; each is credited as its terms ask.',
+  'sources.timetables': 'Public transport timetables',
+  'sources.processed':
+    'Timetables are processed by Itinerly to plan routes, so what the app shows can differ from the operator’s own timetable.',
+  'sources.licence': 'Licence',
+  'sources.places': 'Places',
+  'sources.osm': 'Locations, names, categories and opening hours. Licence:',
+  'sources.wiki': 'Names, descriptions and how well known a place is. Licence of Wikidata:',
+  'sources.ai.title': 'Written by an AI model',
+  'sources.ai':
+    'Place descriptions, how long a visit takes and some categories are written by an AI model from the sources above, and can be wrong.',
+  'sources.google': 'Photos and ratings come from Google, shown with its own credit.',
+  'sources.map': 'Map',
+
   'map.places': { one: '{count} place', other: '{count} places' },
   'map.loading': 'loading places',
   'map.startHere': 'Start here',

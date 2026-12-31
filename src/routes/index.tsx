@@ -116,6 +116,12 @@ function Start() {
             {saved ? t('start.planNew') : t('start.plan')}
           </Button>
           <p className="text-center text-footnote text-ink-muted">{t('start.noAccount')}</p>
+          <Link
+            to="/sources"
+            className="grid min-h-tap place-items-center text-footnote text-ink-muted underline"
+          >
+            {t('start.sources')}
+          </Link>
         </div>
       </div>
     </div>
