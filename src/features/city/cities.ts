@@ -50,6 +50,9 @@ const POLISH_NAMES: Record<string, string> = {
   Colosseum: 'Koloseum',
   'Piazza Navona': 'Plac Navona',
   "St Peter's Square": 'Plac Świętego Piotra',
+  'Gdańsk Główny station': 'Dworzec Gdańsk Główny',
+  'Long Market': 'Długi Targ',
+  'Oliwa Cathedral': 'Katedra w Oliwie',
   [PIN_NAME]: 'Pinezka na mapie',
 }
 
@@ -170,8 +173,12 @@ export const CITIES: City[] = [
     timezone: 'Europe/Warsaw',
     centre: { lat: 54.352, lon: 18.6466 },
     radiusMeters: 8000,
-    available: false,
-    startPoints: [],
+    available: true,
+    startPoints: [
+      { name: 'Gdańsk Główny station', lat: 54.3563, lon: 18.6431 },
+      { name: 'Long Market', lat: 54.3486, lon: 18.6531 },
+      { name: 'Oliwa Cathedral', lat: 54.4096, lon: 18.5593 },
+    ],
   },
 ]
 
