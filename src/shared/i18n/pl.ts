@@ -44,6 +44,23 @@ export const pl = {
     'Bez konta. Ostatnia wycieczka jest zapisana na tym urządzeniu. Dostawcy map i routingu nadal otrzymują Twoje zapytania.',
   'country.poland': 'Polska',
 
+  'start.sources': 'Źródła danych',
+  'sources.title': 'Źródła danych',
+  'sources.intro':
+    'Itinerly łączy dane, które udostępniają inni. Dziękujemy wszystkim poniżej; każde źródło jest podane tak, jak wymagają jego warunki.',
+  'sources.timetables': 'Rozkłady jazdy transportu publicznego',
+  'sources.processed':
+    'Itinerly przetwarza rozkłady jazdy, żeby planować trasy, więc to, co pokazuje aplikacja, może się różnić od rozkładu przewoźnika.',
+  'sources.licence': 'Licencja',
+  'sources.places': 'Miejsca',
+  'sources.osm': 'Lokalizacje, nazwy, kategorie i godziny otwarcia. Licencja:',
+  'sources.wiki': 'Nazwy, opisy i popularność miejsc. Licencja Wikidanych:',
+  'sources.ai.title': 'Napisane przez model AI',
+  'sources.ai':
+    'Opisy miejsc, czas zwiedzania i część kategorii pisze model AI na podstawie powyższych źródeł, więc mogą zawierać błędy.',
+  'sources.google': 'Zdjęcia i oceny pochodzą od Google i są pokazane z jego oznaczeniem.',
+  'sources.map': 'Mapa',
+
   'map.places': {
     one: '{count} miejsce',
     few: '{count} miejsca',
