@@ -933,6 +933,18 @@
             ],
             "title": "Opening Hours"
           },
+          "recommended": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An LLM's suggestion: whether a first-time visitor on a two to three day trip would plausibly choose to go there. Null when not judged.",
+            "title": "Recommended"
+          },
           "statistics": {
             "anyOf": [
               {
@@ -984,7 +996,8 @@
           "wikidata_id",
           "google_maps_url",
           "statistics",
-          "attributes"
+          "attributes",
+          "recommended"
         ],
         "title": "PoiResponse",
         "type": "object"
@@ -1116,6 +1129,34 @@
         "title": "TimeWindowResponse",
         "type": "object"
       },
+      "TimetableInfo": {
+        "properties": {
+          "city": {
+            "description": "City slug.",
+            "title": "City",
+            "type": "string"
+          },
+          "updated": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The day the timetables the city's routes run on were fetched; null when unknown.",
+            "title": "Updated"
+          }
+        },
+        "required": [
+          "city",
+          "updated"
+        ],
+        "title": "TimetableInfo",
+        "type": "object"
+      },
       "TimetableNoticeSchema": {
         "additionalProperties": false,
         "description": "The day's own public transport timetable is not published yet, so its times are uncertain.\n\n``routed_on`` is the day whose timetable it borrowed, the same weekday of the newest week published; null when\nthere was none and the day is walked. ``message`` says so for the traveller.",
@@ -1231,6 +1272,55 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/cities/{city}/timetables": {
+      "get": {
+        "description": "The date comes from the OpenTripPlanner server that serves the city, so it is the date of the graph in use\nright now, even between a timetable rebuild and the next backend deploy. The first request after a quiet spell\ncan be slow: it wakes that server.",
+        "operationId": "get_city_timetables",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "city",
+            "required": true,
+            "schema": {
+              "title": "City",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimetableInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "City is not supported."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "502": {
+            "description": "Routing engine is unavailable."
+          }
+        },
+        "summary": "When a city's timetables were last updated",
+        "tags": [
+          "cities"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health",

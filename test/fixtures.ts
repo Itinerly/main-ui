@@ -30,6 +30,7 @@ export const makePoi = (id: string, known: Partial<Poi> = {}): Poi => ({
   visit_duration: null,
   wikidata_id: null,
   google_maps_url: 'https://www.google.com/maps',
+  recommended: null,
   statistics: null,
   attributes: { free_entry: null, wheelchair: null, good_for_children: null },
   ...known,

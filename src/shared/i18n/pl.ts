@@ -51,6 +51,8 @@ export const pl = {
   'sources.timetables': 'Rozkłady jazdy transportu publicznego',
   'sources.processed':
     'Itinerly przetwarza rozkłady jazdy, żeby planować trasy, więc to, co pokazuje aplikacja, może się różnić od rozkładu przewoźnika.',
+  'sources.updated': 'rozkłady zaktualizowano',
+  'sources.updated.unknown': 'data niedostępna',
   'sources.licence': 'Licencja',
   'sources.places': 'Miejsca',
   'sources.osm': 'Lokalizacje, nazwy, kategorie i godziny otwarcia. Licencja:',

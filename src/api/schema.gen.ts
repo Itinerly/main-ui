@@ -4,6 +4,28 @@
  */
 
 export interface paths {
+    "/cities/{city}/timetables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * When a city's timetables were last updated
+         * @description The date comes from the OpenTripPlanner server that serves the city, so it is the date of the graph in use
+         *     right now, even between a timetable rebuild and the next backend deploy. The first request after a quiet spell
+         *     can be slow: it wakes that server.
+         */
+        get: operations["get_city_timetables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -446,6 +468,11 @@ export interface components {
             opening_hours: {
                 [key: string]: components["schemas"]["TimeWindowResponse"][];
             } | null;
+            /**
+             * Recommended
+             * @description An LLM's suggestion: whether a first-time visitor on a two to three day trip would plausibly choose to go there. Null when not judged.
+             */
+            recommended: boolean | null;
             statistics: components["schemas"]["PoiStatisticsResponse"] | null;
             /** Timezone */
             timezone: string;
@@ -511,6 +538,19 @@ export interface components {
              */
             start: string;
         };
+        /** TimetableInfo */
+        TimetableInfo: {
+            /**
+             * City
+             * @description City slug.
+             */
+            city: string;
+            /**
+             * Updated
+             * @description The day the timetables the city's routes run on were fetched; null when unknown.
+             */
+            updated: string | null;
+        };
         /**
          * TimetableNoticeSchema
          * @description The day's own public transport timetable is not published yet, so its times are uncertain.
@@ -566,6 +606,51 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_city_timetables: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                city: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimetableInfo"];
+                };
+            };
+            /** @description City is not supported. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Routing engine is unavailable. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     health: {
         parameters: {
             query?: never;
