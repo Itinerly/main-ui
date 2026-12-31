@@ -1,8 +1,10 @@
+import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { CITIES, type City } from '@/features/city'
 import { env } from '@/shared/config/env'
 import { type MessageKey, useT } from '@/shared/i18n'
 import { CC0, type Licence, ODBL, OSM_COPYRIGHT_URL, type Provider, TIMETABLES } from './sources'
+import { formatDay, timetableDateQuery } from './timetables'
 
 function ExternalLink({ href, children }: { href: string; children: string }) {
   return (
@@ -45,6 +47,18 @@ export function timetableProviders(
   })
 }
 
+/** When a city's timetables were last updated, as the provider's terms ask. */
+function UpdateDate({ city }: { city: City }) {
+  const t = useT()
+  const { data, isPending } = useQuery(timetableDateQuery(city.slug))
+  const when = isPending ? '…' : data ? formatDay(data, t.lang) : t('sources.updated.unknown')
+  return (
+    <div>
+      {city.name}: {t('sources.updated')} {when}
+    </div>
+  )
+}
+
 export function DataSources() {
   const t = useT()
   const text = (key: MessageKey) => t(key)
@@ -60,6 +74,8 @@ export function DataSources() {
             title={<ExternalLink href={provider.url}>{provider.name}</ExternalLink>}
           >
             <div>{cities.map((city) => city.name).join(', ')}</div>
+            {provider.needsUpdateDate &&
+              cities.map((city) => <UpdateDate key={city.slug} city={city} />)}
             {provider.wording && <div>{provider.wording}</div>}
             {provider.licence && (
               <div>

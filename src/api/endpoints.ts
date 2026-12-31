@@ -1,7 +1,13 @@
 import { client } from './client'
 import { ApiError, unwrap } from './errors'
 import { getTurnstileToken } from './turnstile'
-import type { ItineraryRequest, MultiDaySolutionResponse, Poi, SolutionResponse } from './types'
+import type {
+  ItineraryRequest,
+  MultiDaySolutionResponse,
+  Poi,
+  SolutionResponse,
+  TimetableInfo,
+} from './types'
 
 /** One function per backend operation. Features call these, never `client` directly. */
 
@@ -17,6 +23,14 @@ export function getNearbyPois(
       signal,
     }),
   )
+}
+
+/**
+ * When a city's timetables were last updated. Asking wakes the city's routing server if it is
+ * idle, so the first answer after a quiet spell can take a while.
+ */
+export function getTimetableInfo(city: string, signal?: AbortSignal): Promise<TimetableInfo> {
+  return unwrap(client.GET('/cities/{city}/timetables', { params: { path: { city } }, signal }))
 }
 
 /** The solver is the one thing the backend only does for a visitor Turnstile has checked. */

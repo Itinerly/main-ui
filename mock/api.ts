@@ -67,6 +67,12 @@ const nearby: Route = ({ pois }, query) => {
   return ok(within)
 }
 
+/** Like the backend, for the one city the mock plans in; the date is made up (today). */
+function timetablesRoute(city: string): MockResponse {
+  if (city !== SERVED_CITY) return problem(404, 'Not Found', `City '${city}' is not supported.`)
+  return ok({ city, updated: new Date().toISOString().slice(0, 10) })
+}
+
 /** What the mock serves, by `METHOD /path`. Requests reach these only once they fit the contract. */
 const ROUTES: Record<string, Route> = {
   'GET /health': () => ok({ status: 'ok' }),
@@ -102,6 +108,10 @@ export function handle(
   if (method === 'GET' && id && id[1] !== 'nearby') {
     const poi = mock.pois.find((p) => p.id === id[1])
     return poi ? ok(poi) : problem(404, 'Not Found', `POI '${id[1]}' does not exist.`)
+  }
+  const timetables = path.match(/^\/cities\/([^/]+)\/timetables$/)
+  if (method === 'GET' && timetables) {
+    return timetablesRoute(timetables[1] as string)
   }
   const route = ROUTES[`${method} ${path}`]
   // Starlette's answer for a route it does not have.
