@@ -46,6 +46,10 @@ const POLISH_NAMES: Record<string, string> = {
   'Westminster Abbey': 'Opactwo Westminsterskie',
   'Tower of London': 'Twierdza Tower of London',
   'London Bridge station': 'Dworzec London Bridge',
+  'Roma Termini station': 'Dworzec Roma Termini',
+  Colosseum: 'Koloseum',
+  'Piazza Navona': 'Plac Navona',
+  "St Peter's Square": 'Plac Świętego Piotra',
   [PIN_NAME]: 'Pinezka na mapie',
 }
 
@@ -136,8 +140,13 @@ export const CITIES: City[] = [
     timezone: 'Europe/Rome',
     centre: { lat: 41.9028, lon: 12.4964 },
     radiusMeters: 8000,
-    available: false,
-    startPoints: [],
+    available: true,
+    startPoints: [
+      { name: 'Roma Termini station', lat: 41.9009, lon: 12.5016 },
+      { name: 'Colosseum', lat: 41.8902, lon: 12.4922 },
+      { name: 'Piazza Navona', lat: 41.8992, lon: 12.4731 },
+      { name: "St Peter's Square", lat: 41.9022, lon: 12.4539 },
+    ],
   },
   {
     slug: 'greater-london',
