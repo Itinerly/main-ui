@@ -1,13 +1,54 @@
 import type { FeatureCollection, Point } from 'geojson'
-import type { PoiSummary } from '@/api'
-import { type City, PIN_NAME, type StartPoint } from '@/features/city'
+import type { CityAreaInfo, PoiSummary } from '@/api'
+import { PIN_NAME, type StartPoint } from '@/features/city'
 import { placeName } from '@/features/places'
 import type { Lang } from '@/shared/i18n'
 import { distanceMeters } from '@/shared/lib/geo'
 
-/** The routing graph covers the city's places, so a start outside that circle cannot be planned from. */
-export function isInsideCity(city: City, point: { lat: number; lon: number }): boolean {
-  return distanceMeters(city.centre, point) <= city.radiusMeters
+type LatLon = { lat: number; lon: number }
+/** A ring of `[lon, lat]` positions, as GeoJSON has them. */
+type Ring = number[][]
+
+/** Whether a ray from the point to the east crosses the ring's outline an odd number of times. */
+function isInRing(ring: Ring, { lat, lon }: LatLon): boolean {
+  let inside = false
+  ring.forEach(([x1 = 0, y1 = 0], i) => {
+    const [x2 = 0, y2 = 0] = ring[(i + 1) % ring.length] ?? []
+    if (y1 > lat !== y2 > lat && lon < ((x2 - x1) * (lat - y1)) / (y2 - y1) + x1) inside = !inside
+  })
+  return inside
+}
+
+/** To the nearest edge of the ring, measured on a plane touching the earth at the point. */
+function metersToRing(ring: Ring, point: LatLon): number {
+  const perLat = distanceMeters(point, { lat: point.lat + 1, lon: point.lon })
+  const perLon = perLat * Math.cos((point.lat * Math.PI) / 180)
+  const xy = ring.map(([lon = 0, lat = 0]) => [
+    (lon - point.lon) * perLon,
+    (lat - point.lat) * perLat,
+  ])
+  return Math.min(
+    ...xy.map(([ax = 0, ay = 0], i) => {
+      const [bx = 0, by = 0] = xy[(i + 1) % xy.length] ?? []
+      const [dx, dy] = [bx - ax, by - ay]
+      const length = dx * dx + dy * dy
+      const t = length === 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / length))
+      return Math.hypot(ax + t * dx, ay + t * dy)
+    }),
+  )
+}
+
+/**
+ * Whether a trip can start or end at the point: inside the city's boundary, or within the margin the
+ * backend allows outside it.
+ */
+export function isWithinArea({ boundary, margin_m }: CityAreaInfo, point: LatLon): boolean {
+  const polygons = boundary.coordinates
+  const inside = polygons.some(
+    ([outer = [], ...holes]) =>
+      isInRing(outer, point) && !holes.some((hole) => isInRing(hole, point)),
+  )
+  return inside || polygons.flat().some((ring) => metersToRing(ring, point) <= margin_m)
 }
 
 /** A start point the traveller dropped on the map. The name is what the later screens show. */
