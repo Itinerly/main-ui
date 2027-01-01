@@ -95,6 +95,7 @@ its timeline open. Which route and whether it is open live in the URL; the rest 
 | Which route, and whether it is open | The URL (TanStack Router search params, zod) | Back and refresh work               |
 | Backend answers                     | TanStack Query, keyed by the request         | The same request never solves twice |
 | The draft, and what was submitted   | `usePlanner` (zustand, `sessionStorage`)     | A refresh keeps the form            |
+| The routes built lately             | `useBuilt` (zustand, `localStorage`)         | Shown again without the solver      |
 | The saved route                     | `useSavedRoute` (zustand, `localStorage`)    | The start page offers it next time  |
 
 ### What the backend does not do yet

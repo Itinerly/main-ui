@@ -15,6 +15,10 @@ import { DEFAULT_DRAFT, type Draft } from './store'
 const draft = (changes: Partial<Draft> = {}): Draft => ({
   ...DEFAULT_DRAFT,
   citySlug: 'poznan',
+  day: 'today',
+  startTime: '10:00',
+  endTime: '16:00',
+  travel: 'walking',
   startPoint: city.startPoints[0] ?? null,
   ...changes,
 })
@@ -42,8 +46,17 @@ describe('toRequest', () => {
     })
   })
 
-  test('has no request until there is a start point', () => {
-    expect(toRequest(draft({ startPoint: null }), city, now)).toBeNull()
+  test('has no request until the day, hours, start and travel are all chosen', () => {
+    const missing: Partial<Draft>[] = [
+      { startPoint: null },
+      { day: null },
+      { day: 'date', date: '' },
+      { startTime: '' },
+      { endTime: '' },
+      { travel: null },
+    ]
+    for (const changes of missing) expect(toRequest(draft(changes), city, now)).toBeNull()
+    expect(toRequest(DEFAULT_DRAFT, city, now)).toBeNull()
   })
 
   test('transit and interests go to the backend in its words', () => {

@@ -8,9 +8,11 @@ import { Chip } from '@/shared/ui/chip'
 import { Icon, type IconName } from '@/shared/ui/icon'
 import { Page } from '@/shared/ui/page'
 import { Segmented } from '@/shared/ui/segmented'
+import { useBuilt, useIsBuilt } from './built'
 import { INTERESTS } from './interests'
-import { canEndAfter, clampEnd } from './request'
+import { canEndAfter, clampEnd, toRequest, visibleDraft } from './request'
 import { type Travel, usePlanner } from './store'
+import { tripLine } from './tripLine'
 import { useBuild } from './useBuild'
 
 /** The latest start that still leaves an hour before midnight. */
@@ -62,7 +64,9 @@ function PointRow({ icon, label, name }: { icon: IconName; label: string; name: 
 export function Preferences({ city }: { city: City }) {
   const t = useT()
   const navigate = useNavigate()
-  const { draft, update, submitted } = usePlanner()
+  const { draft, update, submitted, reopen } = usePlanner()
+  const shownBefore = useIsBuilt(submitted)
+  const built = useBuilt((s) => s.built).filter((b) => b.submitted.request.city === city.slug)
   const build = useBuild(city)
   const today = todayIn(city.timezone)
   const tomorrow = addDays(today, 1)
@@ -72,7 +76,9 @@ export function Preferences({ city }: { city: City }) {
     const weekday = new Intl.DateTimeFormat(t.lang, { weekday: 'short', timeZone: 'UTC' })
     return `${weekday.format(at)} ${at.getUTCDate()}`
   }
-  const tooShort = clampEnd(draft.startTime, draft.endTime) !== draft.endTime
+  const bothTimes = draft.startTime !== '' && draft.endTime !== ''
+  const tooShort = bothTimes && clampEnd(draft.startTime, draft.endTime) !== draft.endTime
+  const complete = toRequest(visibleDraft(draft), city) !== null
 
   return (
     <Page className="gap-4">
@@ -85,7 +91,7 @@ export function Preferences({ city }: { city: City }) {
           icon="close"
           label={t('common.close')}
           onClick={() =>
-            submitted
+            shownBefore && submitted?.request.city === city.slug
               ? navigate({ to: '/routes', search: { route: 0 } })
               : navigate({ to: '/plan/explore' })
           }
@@ -125,7 +131,7 @@ export function Preferences({ city }: { city: City }) {
         <Chip
           pressed={draft.day === 'date'}
           aria-label={t('trip.anotherDate')}
-          onClick={() => update({ day: 'date', date: draft.date || today })}
+          onClick={() => update({ day: 'date' })}
         >
           <Icon name="calendar" size={20} />
         </Chip>
@@ -135,8 +141,8 @@ export function Preferences({ city }: { city: City }) {
           type="date"
           aria-label={t('prefs.date')}
           min={today}
-          value={draft.date || today}
-          onChange={(e) => update({ date: e.target.value || today })}
+          value={draft.date}
+          onChange={(e) => update({ date: e.target.value })}
           className="min-h-tap rounded-field border border-control-border bg-surface px-3 text-body"
         />
       )}
@@ -147,15 +153,18 @@ export function Preferences({ city }: { city: City }) {
           value={draft.startTime}
           onChange={(startTime) => update({ startTime })}
           onDone={() => {
+            if (!draft.startTime) return
             const startTime = canEndAfter(draft.startTime) ? draft.startTime : LATEST_START
-            update({ startTime, endTime: clampEnd(startTime, draft.endTime) })
+            update({ startTime, ...(bothTimes && { endTime: clampEnd(startTime, draft.endTime) }) })
           }}
         />
         <TimeField
           label={t('trip.endTime')}
           value={draft.endTime}
           onChange={(endTime) => update({ endTime })}
-          onDone={() => update({ endTime: clampEnd(draft.startTime, draft.endTime) })}
+          onDone={() => {
+            if (bothTimes) update({ endTime: clampEnd(draft.startTime, draft.endTime) })
+          }}
         />
       </div>
       {tooShort && <p className="text-footnote text-danger">{t('trip.tooShort')}</p>}
@@ -164,7 +173,7 @@ export function Preferences({ city }: { city: City }) {
         <PointRow
           icon="pin"
           label={t('common.start')}
-          name={draft.startPoint ? pointName(draft.startPoint.name, t.lang) : t('map.tapToSet')}
+          name={draft.startPoint ? pointName(draft.startPoint.name, t.lang) : t('trip.chooseOnMap')}
         />
         <PointRow
           icon="flag"
@@ -183,14 +192,15 @@ export function Preferences({ city }: { city: City }) {
         onChange={(travel) => update({ travel })}
       />
 
-      <div className="mt-auto lg:mt-4">
+      <div className="mt-auto flex flex-col gap-2 lg:mt-4">
+        {!complete && <p className="text-footnote text-ink-muted">{t('trip.choose')}</p>}
         {env.personalization ? (
-          <Button disabled={!draft.startPoint} onClick={() => navigate({ to: '/plan/places' })}>
+          <Button disabled={!complete} onClick={() => navigate({ to: '/plan/places' })}>
             {t('prefs.next')}
           </Button>
         ) : (
           <Button
-            disabled={!draft.startPoint}
+            disabled={!complete}
             onClick={() => {
               if (build()) navigate({ to: '/routes', search: { route: 0 } })
             }}
@@ -199,6 +209,26 @@ export function Preferences({ city }: { city: City }) {
           </Button>
         )}
       </div>
+
+      {built.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-headline">{t('trip.built')}</h2>
+          {built.map((b) => (
+            <button
+              key={b.id}
+              type="button"
+              className="flex min-h-12 items-center gap-2.5 rounded-card bg-surface px-3 py-1 text-left"
+              onClick={() => {
+                reopen(b.submitted)
+                navigate({ to: '/routes', search: { route: 0 } })
+              }}
+            >
+              <span className="flex-1 text-footnote">{tripLine(b.submitted, city, t)}</span>
+              <Icon name="chevron" size={18} className="text-ink-muted" />
+            </button>
+          ))}
+        </section>
+      )}
     </Page>
   )
 }
