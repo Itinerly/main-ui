@@ -3,13 +3,10 @@ import { useState } from 'react'
 import { ApiError, type ItineraryRequest, solveItinerary } from '@/api'
 import { type Route, toRoutes } from '@/features/itinerary'
 import { lighterRequest } from './request'
-import { useSolveTimes } from './solveTimes'
-import type { Submitted, Travel } from './store'
+import type { Submitted } from './store'
 
 /** The solve under way. */
 export interface Attempt {
-  startedAt: number
-  travel: Travel
   /** Asked with fewer places, after the full request ran out of time. */
   lighter: boolean
 }
@@ -23,12 +20,8 @@ export function usePlan(submitted: Submitted | null) {
   const [attempt, setAttempt] = useState<Attempt | null>(null)
 
   const solve = async (request: ItineraryRequest, lighter: boolean, signal: AbortSignal) => {
-    const travel: Travel = request.transit ? 'transit' : 'walking'
-    const startedAt = Date.now()
-    setAttempt({ startedAt, travel, lighter })
-    const routes = toRoutes(await solveItinerary(request, signal))
-    if (!lighter) useSolveTimes.getState().record(travel, (Date.now() - startedAt) / 1000)
-    return routes
+    setAttempt({ lighter })
+    return toRoutes(await solveItinerary(request, signal))
   }
 
   const plan = useQuery({

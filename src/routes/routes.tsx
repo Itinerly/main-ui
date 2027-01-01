@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router'
-import { type ComponentProps, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { z } from 'zod'
 import type { PoiSummary } from '@/api'
 import { cityBySlug, pointName } from '@/features/city'
@@ -17,20 +17,20 @@ import {
 import { MapView } from '@/features/map'
 import { usePois } from '@/features/places'
 import {
-  type Attempt,
   PlacesStep,
   PlanError,
   routesFor,
+  TripSummary,
   useBuild,
   usePlan,
   usePlanner,
-  useProgress,
   whyNoRoute,
 } from '@/features/planner'
 import { env } from '@/shared/config/env'
 import { useT } from '@/shared/i18n'
 import { useHeight } from '@/shared/lib/useHeight'
 import { IconButton } from '@/shared/ui/button'
+import { Segmented } from '@/shared/ui/segmented'
 
 const searchSchema = z.object({
   /** Which route is picked, from 0. */
@@ -48,17 +48,6 @@ export const Route = createFileRoute('/routes')({
 const TIMELINE_TOP_PX = 236
 /** One list for all renders while the places load, so that nothing redraws for a new one. */
 const NO_POIS: PoiSummary[] = []
-
-/** Apart from the page, so that its clock redraws the sheet and not the map. */
-function Building({
-  attempt,
-  ...rest
-}: { attempt: Attempt | null } & Pick<
-  ComponentProps<typeof GeneratingSheet>,
-  'sheetRef' | 'onCancel'
->) {
-  return <GeneratingSheet {...useProgress(attempt)} {...rest} />
-}
 
 function RoutesPage() {
   const t = useT()
@@ -93,7 +82,7 @@ function RoutesPage() {
     setOpenStop(null)
     navigate({ search: { route: index, open: false } })
   }
-  const back = () => navigate({ to: env.personalization ? '/plan/places' : '/plan' })
+  const back = () => navigate({ to: env.personalization ? '/plan/places' : '/plan/explore' })
 
   if (plan.isError) {
     return (
@@ -157,11 +146,18 @@ function RoutesPage() {
       </div>
       <IconButton
         icon="back"
-        label={open ? t('routes.backToAll') : t('routes.backToPrefs')}
+        label={open ? t('routes.backToAll') : t('routes.backToPlaces')}
         className="absolute top-12 left-4 bg-bg shadow-float lg:top-4 lg:left-[436px]"
-        onClick={() => (open ? navigate({ search: { route: selected, open: false } }) : back())}
+        onClick={() => {
+          if (!open) return back()
+          // A stop opened in the timeline would otherwise take the routes' place on a phone.
+          setOpenStop(null)
+          navigate({ search: { route: selected, open: false } })
+        }}
       />
-      {plan.isPending && <Building attempt={attempt} sheetRef={sheet.ref} onCancel={back} />}
+      {plan.isPending && (
+        <GeneratingSheet lighter={attempt?.lighter ?? false} sheetRef={sheet.ref} onCancel={back} />
+      )}
       {route && !open && (
         <RoutesSheet
           sheetRef={sheet.ref}
@@ -176,6 +172,20 @@ function RoutesPage() {
           openStop={openStop}
           onStop={setOpenStop}
           onOpen={() => navigate({ search: { route: selected, open: true } })}
+          header={
+            <>
+              <Segmented<'places' | 'routes'>
+                label={t('explore.tabs')}
+                value="routes"
+                options={[
+                  { value: 'places', label: t('explore.tab.places') },
+                  { value: 'routes', label: t('explore.tab.routes') },
+                ]}
+                onChange={(tab) => tab === 'places' && navigate({ to: '/plan/explore' })}
+              />
+              <TripSummary submitted={submitted} city={city} />
+            </>
+          }
         />
       )}
       {route && open && (

@@ -44,7 +44,11 @@ function CityPage() {
     open.find((city) => city.slug === lastSlug) ??
     open[0]
 
-  const country = (city: City) => (city.country === 'Poland' ? t('country.poland') : city.country)
+  const country = (city: City) => {
+    // "United Kingdom" is `country.unitedKingdom`.
+    const key = city.country.replace(' ', '')
+    return t.opt(`country.${key.charAt(0).toLowerCase()}${key.slice(1)}`) ?? city.country
+  }
 
   const pick = (city: City) => {
     startTrip(city)

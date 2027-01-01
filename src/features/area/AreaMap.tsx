@@ -1,8 +1,10 @@
 import { useCallback } from 'react'
-import { Marker } from 'react-map-gl/maplibre'
-import type { PoiSummary } from '@/api'
+import { Layer, Marker, Source } from 'react-map-gl/maplibre'
+import type { CityAreaInfo, PoiSummary } from '@/api'
 import { pointName, type StartPoint } from '@/features/city'
 import { useT } from '@/shared/i18n'
+import { currentTheme, MAP } from '@/shared/lib/colors'
+import { cn } from '@/shared/lib/utils'
 import { Icon } from '@/shared/ui/icon'
 import { droppedPin } from './geo'
 import { PlaceDots } from './PlaceDots'
@@ -21,6 +23,8 @@ export function AreaMap({
   onStart,
   onEnd,
   onSelect,
+  area,
+  outside,
 }: {
   pois: PoiSummary[]
   start: StartPoint | null
@@ -32,6 +36,10 @@ export function AreaMap({
   onStart: (point: StartPoint) => void
   onEnd: (point: StartPoint) => void
   onSelect: (id: string | null) => void
+  /** Where a pin may be, drawn as a dashed line with the rest dimmed. */
+  area?: CityAreaInfo
+  /** Which pins are where they may not be. */
+  outside?: { start: boolean; end: boolean }
 }) {
   const t = useT()
   const placePin = useCallback(
@@ -46,6 +54,7 @@ export function AreaMap({
 
   return (
     <>
+      {area && <Boundary area={area} />}
       <PlaceDots pois={pois} selectedId={selectedId} onSelect={onSelect} onMiss={placePin} />
       {start && (
         <Marker
@@ -60,7 +69,10 @@ export function AreaMap({
             aria-label={t(end ? 'map.pinStart' : 'map.pin', {
               name: pointName(start.name, t.lang),
             })}
-            className="grid size-10 place-items-center rounded-chip border-2 border-white bg-ink text-on-ink shadow-float"
+            className={cn(
+              'grid size-10 place-items-center rounded-chip border-2 border-white shadow-float',
+              outside?.start ? 'bg-danger text-bg' : 'bg-ink text-on-ink',
+            )}
           >
             <Icon name="pin" size={22} />
           </span>
@@ -77,12 +89,55 @@ export function AreaMap({
           <span
             role="img"
             aria-label={t('map.pinEnd', { name: pointName(end.name, t.lang) })}
-            className="grid size-10 place-items-center rounded-chip border-2 border-white bg-route-b text-on-route shadow-float"
+            className={cn(
+              'grid size-10 place-items-center rounded-chip border-2 border-white shadow-float',
+              outside?.end ? 'bg-danger text-bg' : 'bg-route-b text-on-route',
+            )}
           >
             <Icon name="flag" size={22} />
           </span>
         </Marker>
       )}
+    </>
+  )
+}
+
+/** The whole world, which the city is cut out of to dim the rest. */
+const WORLD = [
+  [-180, -85],
+  [180, -85],
+  [180, 85],
+  [-180, 85],
+  [-180, -85],
+]
+
+function Boundary({ area }: { area: CityAreaInfo }) {
+  const { stopName: ink } = MAP[currentTheme()]
+  const holes = area.boundary.coordinates.flatMap(([outer]) => (outer ? [outer] : []))
+  return (
+    <>
+      <Source
+        id="area-outside"
+        type="geojson"
+        data={{
+          type: 'Feature',
+          properties: {},
+          geometry: { type: 'Polygon', coordinates: [WORLD, ...holes] },
+        }}
+      >
+        <Layer id="area-dim" type="fill" paint={{ 'fill-color': ink, 'fill-opacity': 0.14 }} />
+      </Source>
+      <Source
+        id="area-boundary"
+        type="geojson"
+        data={{ type: 'Feature', properties: {}, geometry: area.boundary }}
+      >
+        <Layer
+          id="area-line"
+          type="line"
+          paint={{ 'line-color': ink, 'line-width': 2, 'line-dasharray': [3, 2] }}
+        />
+      </Source>
     </>
   )
 }

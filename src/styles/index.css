@@ -81,6 +81,16 @@
   --radius-card: 14px;
   --radius-sheet: 24px;
   --radius-chip: 999px;
+  /* The bar that says the routes are being built. */
+  --animate-slide: slide 1.6s ease-in-out infinite;
+  @keyframes slide {
+    from {
+      left: -40%;
+    }
+    to {
+      left: 100%;
+    }
+  }
   /* The least a finger needs. */
   --spacing-tap: 44px;
 }

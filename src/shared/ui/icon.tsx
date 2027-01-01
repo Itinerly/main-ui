@@ -53,6 +53,19 @@ const PATHS = {
       <path d="M12 7.500V12l3 2" />
     </>
   ),
+  calendar: (
+    <path d="M4 7.500a2 2 0 012-2h12a2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2zM4 10h16M8 3.500v4M16 3.500v4" />
+  ),
+  sliders: (
+    <path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 100 4 2 2 0 000-4zM9 15a2 2 0 100 4 2 2 0 000-4z" />
+  ),
+  chevron: <path d="M9 5l7 7-7 7" />,
+  locate: (
+    <path d="M12 8.500a3.500 3.500 0 100 7 3.500 3.500 0 000-7zM12 3v3M12 18v3M3 12h3M18 12h3" />
+  ),
+  tram: (
+    <path d="M7 4h10a3 3 0 013 3v7a3 3 0 01-3 3H7a3 3 0 01-3-3V7a3 3 0 013-3zM4 11h16M8 17v3M16 17v3" />
+  ),
   check: <path d="M5 13l4 4L19 7" />,
   back: <path d="M15 5l-7 7 7 7" />,
   plus: <path d="M12 5v14M5 12h14" />,

@@ -26,8 +26,8 @@ export const pl = {
   'start.mapCredit': '© autorzy OpenStreetMap, Overture Maps',
   'start.step1.title': 'Wybierz miasto',
   'start.step1.text': {
-    one: '{n} europejskie miasto.',
-    few: '{n} europejskie miasta.',
+    one: 'Jedno europejskie miasto.',
+    few: '{count} europejskie miasta.',
     many: '{n} europejskich miast.',
     other: '{n} europejskiego miasta.',
   },
@@ -58,6 +58,9 @@ export const pl = {
   'city.privacy':
     'Bez konta. Ostatnia wycieczka jest zapisana na tym urządzeniu. Dostawcy map i routingu nadal otrzymują Twoje zapytania.',
   'country.poland': 'Polska',
+  'country.unitedKingdom': 'Wielka Brytania',
+  'country.spain': 'Hiszpania',
+  'country.italy': 'Włochy',
 
   'start.sources': 'Źródła danych',
   'sources.title': 'Źródła danych',
@@ -95,7 +98,6 @@ export const pl = {
     'Start jest ponad {km} km poza granicami miasta ({city}). Przesuń pinezkę bliżej.',
   'map.tooFar.end':
     'Koniec jest ponad {km} km poza granicami miasta ({city}). Przesuń pinezkę bliżej.',
-  'map.plan': 'Zaplanuj trasę stąd',
   'map.pin': 'Start i koniec: {name}',
   'map.pinStart': 'Start: {name}',
   'map.pinEnd': 'Koniec: {name}',
@@ -108,7 +110,6 @@ export const pl = {
   'map.endLabel': 'Koniec: ',
   'map.hintPins':
     'Kliknij lub dotknij mapy albo przeciągnij pinezkę, aby przesunąć pinezkę: {pin}.',
-  'map.planRoute': 'Zaplanuj trasę',
 
   'explore.filters': 'Rodzaje miejsc',
   'explore.none': 'Żadne miejsce nie pasuje. Zmień wyszukiwanie lub rodzaje.',
@@ -141,9 +142,6 @@ export const pl = {
   'interest.parks': 'Parki',
   'interest.art': 'Sztuka',
   'interest.viewpoints': 'Punkty widokowe',
-
-  'start.field.placeholder': 'Hotel, dworzec lub adres',
-  'start.field.onlyKnown': 'Na razie znamy tylko miejsca startu z listy powyżej.',
 
   'place.openUntil': 'otwarte do {time}',
   'place.closedNow': 'teraz zamknięte',
@@ -218,12 +216,27 @@ export const pl = {
   'deadEnd.home': 'Wróć na początek',
 
   'routes.building': 'Budowanie tras',
-  'routes.usualTime': 'Zwykle trwa to do minuty',
-  'routes.timeLeft': 'Zostało około {seconds} s',
-  'routes.late': 'Trwa to dłużej niż zwykle, nadal liczymy',
   'routes.lighter': 'Trwało to zbyt długo. Próbujemy ponownie z mniejszą liczbą miejsc do wyboru.',
   'routes.leftOut': 'Nie zmieściły się: {names}',
-  'routes.checking': 'Sprawdzamy godziny otwarcia i czasy spacerów.',
+  'routes.patience': 'To może chwilę potrwać. Cierpliwości.',
+  'routes.atSights': '{time} zwiedzania',
+  'routes.travel': '{time} drogi',
+  'routes.backToPlaces': 'Wróć do miejsc',
+  'trip.title': 'Twój dzień',
+  'trip.change': 'Zmień',
+  'trip.from': 'start: {name}',
+  'trip.startTime': 'Godzina startu',
+  'trip.endTime': 'Godzina końca',
+  'trip.sameAsStart': 'Tam, gdzie start',
+  'trip.show': 'Pokaż trasy',
+  'trip.anotherDate': 'Wybierz inny dzień',
+  'trip.tooShort': 'Dzień trwa co najmniej godzinę.',
+  'map.confirm': 'Zatwierdź',
+  'map.search': 'Szukaj miejsca lub dworca',
+  'map.boundary': 'Start i koniec w obrębie przerywanej linii lub do {km} km poza nią.',
+  'map.moveInside': 'Przesuń do najbliższego dozwolonego punktu',
+  'map.myLocation': 'Użyj mojej lokalizacji',
+  'map.noLocation': 'Twoja lokalizacja jest niedostępna.',
   'routes.heading': {
     one: 'Jedna trasa: {city}',
     few: '{n} trasy: {city}',
@@ -232,7 +245,6 @@ export const pl = {
   },
   'routes.view': 'Pokaż trasę {letter}',
   'routes.backToAll': 'Wróć do wszystkich tras',
-  'routes.backToPrefs': 'Wróć do preferencji',
   'routes.backToStart': 'Wróć na początek',
   'routes.show': 'Pokaż trasę {letter}',
   'routes.stop': 'Przystanek {number}: {name}',

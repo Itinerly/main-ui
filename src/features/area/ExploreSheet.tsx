@@ -180,7 +180,7 @@ export function ExploreSheet({
           />
           <fieldset
             aria-label={t('explore.filters')}
-            className="m-0 flex shrink-0 gap-2 overflow-x-auto border-0 px-4 py-0.5 lg:px-6"
+            className="m-0 flex min-w-0 shrink-0 gap-2 overflow-x-auto border-0 px-4 py-0.5 lg:flex-wrap lg:overflow-x-visible lg:px-6"
           >
             {hasTop &&
               chip(

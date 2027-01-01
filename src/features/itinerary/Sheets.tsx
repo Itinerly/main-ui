@@ -1,4 +1,4 @@
-import type { ComponentProps, Ref } from 'react'
+import type { ComponentProps, ReactNode, Ref } from 'react'
 import type { PoiSummary } from '@/api'
 import type { PlaceRef } from '@/features/places'
 import { type T, useT } from '@/shared/i18n'
@@ -8,7 +8,7 @@ import { useDesktop } from '@/shared/lib/layout'
 import { formatClock } from '@/shared/lib/time'
 import { cn } from '@/shared/lib/utils'
 import { Button, IconButton } from '@/shared/ui/button'
-import { Icon, type IconName } from '@/shared/ui/icon'
+import { Icon } from '@/shared/ui/icon'
 import { RouteBadge } from '@/shared/ui/route-badge'
 import type { Hop, Route, Stop } from './model'
 import { routeLetter } from './names'
@@ -28,66 +28,35 @@ export function Sheet({ className, ...rest }: ComponentProps<'div'>) {
   )
 }
 
-/** `'1:05'`: how long something has taken. */
-const formatElapsed = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-
-/** Routes are being built: how long it has taken, and how long it still should. */
+/** Routes are being built. */
 export function GeneratingSheet({
-  elapsedSeconds,
-  secondsLeft,
-  late,
   lighter,
-  fraction,
   onCancel,
   sheetRef,
 }: {
-  elapsedSeconds: number
-  /** Null when there is nothing to estimate it from. */
-  secondsLeft: number | null
-  /** It takes longer than it was expected to. */
-  late: boolean
   /** A second try, with fewer places, after the first ran out of time. */
   lighter: boolean
-  /** How full the bar is, 0 to 1. */
-  fraction: number
   onCancel: () => void
   sheetRef?: Ref<HTMLDivElement>
 }) {
   const t = useT()
-  const estimate = late
-    ? t('routes.late')
-    : secondsLeft === null
-      ? t('routes.usualTime')
-      : t('routes.timeLeft', { seconds: secondsLeft })
   return (
     <Sheet ref={sheetRef} className="gap-3 lg:justify-center">
-      {/* Announced when it changes; the clock below is not, or it would talk every second. */}
       <div role="status">
-        <div className="text-headline">{t('routes.building')}</div>
-        <p className="text-callout text-ink-muted">
-          {lighter ? t('routes.lighter') : t('routes.checking')}
+        <h1 className="text-title">{t('routes.building')}</h1>
+        <p className="text-body text-ink-muted">
+          {lighter ? t('routes.lighter') : t('routes.patience')}
         </p>
       </div>
+      {/* No estimate: it only says that the work goes on. */}
       <div
         role="progressbar"
         aria-label={t('routes.building')}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(fraction * 100)}
-        aria-valuetext={estimate}
-        className="h-1.5 overflow-hidden rounded-chip bg-hairline"
+        className="relative h-1.5 overflow-hidden rounded-chip bg-surface"
       >
-        <div
-          style={{ width: `${fraction * 100}%` }}
-          className="h-full rounded-chip bg-route-a transition-[width] duration-1000 ease-linear"
-        />
+        <span className="animate-slide absolute inset-y-0 w-2/5 rounded-chip bg-ink" />
       </div>
-      <div className="flex justify-between gap-3 text-footnote text-ink-muted">
-        <span>{estimate}</span>
-        <span className="tabular-nums">{formatElapsed(elapsedSeconds)}</span>
-      </div>
-      <Button variant="quiet" onClick={onCancel} className="w-full">
+      <Button variant="quiet" onClick={onCancel} className="mt-3 h-[52px] w-full shrink-0">
         {t('common.cancel')}
       </Button>
     </Sheet>
@@ -118,6 +87,68 @@ function LeftOut({ must, stops }: { must: PlaceRef[]; stops: Stop[] }) {
   )
 }
 
+/** One route to choose: how much it shows, and how the day splits between sights and travel. */
+function RouteCard({
+  route,
+  name,
+  index,
+  timezone,
+  selected,
+  onSelect,
+}: {
+  route: Route
+  name: string
+  index: number
+  timezone: string
+  selected: boolean
+  onSelect: () => void
+}) {
+  const t = useT()
+  const color = routeColor(index)
+  const sights = route.stops.reduce((sum, stop) => sum + stop.visitMinutes, 0)
+  const travel = route.hops.reduce((sum, hop) => sum + hop.minutes, 0)
+  const [first, second, ...more] = route.stops.map((s) => s.name)
+  const distance = route.totals.meters > 0 && formatDistance(route.totals.meters, t.lang)
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      style={selected ? { borderColor: color } : undefined}
+      className={cn(
+        'flex w-full min-w-0 flex-col gap-2 rounded-card bg-bg p-3 text-left',
+        selected ? 'border-2' : 'border border-hairline',
+      )}
+    >
+      <span className="flex items-center gap-2.5">
+        <RouteBadge letter={routeLetter(index)} color={color} />
+        <span className="flex-1 text-headline">{name}</span>
+      </span>
+      <span className="flex items-baseline gap-2">
+        <span className="text-title">{t('summary.stops', { count: route.stops.length })}</span>
+        <span className="text-callout text-ink-muted">
+          {formatClock(route.start.at, timezone)}–{formatClock(route.end.at, timezone)}
+        </span>
+      </span>
+      <span aria-hidden className="flex h-2 gap-0.5 overflow-hidden rounded-chip">
+        <span style={{ flexGrow: sights, background: color }} />
+        <span style={{ flexGrow: travel, background: color }} className="opacity-25" />
+      </span>
+      <span className="flex justify-between gap-2 text-footnote text-ink-muted">
+        <span>{t('routes.atSights', { time: formatMinutes(sights) })}</span>
+        <span className="text-right">
+          {t('routes.travel', { time: formatMinutes(travel) })}
+          {distance && ` · ${distance}`}
+        </span>
+      </span>
+      <span className="truncate text-callout text-ink-muted">
+        {[first, second].filter(Boolean).join(', ')}
+        {more.length > 0 && ` +${more.length}`}
+      </span>
+    </button>
+  )
+}
+
 /** Screen 5: the routes to choose from. */
 export function RoutesSheet({
   routes,
@@ -132,7 +163,10 @@ export function RoutesSheet({
   timezone,
   openStop,
   onStop,
+  header,
 }: {
+  /** What stands above the routes: the tabs, and what the routes were made for. */
+  header?: ReactNode
   routes: Route[]
   names: string[]
   cityName: string
@@ -174,40 +208,31 @@ export function RoutesSheet({
   }
   return (
     <Sheet ref={sheetRef}>
-      <h1 className="text-title">
+      {header}
+      <h1 className="sr-only">
         {t('routes.heading', {
           count: routes.length,
           n: t.opt(`number.${routes.length}`) ?? routes.length,
           city: cityName,
         })}
       </h1>
-      {routes.map((route, i) => {
-        const on = i === selected
-        return (
-          <button
+      <ul className="-mx-4 flex shrink-0 snap-x gap-3 overflow-x-auto px-4 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
+        {routes.map((route, i) => (
+          <li
             key={`${route.start.at}-${route.stops.map((s) => s.id).join()}`}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onSelect(i)}
-            style={on ? { borderColor: routeColor(i) } : undefined}
-            className={cn(
-              'flex min-h-16 shrink-0 items-center gap-3 rounded-card bg-bg p-3 text-left',
-              on ? 'border-2' : 'border border-hairline',
-            )}
+            className="flex w-[85%] shrink-0 snap-center lg:w-auto"
           >
-            <RouteBadge letter={routeLetter(i)} color={routeColor(i)} />
-            <span className="flex-1">
-              <span className="block text-headline">{names[i]}</span>
-              <span className="block text-callout text-ink-muted">{routeSummary(route, t)}</span>
-              {on && !desktop && (
-                <span className="line-clamp-2 text-footnote text-ink-muted">
-                  {route.stops.map((s) => s.name).join(' → ')}
-                </span>
-              )}
-            </span>
-          </button>
-        )
-      })}
+            <RouteCard
+              route={route}
+              name={names[i] ?? ''}
+              index={i}
+              timezone={timezone}
+              selected={i === selected}
+              onSelect={() => onSelect(i)}
+            />
+          </li>
+        ))}
+      </ul>
       <LeftOut must={must} stops={stops} />
       <Button className="shrink-0" onClick={onOpen}>
         {t('routes.view', { letter: routeLetter(selected) })}
@@ -217,6 +242,7 @@ export function RoutesSheet({
           {stops.map((stop, i) => (
             <li key={stop.id}>
               {hopLine(hops[i])}
+              <WaitLine stop={stop} color={routeColor(selected)} />
               {row(stop)}
             </li>
           ))}
@@ -288,14 +314,15 @@ export function TimelineSheet({
         <li>
           <Waypoint
             name={startName}
+            time={clock(route.start.at)}
             text={t('timeline.leave', { time: clock(route.start.at) })}
             color={color}
-            icon="pin"
           />
           {route.hops[0] && <HopLine hop={route.hops[0]} color={color} />}
         </li>
         {route.stops.map((stop, i) => (
           <li key={stop.id}>
+            <WaitLine stop={stop} color={color} />
             <StopRow
               stop={stop}
               poi={pois.find((p) => p.id === stop.id)}
@@ -310,10 +337,11 @@ export function TimelineSheet({
         ))}
         <li>
           <Waypoint
+            end
             name={endName}
+            time={clock(route.end.at)}
             text={t('timeline.back', { time: clock(route.end.at) })}
             color={color}
-            icon="pin"
           />
         </li>
       </ol>
@@ -324,28 +352,33 @@ export function TimelineSheet({
   )
 }
 
-/** The day's own start or end: a ring, not a numbered stop, since it is not a place to visit. */
+/** The day's own start or end: a ring or a flag, not a numbered stop, as there is nothing to visit. */
 function Waypoint({
   name,
   text,
+  time,
   color,
-  icon,
+  end = false,
 }: {
   name: string
   text: string
+  time: string
   color: string
-  icon: IconName
+  end?: boolean
 }) {
   return (
-    <div className="flex items-center gap-3">
-      <span
-        aria-hidden
-        style={{ borderColor: color, color }}
-        className="grid size-6 shrink-0 place-items-center rounded-chip border-2 bg-bg"
-      >
-        <Icon name={icon} size={12} />
+    <div className="flex min-h-tap gap-2">
+      <span className="w-12 shrink-0 pt-0.5 text-callout font-semibold">{time}</span>
+      <span className="flex w-8 shrink-0 justify-center">
+        <span
+          aria-hidden
+          style={{ borderColor: color, background: end ? color : undefined }}
+          className="grid size-7 place-items-center rounded-chip border-[3px] bg-bg text-on-route"
+        >
+          {end && <Icon name="flag" size={14} />}
+        </span>
       </span>
-      <div className="flex-1">
+      <div className="min-w-0 flex-1">
         <div className="text-headline">{name}</div>
         <div className="text-callout text-ink-muted">{text}</div>
       </div>
@@ -353,11 +386,64 @@ function Waypoint({
   )
 }
 
+/** A stretch of the rail: a line, thick when ridden and dotted when waiting, and what it is. */
+function Rail({
+  color,
+  kind,
+  children,
+}: {
+  color: string
+  kind: 'walk' | 'ride' | 'wait'
+  children: ReactNode
+}) {
+  return (
+    <div className="flex min-h-9 gap-2">
+      <span className="w-12 shrink-0" />
+      <span className="flex w-8 shrink-0 justify-center">
+        <span
+          aria-hidden
+          style={
+            kind === 'wait'
+              ? { borderLeft: `3px dotted ${color}` }
+              : { background: color, width: kind === 'ride' ? 8 : 3 }
+          }
+        />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 py-1 text-footnote text-ink-muted">
+        {children}
+      </div>
+    </div>
+  )
+}
+
 function HopLine({ hop, color }: { hop: Hop; color: string }) {
   const t = useT()
+  const rides = hop.legs.filter((leg) => leg.mode === 'ride')
   return (
-    <div className="ml-[11px] border-l-2 py-1 pl-6" style={{ borderColor: color }}>
-      <span className="text-footnote text-ink-muted">{hopText(hop, t)}</span>
-    </div>
+    <Rail color={color} kind={rides.length ? 'ride' : 'walk'}>
+      {rides.map((ride) => (
+        <span
+          key={`${ride.vehicle}-${ride.line}-${ride.minutes}-${ride.meters}`}
+          className="flex items-center gap-1 rounded-lg bg-ink px-2 py-0.5 font-bold text-on-ink"
+        >
+          <Icon name="tram" size={14} />
+          {[ride.vehicle, ride.line].filter(Boolean).join(' ')}
+        </span>
+      ))}
+      {rides.length === 0 && <Icon name="walker" size={16} />}
+      <span>{hopText(hop, t)}</span>
+    </Rail>
+  )
+}
+
+/** The wait for a stop to open, drawn before it. */
+function WaitLine({ stop, color }: { stop: Stop; color: string }) {
+  const t = useT()
+  if (!stop.waitMinutes) return null
+  return (
+    <Rail color={color} kind="wait">
+      <Icon name="clock" size={16} />
+      <span>{t('stop.wait', { time: formatMinutes(stop.waitMinutes) })}</span>
+    </Rail>
   )
 }
