@@ -1,6 +1,6 @@
 import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
-import { AreaMap, isWithinArea, useCityArea } from '@/features/area'
+import { AreaMap, droppedPin, isWithinArea, nearestOnBoundary, useCityArea } from '@/features/area'
 import {
   type City,
   cityBySlug,
@@ -8,13 +8,16 @@ import {
   PIN_NAME,
   pointName,
   type StartPoint,
+  searchStartPoints,
 } from '@/features/city'
 import { MapView } from '@/features/map'
-import { categoryNames, placeName, usePois } from '@/features/places'
+import { categoryNames, placeName, searchPlaces, usePois } from '@/features/places'
 import { usePlanner } from '@/features/planner'
 import { useT } from '@/shared/i18n'
 import { Button, IconButton } from '@/shared/ui/button'
 import { Chip } from '@/shared/ui/chip'
+import { SearchField } from '@/shared/ui/field'
+import { Icon } from '@/shared/ui/icon'
 import { Alert } from '@/shared/ui/notice'
 import { Segmented } from '@/shared/ui/segmented'
 
@@ -48,9 +51,40 @@ function AreaStep({ city }: { city: City }) {
   const outside = area !== undefined && start !== null && !isWithinArea(area, start)
   const endOutside = area !== undefined && end !== null && !isWithinArea(area, end)
 
+  const [query, setQuery] = useState('')
+  const [noLocation, setNoLocation] = useState(false)
+  const found: StartPoint[] = query.trim()
+    ? [
+        ...searchStartPoints(city, query),
+        ...searchPlaces(pois ?? [], query, { limit: 4 }).map((poi) => ({
+          name: placeName(poi, t.lang),
+          lat: poi.location.lat,
+          lon: poi.location.lon,
+        })),
+      ].slice(0, 5)
+    : []
+
   const setStart = useCallback((startPoint: StartPoint) => update({ startPoint }), [update])
   const setEnd = useCallback((endPoint: StartPoint) => update({ endPoint }), [update])
   const setActive = active === 'end' ? setEnd : setStart
+
+  const locate = () => {
+    setNoLocation(false)
+    navigator.geolocation?.getCurrentPosition(
+      ({ coords }) => setActive(droppedPin(coords.latitude, coords.longitude)),
+      () => setNoLocation(true),
+      { timeout: 10_000 },
+    )
+  }
+  const moveInside = () => {
+    if (!area) return
+    const move = (pin: StartPoint) => {
+      const { lat, lon } = nearestOnBoundary(area, pin)
+      return droppedPin(lat, lon)
+    }
+    if (outside && start) setStart(move(start))
+    if (endOutside && end) setEnd(move(end))
+  }
 
   const startName = start ? pointName(start.name, t.lang) : t('map.tapToSet')
 
@@ -77,6 +111,8 @@ function AreaStep({ city }: { city: City }) {
           onStart={setStart}
           onEnd={setEnd}
           onSelect={setSelectedId}
+          area={area}
+          outside={{ start: outside, end: endOutside }}
         />
       </MapView>
 
@@ -85,7 +121,7 @@ function AreaStep({ city }: { city: City }) {
           icon="back"
           label={t('common.back')}
           className="shadow-float"
-          onClick={() => navigate({ to: '/plan/explore' })}
+          onClick={() => navigate({ to: '/plan' })}
         />
         <span className="rounded-chip bg-bg px-4 py-2 text-headline shadow-float">
           {cityName(city, t.lang)}
@@ -95,7 +131,7 @@ function AreaStep({ city }: { city: City }) {
         </span>
       </header>
 
-      <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 rounded-t-sheet bg-bg px-4 pt-4 pb-safe shadow-float lg:inset-y-0 lg:right-auto lg:w-[420px] lg:overflow-y-auto lg:rounded-none lg:px-6 lg:pt-16">
+      <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 rounded-t-sheet bg-bg px-4 pt-4 pb-safe shadow-float max-h-[65dvh] overflow-y-auto lg:inset-y-0 lg:right-auto lg:max-h-none lg:w-[420px] lg:rounded-none lg:px-6 lg:pt-16">
         {selected ? (
           <div className="flex items-start gap-3">
             <div className="flex-1">
@@ -122,6 +158,32 @@ function AreaStep({ city }: { city: City }) {
           </div>
         ) : (
           <>
+            <SearchField
+              label={t('map.search')}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {found.length > 0 && (
+              <ul className="flex flex-col overflow-hidden rounded-field border border-hairline">
+                {found.map((point) => (
+                  <li
+                    key={`${point.name}-${point.lat}-${point.lon}`}
+                    className="border-b border-hairline last:border-b-0"
+                  >
+                    <button
+                      type="button"
+                      className="min-h-tap w-full px-3 text-left text-body"
+                      onClick={() => {
+                        setActive(point)
+                        setQuery('')
+                      }}
+                    >
+                      {pointName(point.name, t.lang)}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
             <Segmented<'back' | 'elsewhere'>
               label={t('map.endsWhere')}
               value={end ? 'elsewhere' : 'back'}
@@ -158,7 +220,17 @@ function AreaStep({ city }: { city: City }) {
             )}
             <p className="text-footnote text-ink-muted">
               {t('map.hintPins', { pin: active === 'end' ? t('common.end') : t('common.start') })}
+              {area && ` ${t('map.boundary', { km: area.margin_m / 1000 })}`}
             </p>
+            <button
+              type="button"
+              className="flex min-h-tap items-center gap-2 self-start text-callout font-semibold"
+              onClick={locate}
+            >
+              <Icon name="locate" size={18} />
+              {t('map.myLocation')}
+            </button>
+            {noLocation && <p className="text-footnote text-danger">{t('map.noLocation')}</p>}
           </>
         )}
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0">
@@ -181,12 +253,17 @@ function AreaStep({ city }: { city: City }) {
             })}
           </Alert>
         )}
+        {(outside || endOutside) && (
+          <Button variant="quiet" className="h-[52px] shrink-0" onClick={moveInside}>
+            {t('map.moveInside')}
+          </Button>
+        )}
         <Button
-          className="lg:mt-auto"
+          className="shrink-0 lg:mt-auto"
           disabled={!start || outside || endOutside}
           onClick={() => navigate({ to: '/plan' })}
         >
-          {end ? t('map.planRoute') : t('map.plan')}
+          {t('map.confirm')}
         </Button>
       </div>
     </div>

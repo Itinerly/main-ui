@@ -49,14 +49,7 @@ const photoCard = (id: string) =>
  * from the backend would save the search. Nothing shows without a key, or when Google does not know
  * the place.
  */
-export function GooglePhotos({
-  poi,
-  onShown,
-}: {
-  poi: Poi
-  /** Told the place's id once its card is there, and null if the card then fails. Pass a stable one. */
-  onShown: (id: string | null) => void
-}) {
+export function GooglePhotos({ poi }: { poi: Poi }) {
   const { lang } = useT()
   const holder = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<'searching' | 'found' | 'none'>('searching')
@@ -69,7 +62,6 @@ export function GooglePhotos({
     const none = () => {
       if (gone) return
       setState('none')
-      onShown(null)
     }
     setState('searching')
     loadGooglePlaces(lang)
@@ -85,7 +77,6 @@ export function GooglePhotos({
           card.addEventListener('gmp-error', none)
           box.replaceChildren(card)
           setState('found')
-          onShown(poi.id)
         })
         box.replaceChildren(search)
       })
@@ -94,7 +85,7 @@ export function GooglePhotos({
       gone = true
       box.replaceChildren()
     }
-  }, [poi, query, lang, onShown])
+  }, [poi, query, lang])
 
   if (!query || state === 'none') return null
   return <div ref={holder} className={cn('mb-2', state === 'searching' && 'invisible')} />

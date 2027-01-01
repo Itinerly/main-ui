@@ -56,9 +56,15 @@ function useBasemapStyle(): StyleSpecification | undefined {
  */
 export function MapView({
   centre,
+  bounds,
+  padding,
   children,
 }: {
   centre: { lat: number; lon: number }
+  /** West, south, east, north: fitted to at the start instead of `centre`. */
+  bounds?: [number, number, number, number]
+  /** Room left around `bounds` for what lies over the map. */
+  padding?: { top: number; right: number; bottom: number; left: number }
   children?: ReactNode
 }) {
   const style = useBasemapStyle()
@@ -66,7 +72,11 @@ export function MapView({
   return (
     <MapGL
       id={MAIN_MAP_ID}
-      initialViewState={{ latitude: centre.lat, longitude: centre.lon, zoom: 13 }}
+      initialViewState={
+        bounds
+          ? { bounds, fitBoundsOptions: { padding } }
+          : { latitude: centre.lat, longitude: centre.lon, zoom: 13 }
+      }
       mapStyle={style}
       style={{ width: '100%', height: '100%' }}
       attributionControl={false}

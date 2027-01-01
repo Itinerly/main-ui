@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { translator } from '@/shared/i18n'
 import { makePoi } from '../../../test/fixtures'
-import { hoursOn } from './facts'
+import { hoursOn, openNow, weekHours } from './facts'
 
 const t = translator('en')
 const poi = makePoi('a', {
@@ -34,4 +34,24 @@ test('a place open around the clock all week says nothing, as that may be only a
   const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
   const park = makePoi('p', { opening_hours: Object.fromEntries(days.map((d) => [d, allDay])) })
   expect(hoursOn(park, '2026-12-22T10:00:00+01:00', 'Europe/Warsaw', t)).toBeNull()
+})
+
+test('a list says until when a place is open, or that it is closed now', () => {
+  const at = (iso: string) => openNow(poi, 'Europe/Warsaw', t, new Date(iso))
+  expect(at('2026-12-22T12:00:00+01:00')).toBe('open until 13:00')
+  expect(at('2026-12-22T13:30:00+01:00')).toBe('closed now')
+  expect(at('2026-12-21T12:00:00+01:00')).toBe('closed now')
+  expect(openNow(makePoi('b'), 'Europe/Warsaw', t)).toBeNull()
+})
+
+test('the week starts on Monday and marks today', () => {
+  const week = weekHours(poi, 'Europe/Warsaw', t, new Date('2026-12-22T12:00:00+01:00'))
+  expect(week?.map((d) => d.day)[0]).toBe('Monday')
+  expect(week?.find((d) => d.today)).toEqual({
+    day: 'Tuesday',
+    hours: '10:00–13:00, 14:00–18:00',
+    today: true,
+  })
+  expect(week?.at(-1)?.day).toBe('Sunday')
+  expect(weekHours(makePoi('b'), 'Europe/Warsaw', t)).toBeNull()
 })

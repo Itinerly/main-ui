@@ -62,19 +62,20 @@ Biome enforces it (`noRestrictedImports` in [`biome.json`](biome.json)):
 The design is a phone's. Up to tablet width the app keeps to it (`app/Screen.tsx` centres it at
 480 px); from 1024 px (Tailwind `lg`) it has a desktop layout, below. Screens, in order:
 
-| Route           | Screen                                                        |
-| --------------- | ------------------------------------------------------------- |
-| `/`             | Start; offers the saved route when there is one               |
-| `/city`         | Cities                                                        |
-| `/plan/explore` | The city's places on a map, to filter, search and read about  |
-| `/plan/map`     | The start pin on the same map, and the end pin if it differs  |
-| `/plan`         | Preferences: interests, when, start, how to get around        |
-| `/plan/places`  | Places to include and to avoid, with personalization only     |
-| `/routes`       | Building, then the routes on a map, then one route's timeline |
-| `/saved`        | The saved route's timeline, without waiting for the backend   |
+| Route           | Screen                                                                     |
+| --------------- | -------------------------------------------------------------------------- |
+| `/`             | Landing: what the app does, the cities, and the saved route if any         |
+| `/city`         | Cities on a map; `?view=list` lists them, with a search                    |
+| `/plan/explore` | The city's places on a map and in a list, and one place's page             |
+| `/routes`       | Building, then the routes on a map, then one route's timeline              |
+| `/plan`         | The day's settings: date, hours, start and end, how to get around          |
+| `/plan/map`     | The start pin on the map, the end pin if it differs, and where they may be |
+| `/plan/places`  | Places to include and to avoid, with personalization only                  |
+| `/saved`        | The saved route's timeline, without waiting for the backend                |
 
-`/routes?route=1&open=true` is the second route with its timeline open. Which route and whether
-it is open live in the URL; the rest is the form's draft.
+The "Routes" tab of the city builds with the default day (today, 10:00 to 16:00, walking, from the
+city's first start point); `/plan` changes it. `/routes?route=1&open=true` is the second route with
+its timeline open. Which route and whether it is open live in the URL; the rest is the form's draft.
 
 ### Features
 
@@ -82,7 +83,7 @@ it is open live in the URL; the rest is the form's draft.
 | ----------- | --------------------------------------------------------------------------------------------------- |
 | `city`      | The cities the app offers, and which of them the backend can plan in (`cities.ts`)                  |
 | `places`    | The city's places (`GET /cities/{city}/pois`, loaded once), searching them, and one's details       |
-| `area`      | The city's places on a map: exploring them, and placing the start and end pins                      |
+| `area`      | The city's places: exploring them, placing the start and end pins, and the planning area            |
 | `planner`   | The draft and its screens, the request, the plan query, the picks of must and avoid places          |
 | `itinerary` | The route model (`model.ts`), route names, the routes on the map, the three sheets, the saved route |
 | `map`       | The one MapLibre map and its basemap, recoloured to the design                                      |
@@ -94,7 +95,6 @@ it is open live in the URL; the rest is the form's draft.
 | Which route, and whether it is open | The URL (TanStack Router search params, zod) | Back and refresh work               |
 | Backend answers                     | TanStack Query, keyed by the request         | The same request never solves twice |
 | The draft, and what was submitted   | `usePlanner` (zustand, `sessionStorage`)     | A refresh keeps the form            |
-| How long solves took                | `useSolveTimes` (zustand, `localStorage`)    | The time left is estimated from it  |
 | The saved route                     | `useSavedRoute` (zustand, `localStorage`)    | The start page offers it next time  |
 
 ### What the backend does not do yet
@@ -196,7 +196,7 @@ The job needs:
   `features/itinerary/model.ts`.
 - Corners use the radius scale in `src/styles/index.css`: `rounded-field`, `rounded-card`,
   `rounded-sheet`, `rounded-chip`.
-- Text is Schibsted Grotesk, one variable file for every weight, served from `src/styles/fonts`.
+- Text is Figtree, one variable file for every weight, served from `src/styles/fonts`.
   The type scale is `text-large-title` … `text-footnote` in `src/styles/index.css`.
 - Text contrast is at least 4.5 in both themes (the tokens come from the design, which checked
   them). The theme follows the device (`prefers-color-scheme`).

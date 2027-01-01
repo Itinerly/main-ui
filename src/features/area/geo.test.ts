@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { makeSummary } from '../../../test/fixtures'
-import { droppedPin, isWithinArea, nearestId, poiCollection } from './geo'
+import { droppedPin, isWithinArea, nearestId, nearestOnBoundary, poiCollection } from './geo'
 
 // A square of about 11 by 7 km with a 2 km margin.
 const area = {
@@ -53,4 +53,28 @@ test('a tap between dots means the nearest one', () => {
 
 test('droppedPin keeps the coordinates', () => {
   expect(droppedPin(52.4, 16.9)).toEqual({ name: 'Pin on the map', lat: 52.4, lon: 16.9 })
+})
+
+test('a pin outside is moved to the nearest point of the boundary', () => {
+  const area = {
+    city: 'poznan',
+    margin_m: 0,
+    boundary: {
+      type: 'MultiPolygon' as const,
+      coordinates: [
+        [
+          [
+            [16, 52],
+            [17, 52],
+            [17, 53],
+            [16, 53],
+            [16, 52],
+          ],
+        ],
+      ],
+    },
+  }
+  const moved = nearestOnBoundary(area, { lat: 52.5, lon: 17.4 })
+  expect(moved.lat).toBeCloseTo(52.5, 5)
+  expect(moved.lon).toBeCloseTo(17, 5)
 })

@@ -51,6 +51,29 @@ export function isWithinArea({ boundary, margin_m }: CityAreaInfo, point: LatLon
   return inside || polygons.flat().some((ring) => metersToRing(ring, point) <= margin_m)
 }
 
+/** The point of the city's boundary nearest to a point: where a pin outside is moved to. */
+export function nearestOnBoundary({ boundary }: CityAreaInfo, point: LatLon): LatLon {
+  const perLat = distanceMeters(point, { lat: point.lat + 1, lon: point.lon })
+  const perLon = perLat * Math.cos((point.lat * Math.PI) / 180)
+  let best = point
+  let nearest = Number.POSITIVE_INFINITY
+  for (const ring of boundary.coordinates.flat()) {
+    ring.forEach(([alon = 0, alat = 0], i) => {
+      const [blon = 0, blat = 0] = ring[(i + 1) % ring.length] ?? []
+      const [ax, ay] = [(alon - point.lon) * perLon, (alat - point.lat) * perLat]
+      const [dx, dy] = [(blon - alon) * perLon, (blat - alat) * perLat]
+      const length = dx * dx + dy * dy
+      const t = length === 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / length))
+      const away = Math.hypot(ax + t * dx, ay + t * dy)
+      if (away < nearest) {
+        nearest = away
+        best = { lat: alat + t * (blat - alat), lon: alon + t * (blon - alon) }
+      }
+    })
+  }
+  return best
+}
+
 /** A start point the traveller dropped on the map. The name is what the later screens show. */
 export function droppedPin(lat: number, lon: number): StartPoint {
   return { name: PIN_NAME, lat, lon }

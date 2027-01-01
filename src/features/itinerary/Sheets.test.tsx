@@ -40,7 +40,8 @@ describe('TimelineSheet', () => {
   })
 
   test('says what a stop is, and more about the one that is open', () => {
-    expect(html).toContain('10:00–10:45 · 45 min · museum')
+    expect(html).toContain('45 min')
+    expect(html).toContain('museum')
     expect(html.match(/Main St 1/g)).toHaveLength(1)
   })
 

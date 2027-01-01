@@ -27,6 +27,11 @@
   --must: #f5b301;
   --must-edge: #b37d00;
   --shadow-float: 0 6px 24px rgb(0 0 0 / 0.16);
+  /* The logo's three routes and its start ring; also in public/favicon.svg. */
+  --logo-a: #2743d6;
+  --logo-b: #c2410c;
+  --logo-c: #007a67;
+  --logo-ring: #1b1a18;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -45,12 +50,16 @@
     --on-route: #000000;
     --danger: #ff7a72;
     --shadow-float: 0 6px 24px rgb(0 0 0 / 0.6);
+    --logo-a: #6f86ff;
+    --logo-b: #f08a4b;
+    --logo-c: #35c2a4;
+    --logo-ring: #e2dbd0;
     color-scheme: dark;
   }
 }
 
 @theme inline {
-  --font-sans: "Schibsted Grotesk", system-ui, -apple-system, sans-serif;
+  --font-sans: "Figtree", system-ui, -apple-system, sans-serif;
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
@@ -72,6 +81,16 @@
   --radius-card: 14px;
   --radius-sheet: 24px;
   --radius-chip: 999px;
+  /* The bar that says the routes are being built. */
+  --animate-slide: slide 1.6s ease-in-out infinite;
+  @keyframes slide {
+    from {
+      left: -40%;
+    }
+    to {
+      left: 100%;
+    }
+  }
   /* The least a finger needs. */
   --spacing-tap: 44px;
 }
@@ -104,19 +123,6 @@
     outline: 2px solid var(--ink);
     outline-offset: 2px;
   }
-}
-
-/* MapLibre's own popup, in the design's colours, corners and type. */
-.place-popup .maplibregl-popup-content {
-  padding: 12px;
-  border-radius: var(--radius-card);
-  background: var(--bg);
-  color: var(--ink);
-  font-family: var(--font-sans);
-  box-shadow: var(--shadow-float);
-}
-.place-popup .maplibregl-popup-tip {
-  border-top-color: var(--bg);
 }
 
 /* The type scale of the design, by what each step is for. */
