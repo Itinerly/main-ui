@@ -1,3 +1,4 @@
 export { AreaMap } from './AreaMap'
 export { Explore } from './Explore'
-export { isInsideCity } from './geo'
+export { isWithinArea } from './geo'
+export { useCityArea } from './useCityArea'

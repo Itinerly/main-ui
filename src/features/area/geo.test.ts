@@ -1,18 +1,35 @@
 import { describe, expect, test } from 'bun:test'
-import { type City, cityBySlug } from '@/features/city'
 import { makeSummary } from '../../../test/fixtures'
-import { droppedPin, isInsideCity, nearestId, poiCollection } from './geo'
+import { droppedPin, isWithinArea, nearestId, poiCollection } from './geo'
 
-const poznan = cityBySlug('poznan') as City
+// A square of about 11 by 7 km with a 2 km margin.
+const area = {
+  city: 'poznan',
+  margin_m: 2000,
+  boundary: {
+    type: 'MultiPolygon' as const,
+    coordinates: [
+      [
+        [
+          [16.9, 52.35],
+          [17.0, 52.35],
+          [17.0, 52.45],
+          [16.9, 52.45],
+          [16.9, 52.35],
+        ],
+      ],
+    ],
+  },
+}
 
-describe('isInsideCity', () => {
-  test('the centre and the old market are inside', () => {
-    expect(isInsideCity(poznan, poznan.centre)).toBe(true)
-    expect(isInsideCity(poznan, { lat: 52.4084, lon: 16.9342 })).toBe(true)
+describe('isWithinArea', () => {
+  test('takes points inside the boundary and within the margin of it', () => {
+    expect(isWithinArea(area, { lat: 52.4, lon: 16.95 })).toBe(true)
+    expect(isWithinArea(area, { lat: 52.46, lon: 16.95 })).toBe(true)
   })
 
-  test('Warsaw is not', () => {
-    expect(isInsideCity(poznan, { lat: 52.2297, lon: 21.0122 })).toBe(false)
+  test('refuses points beyond the margin', () => {
+    expect(isWithinArea(area, { lat: 52.48, lon: 16.95 })).toBe(false)
   })
 })
 

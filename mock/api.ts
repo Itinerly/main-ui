@@ -74,6 +74,19 @@ function timetablesRoute(city: string): MockResponse {
   return ok({ city, updated: new Date().toISOString().slice(0, 10) })
 }
 
+/** A square around Poznań stands in for the served city's boundary. */
+function areaRoute(city: string): MockResponse {
+  if (city !== SERVED_CITY) return problem(404, 'Not Found', `City '${city}' is not supported.`)
+  const ring = [
+    [16.73, 52.29],
+    [17.07, 52.29],
+    [17.07, 52.51],
+    [16.73, 52.51],
+    [16.73, 52.29],
+  ]
+  return ok({ city, margin_m: 2000, boundary: { type: 'MultiPolygon', coordinates: [[ring]] } })
+}
+
 /** What the mock serves, by `METHOD /path`. Requests reach these only once they fit the contract. */
 const ROUTES: Record<string, Route> = {
   'GET /health': () => ok({ status: 'ok' }),
@@ -116,6 +129,10 @@ export function handle(
   const timetables = path.match(/^\/cities\/([^/]+)\/timetables$/)
   if (method === 'GET' && timetables) {
     return timetablesRoute(timetables[1] as string)
+  }
+  const area = path.match(/^\/cities\/([^/]+)\/area$/)
+  if (method === 'GET' && area) {
+    return areaRoute(area[1] as string)
   }
   const places = path.match(/^\/cities\/([^/]+)\/pois$/)
   if (method === 'GET' && places) {

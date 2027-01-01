@@ -1,5 +1,6 @@
 export {
   getCities,
+  getCityArea,
   getCityPois,
   getPoi,
   getTimetableInfo,

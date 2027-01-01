@@ -109,3 +109,8 @@ describe('the stand-in solver', () => {
     expect(post({ ...request, interests: ['pizza'] }).status).toBe(422)
   })
 })
+
+test('the served city has an area that fits the contract', () => {
+  const answer = get('/cities/poznan/area')
+  expect(mock.contract.checkResponse('GET', '/cities/{city}/area', answer)).toEqual([])
+})

@@ -15,6 +15,7 @@ type Received<T> = T extends readonly (infer Item)[]
     : T
 
 export type TimetableInfo = Schemas['TimetableInfo']
+export type CityAreaInfo = Schemas['CityAreaInfo']
 export type PoiCategory = Schemas['PoiCategory']
 export type Poi = Schemas['PoiResponse']
 /** A place as the city's list has it; `Poi` is everything, asked for one place at a time. */
