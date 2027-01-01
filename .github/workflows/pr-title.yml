@@ -1,0 +1,22 @@
+name: pr-title
+
+# Every PR title starts with its Linear ticket key: "ITIN-94 Slim matrix query" or "ITIN-94: ...".
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  ticket-key:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the ticket key
+        # The title is untrusted input: pass it through the environment, never into the script text.
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if [[ ! "$TITLE" =~ ^ITIN-[0-9]+:?\ +[^[:space:]] ]]; then
+            echo '::error::The PR title must start with a Linear ticket key, for example "ITIN-94 Slim matrix query".'
+            exit 1
+          fi
