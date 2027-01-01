@@ -1,5 +1,5 @@
-import type { Poi } from '@/api'
-import { categoryNames, PlaceDetails, placeName } from '@/features/places'
+import type { PoiSummary } from '@/api'
+import { categoryNames, PlaceInfo, placeName } from '@/features/places'
 import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
 import { IconButton } from '@/shared/ui/button'
@@ -12,7 +12,7 @@ export function OpenPlace({
   scrollClassName,
   detailsClassName,
 }: {
-  poi: Poi
+  poi: PoiSummary
   timezone: string
   onClose: () => void
   scrollClassName?: string
@@ -29,7 +29,7 @@ export function OpenPlace({
         <IconButton icon="close" label={t('common.close')} onClick={onClose} />
       </div>
       <div className={cn('overflow-y-auto', scrollClassName)}>
-        <PlaceDetails poi={poi} timezone={timezone} className={detailsClassName} />
+        <PlaceInfo id={poi.id} timezone={timezone} className={detailsClassName} />
       </div>
     </>
   )

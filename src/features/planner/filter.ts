@@ -1,4 +1,4 @@
-import type { Poi } from '@/api'
+import type { PoiSummary } from '@/api'
 import type { Route } from '@/features/itinerary'
 import type { PlaceRef } from '@/features/places'
 import { visitMinutes } from '@/features/places'
@@ -38,7 +38,7 @@ export type Problem =
   | { kind: 'none' }
 
 /** Hours the places asked for take to visit, rounded up, without the walks between them. */
-export function visitHours(must: PlaceRef[], pois: Poi[]): number {
+export function visitHours(must: PlaceRef[], pois: PoiSummary[]): number {
   const byId = new Map(pois.map((p) => [p.id, p]))
   const minutes = must.reduce((sum, p) => {
     const poi = byId.get(p.id)
@@ -50,7 +50,7 @@ export function visitHours(must: PlaceRef[], pois: Poi[]): number {
 export function whyNoRoute(
   routes: Route[],
   { must, avoid }: { must: PlaceRef[]; avoid: PlaceRef[] },
-  pois: Poi[],
+  pois: PoiSummary[],
 ): Problem {
   const wanted = must.map((p) => p.id)
   const withMust = routes.filter((r) => wanted.every((id) => r.stops.some((s) => s.id === id)))

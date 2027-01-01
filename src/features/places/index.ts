@@ -1,8 +1,9 @@
 export { categoryName, categoryNames } from './facts'
-export { PlaceDetails } from './PlaceDetails'
+export { PlaceInfo } from './PlaceInfo'
 export {
   type PlaceRef,
   placeName,
+  poiQuery,
   poisQuery,
   searchPlaces,
   usePois,

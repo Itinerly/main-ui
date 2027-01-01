@@ -130,6 +130,8 @@ export const pl = {
   'start.field.placeholder': 'Hotel, dworzec lub adres',
   'start.field.onlyKnown': 'Na razie znamy tylko miejsca startu z listy powyżej.',
 
+  'place.loading': 'Wczytywanie szczegółów…',
+  'place.failed': 'Nie udało się wczytać szczegółów. Spróbuj ponownie',
   'places.title': 'Jakieś konkretne miejsca?',
   'places.step': '2 z 2',
   'places.optional': 'Obie listy są opcjonalne.',

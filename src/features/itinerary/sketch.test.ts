@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { LngLat } from '@/features/map'
-import { makePoi } from '../../../test/fixtures'
+import { makeSummary } from '../../../test/fixtures'
 import { candidates, partOf, sketchStops } from './sketch'
 
 const start: LngLat = [16.9, 52.4]
@@ -29,8 +29,8 @@ test('part of a line ends where its share of the length does', () => {
 })
 
 test('places of the kinds asked for are used only when there are enough', () => {
-  const museums = Array.from({ length: 6 }, (_, i) => makePoi(`m${i}`))
-  const park = makePoi('p', { categories: ['nature'] })
+  const museums = Array.from({ length: 6 }, (_, i) => makeSummary(`m${i}`))
+  const park = makeSummary('p', { categories: ['nature'] })
   expect(candidates([...museums, park], start, ['museum'])).toHaveLength(6)
   expect(candidates([...museums, park], start, ['nature'])).toHaveLength(7)
 })

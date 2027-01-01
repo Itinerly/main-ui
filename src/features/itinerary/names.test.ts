@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { translator } from '@/shared/i18n'
-import { makePoi, makeRoute } from '../../../test/fixtures'
+import { makeRoute, makeSummary } from '../../../test/fixtures'
 import { nameStops, routeNames as namesFor, routeLetter } from './names'
 
 const t = translator('en')
@@ -20,7 +20,7 @@ describe('routeNames', () => {
   })
 
   test('a route with the most parks is green', () => {
-    const park = makePoi('p', { categories: ['park_garden'] })
+    const park = makeSummary('p', { categories: ['park_garden'] })
     const names = routeNames([makeRoute(['a', 'b'], 40), makeRoute(['p', 'b'], 40)], [park])
     expect(names).toEqual(['Route A', 'Green and slow'])
   })
@@ -36,7 +36,7 @@ test('letters follow the list', () => {
 
 test('stops are named in the language of the interface, whatever the solver called them', () => {
   const route = makeRoute(['a', 'gone'])
-  const pois = [makePoi('a', { name_en: 'Freedom Square', name_pl: 'Plac Wolności' })]
+  const pois = [makeSummary('a', { name_en: 'Freedom Square', name_pl: 'Plac Wolności' })]
   const namesIn = (lang: 'en' | 'pl') => nameStops(route, pois, lang).stops.map((s) => s.name)
   expect(namesIn('pl')).toEqual(['Plac Wolności', 'gone'])
   expect(namesIn('en')).toEqual(['Freedom Square', 'gone'])

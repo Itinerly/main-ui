@@ -1,8 +1,8 @@
-import type { Poi, PoiCategory } from '@/api'
+import type { PoiCategory, PoiSummary } from '@/api'
 import { searchPlaces } from '@/features/places'
 
 /** The categories the places have, most common first, with how many places each has. */
-export function categoryCounts(pois: Poi[]): { category: PoiCategory; count: number }[] {
+export function categoryCounts(pois: PoiSummary[]): { category: PoiCategory; count: number }[] {
   const counts = new Map<PoiCategory, number>()
   for (const poi of pois) {
     for (const category of new Set(poi.categories)) {
@@ -15,7 +15,11 @@ export function categoryCounts(pois: Poi[]): { category: PoiCategory; count: num
 }
 
 /** Places of any of the categories whose name has the query in it. Nothing asked for is every place. */
-export function browsePlaces(pois: Poi[], query: string, categories: PoiCategory[]): Poi[] {
+export function browsePlaces(
+  pois: PoiSummary[],
+  query: string,
+  categories: PoiCategory[],
+): PoiSummary[] {
   const ofKind =
     categories.length === 0
       ? pois

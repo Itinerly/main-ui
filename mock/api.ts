@@ -12,7 +12,7 @@
 import { readFileSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin, PreviewServer, ViteDevServer } from 'vite'
-import type { ItineraryRequest, Poi } from '../src/api/types.ts'
+import type { ItineraryRequest, Poi, PoiSummary } from '../src/api/types.ts'
 import { type Contract, type FieldProblem, loadContract } from './contract.ts'
 import { solve } from './solver.ts'
 
@@ -53,19 +53,18 @@ const invalid = (detail: FieldProblem[]): MockResponse => ({
 
 type Route = (mock: Mock, query: URLSearchParams, body: unknown, params: string[]) => MockResponse
 
-const nearby: Route = ({ pois }, query) => {
-  const [lat, lon, radius] = ['lat', 'lon', 'radius_m'].map((k) => Number(query.get(k)))
-  const metersPerDegree = 111_320
-  const within = pois.filter((p) => {
-    const dy = (p.location.lat - (lat as number)) * metersPerDegree
-    const dx =
-      (p.location.lon - (lon as number)) *
-      metersPerDegree *
-      Math.cos(((lat as number) * Math.PI) / 180)
-    return Math.hypot(dx, dy) <= (radius as number)
-  })
-  return ok(within)
-}
+/** A recorded place as the city's list has it. */
+const summary = (p: Poi): PoiSummary => ({
+  id: p.id,
+  name_pl: p.name_pl,
+  name_en: p.name_en,
+  categories: p.categories,
+  location: p.location,
+  popularity: p.statistics?.wikidata_sitelinks ?? 0,
+  visit_duration_m: p.visit_duration?.avg_m ?? null,
+})
+
+const byFame = (pois: Poi[]) => pois.map(summary).sort((a, b) => b.popularity - a.popularity)
 
 /** Like the backend, for the one city the mock plans in; the date is made up (today). */
 function timetablesRoute(city: string): MockResponse {
@@ -76,7 +75,10 @@ function timetablesRoute(city: string): MockResponse {
 /** What the mock serves, by `METHOD /path`. Requests reach these only once they fit the contract. */
 const ROUTES: Record<string, Route> = {
   'GET /health': () => ok({ status: 'ok' }),
-  'GET /pois/nearby': nearby,
+  'GET /cities': ({ pois }) =>
+    ok([
+      { slug: SERVED_CITY, name: 'Poznań', timezone: 'Europe/Warsaw', place_count: pois.length },
+    ]),
   'POST /solver/itinerary': ({ pois }, _query, body) => {
     const request = body as ItineraryRequest
     if (request.city !== SERVED_CITY) {
@@ -105,13 +107,19 @@ export function handle(
   body: unknown,
 ): MockResponse {
   const id = path.match(/^\/pois\/([^/]+)$/)
-  if (method === 'GET' && id && id[1] !== 'nearby') {
+  if (method === 'GET' && id) {
     const poi = mock.pois.find((p) => p.id === id[1])
     return poi ? ok(poi) : problem(404, 'Not Found', `POI '${id[1]}' does not exist.`)
   }
   const timetables = path.match(/^\/cities\/([^/]+)\/timetables$/)
   if (method === 'GET' && timetables) {
     return timetablesRoute(timetables[1] as string)
+  }
+  const places = path.match(/^\/cities\/([^/]+)\/pois$/)
+  if (method === 'GET' && places) {
+    return places[1] === SERVED_CITY
+      ? ok(byFame(mock.pois))
+      : problem(404, 'Not Found', `City '${places[1]}' is not supported.`)
   }
   const route = ROUTES[`${method} ${path}`]
   // Starlette's answer for a route it does not have.

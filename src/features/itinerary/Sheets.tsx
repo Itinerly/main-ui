@@ -1,5 +1,5 @@
 import type { ComponentProps, Ref } from 'react'
-import type { Poi } from '@/api'
+import type { PoiSummary } from '@/api'
 import type { PlaceRef } from '@/features/places'
 import { type T, useT } from '@/shared/i18n'
 import { routeColor } from '@/shared/lib/colors'
@@ -97,7 +97,7 @@ export function GeneratingSheet({
 /** What showing a route's stops takes, on both sheets that do. */
 interface StopProps {
   /** The city's places, for what is known about each stop. */
-  pois: Poi[]
+  pois: PoiSummary[]
   /** Places the traveller asked for, marked with a star. */
   must: PlaceRef[]
   timezone: string

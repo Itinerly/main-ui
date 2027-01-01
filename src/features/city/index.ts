@@ -10,3 +10,4 @@ export {
   searchCities,
   searchStartPoints,
 } from './cities'
+export { citiesQuery, served } from './served'

@@ -4,6 +4,43 @@
  */
 
 export interface paths {
+    "/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The served cities and how many places each has */
+        get: operations["list_cities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cities/{city}/pois": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every place in a city, in brief
+         * @description Best known first; with `q`, names that match earlier come first. Full data: `GET /pois/{poi_id}`.
+         */
+        get: operations["list_city_pois"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cities/{city}/timetables": {
         parameters: {
             query?: never;
@@ -110,6 +147,26 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** CityResponse */
+        CityResponse: {
+            /**
+             * Name
+             * @description The city's local name.
+             */
+            name: string;
+            /**
+             * Place Count
+             * @description Places inside the city's boundary.
+             */
+            place_count: number;
+            /**
+             * Slug
+             * @description What the other endpoints take as `city`.
+             */
+            slug: string;
+            /** Timezone */
+            timezone: string;
+        };
         /** CoordinatesResponse */
         CoordinatesResponse: {
             /** Lat */
@@ -495,6 +552,31 @@ export interface components {
             wikidata_sitelinks: number;
         };
         /**
+         * PoiSummaryResponse
+         * @description What a list or a map needs of a place; `GET /pois/{poi_id}` has the rest.
+         */
+        PoiSummaryResponse: {
+            /** Categories */
+            categories: components["schemas"]["PoiCategory"][];
+            /** Id */
+            id: string;
+            location: components["schemas"]["CoordinatesResponse"];
+            /** Name En */
+            name_en: string | null;
+            /** Name Pl */
+            name_pl: string | null;
+            /**
+             * Popularity
+             * @description How many Wikipedias have an article on the place; 0 when unknown.
+             */
+            popularity: number;
+            /**
+             * Visit Duration M
+             * @description Average visit length in minutes.
+             */
+            visit_duration_m: number | null;
+        };
+        /**
          * ScheduledStopSchema
          * @description A scheduled visit to an attraction (or start/end location).
          */
@@ -606,6 +688,67 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_cities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CityResponse"][];
+                };
+            };
+        };
+    };
+    list_city_pois: {
+        parameters: {
+            query?: {
+                /** @description Keep places whose name contains this, case and accents aside. */
+                q?: string | null;
+            };
+            header?: never;
+            path: {
+                city: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoiSummaryResponse"][];
+                };
+            };
+            /** @description City is not supported. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_city_timetables: {
         parameters: {
             query?: never;

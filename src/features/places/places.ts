@@ -1,5 +1,5 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
-import { getNearbyPois, type Poi } from '@/api'
+import { getCityPois, getPoi, type PoiSummary } from '@/api'
 import type { City } from '@/features/city'
 import { fold } from '@/features/city'
 import type { Lang } from '@/shared/i18n'
@@ -14,11 +14,19 @@ export interface PlaceRef {
 export const poisQuery = (city: City) =>
   queryOptions({
     queryKey: ['pois', city.slug],
-    queryFn: ({ signal }) => getNearbyPois(city.centre, city.radiusMeters, signal),
+    queryFn: ({ signal }) => getCityPois(city.slug, signal),
     staleTime: 60 * 60_000,
   })
 
-export function usePois(city: City): Poi[] | undefined {
+/** What is known of one place, asked for when it is opened. */
+export const poiQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['poi', id],
+    queryFn: ({ signal }) => getPoi(id, signal),
+    staleTime: 60 * 60_000,
+  })
+
+export function usePois(city: City): PoiSummary[] | undefined {
   return useQuery(poisQuery(city)).data
 }
 
@@ -26,7 +34,10 @@ export function usePois(city: City): Poi[] | undefined {
  * The place's name in the interface's language, or in the other when it has none. The backend
  * often has only one: the Polish name is the place's own.
  */
-export function placeName(poi: Pick<Poi, 'id' | 'name_en' | 'name_pl'>, lang: Lang = 'en'): string {
+export function placeName(
+  poi: Pick<PoiSummary, 'id' | 'name_en' | 'name_pl'>,
+  lang: Lang = 'en',
+): string {
   const [first, second] = lang === 'pl' ? [poi.name_pl, poi.name_en] : [poi.name_en, poi.name_pl]
   return first ?? second ?? poi.id
 }
@@ -34,20 +45,20 @@ export function placeName(poi: Pick<Poi, 'id' | 'name_en' | 'name_pl'>, lang: La
 /** What a visit takes when the backend knows nothing better. */
 const DEFAULT_VISIT_MINUTES = 45
 
-export function visitMinutes(poi: Poi): number {
-  return poi.visit_duration?.avg_m ?? DEFAULT_VISIT_MINUTES
+export function visitMinutes(poi: PoiSummary): number {
+  return poi.visit_duration_m ?? DEFAULT_VISIT_MINUTES
 }
 
 /** Places whose name has what was typed in it, accents and case aside, best matches first. */
 export function searchPlaces(
-  pois: Poi[],
+  pois: PoiSummary[],
   query: string,
   { exclude = [], limit = 6 }: { exclude?: string[]; limit?: number } = {},
-): Poi[] {
+): PoiSummary[] {
   const needle = fold(query.trim())
   if (!needle) return []
   const taken = new Set(exclude)
-  const hits: { poi: Poi; rank: number }[] = []
+  const hits: { poi: PoiSummary; rank: number }[] = []
   for (const poi of pois) {
     if (taken.has(poi.id)) continue
     const names = [poi.name_en, poi.name_pl].filter((n): n is string => !!n).map(fold)

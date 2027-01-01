@@ -17,6 +17,9 @@ type Received<T> = T extends readonly (infer Item)[]
 export type TimetableInfo = Schemas['TimetableInfo']
 export type PoiCategory = Schemas['PoiCategory']
 export type Poi = Schemas['PoiResponse']
+/** A place as the city's list has it; `Poi` is everything, asked for one place at a time. */
+export type PoiSummary = Schemas['PoiSummaryResponse']
+export type CityInfo = Schemas['CityResponse']
 
 /**
  * What the traveller likes, as the backend's personalization takes it. Written by hand: it is in no

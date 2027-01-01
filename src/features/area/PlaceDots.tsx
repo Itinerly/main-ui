@@ -1,7 +1,7 @@
 import type { MapMouseEvent } from 'maplibre-gl'
 import { useEffect, useMemo } from 'react'
 import { Layer, Marker, Source } from 'react-map-gl/maplibre'
-import type { Poi } from '@/api'
+import type { PoiSummary } from '@/api'
 import { useMainMap } from '@/features/map'
 import { useT } from '@/shared/i18n'
 import { currentTheme, MAP, routeColor } from '@/shared/lib/colors'
@@ -29,7 +29,7 @@ export function PlaceDots({
   onSelect,
   onMiss,
 }: {
-  pois: Poi[]
+  pois: PoiSummary[]
   selectedId: string | null
   onSelect: (id: string | null) => void
   onMiss?: (lat: number, lon: number) => void
