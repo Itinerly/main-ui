@@ -81,7 +81,7 @@ it is open live in the URL; the rest is the form's draft.
 | Feature     | Owns                                                                                                |
 | ----------- | --------------------------------------------------------------------------------------------------- |
 | `city`      | The cities the app offers, and which of them the backend can plan in (`cities.ts`)                  |
-| `places`    | The city's places (`GET /pois/nearby`, loaded once), searching them, and what is known of one       |
+| `places`    | The city's places (`GET /cities/{city}/pois`, loaded once), searching them, and one's details       |
 | `area`      | The city's places on a map: exploring them, and placing the start and end pins                      |
 | `planner`   | The draft and its screens, the request, the plan query, the picks of must and avoid places          |
 | `itinerary` | The route model (`model.ts`), route names, the routes on the map, the three sheets, the saved route |
@@ -99,11 +99,12 @@ it is open live in the URL; the rest is the form's draft.
 
 ### What the backend does not do yet
 
-The backend has `GET /pois/nearby`, `GET /pois/{id}` and `POST /solver/itinerary`, and plans in
-one city (Poznań, one OpenTripPlanner graph). So, in the UI:
+The backend lists its cities (`GET /cities`), their places in brief (`GET /cities/{city}/pois`)
+and one place in full (`GET /pois/{id}`). So, in the UI:
 
-- **Cities** are a list in `features/city/cities.ts`, with `available` for the ones the backend can
-  plan in. The others show "coming soon".
+- **Cities** are a list in `features/city/cities.ts` (centre, country, start points). `GET /cities`
+  says which can be planned in and how many places each has; the others show "coming soon". A city
+  the backend serves and this list lacks is not shown.
 - **Start points** are a short list per city: the backend takes coordinates and has no geocoder.
 - **Place search** filters the city's places in the browser (`features/places`).
 - **Personalization** is written but off: the likes, must-visit and avoided places show only with

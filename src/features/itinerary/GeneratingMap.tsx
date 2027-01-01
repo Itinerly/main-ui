@@ -1,7 +1,7 @@
 import type { GeoJSONSource, Map as MapLibre } from 'maplibre-gl'
 import { useEffect, useMemo } from 'react'
 import { Layer, Marker, Source } from 'react-map-gl/maplibre'
-import type { Poi } from '@/api'
+import type { PoiSummary } from '@/api'
 import { type LngLat, useMainMap } from '@/features/map'
 import { currentTheme, MAP, routeColor } from '@/shared/lib/colors'
 import { Icon } from '@/shared/ui/icon'
@@ -63,7 +63,7 @@ export function GeneratingMap({
   end,
   coveredPx,
 }: {
-  pois: Poi[]
+  pois: PoiSummary[]
   /** What the traveller likes, in the backend's categories. */
   categories: string[]
   start: LngLat

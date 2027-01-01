@@ -9,8 +9,8 @@ const DAY_SECONDS = 24 * 60 * 60
  * What makes the app installable (the manifest) and lets it work without a connection (the service
  * worker). Only a build has them: a worker in the dev server would serve yesterday's code.
  *
- * The worker keeps three things: the app's own files, all of them, when it installs; the city's
- * places, the last list it got; and the map, as far as it was seen. Solved plans are not its
+ * The worker keeps these: the app's own files, all of them, when it installs; the cities, their
+ * places and the details of the places opened, as last answered; and the map, as far as it was seen. Solved plans are not its
  * business: they are POSTs, and the saved route is already in `localStorage`.
  */
 export const pwa: Partial<VitePWAOptions> = {
@@ -49,10 +49,20 @@ export const pwa: Partial<VitePWAOptions> = {
     navigateFallbackDenylist: [/^\/api\//],
     runtimeCaching: [
       {
-        // The city's places: fresh whenever the backend answers in time.
-        urlPattern: /^https?:\/\/[^?]+\/pois\/nearby(\?|$)/,
+        // The cities and their places: fresh whenever the backend answers in time.
+        urlPattern: /^https?:\/\/[^?]+\/cities(\/[^/?]+\/pois)?(\?|$)/,
         handler: 'NetworkFirst',
         options: { cacheName: 'lists', networkTimeoutSeconds: 4 },
+      },
+      {
+        // The places that were opened, so that they still open without a connection.
+        urlPattern: /^https?:\/\/[^?]+\/pois\/[^/?]+(\?|$)/,
+        handler: 'NetworkFirst',
+        options: {
+          cacheName: 'places',
+          networkTimeoutSeconds: 4,
+          expiration: { maxEntries: 300 },
+        },
       },
       {
         // The map is all the app gets from anywhere else. It is drawn from what is kept, and

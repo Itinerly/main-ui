@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { Marker } from 'react-map-gl/maplibre'
-import type { Poi } from '@/api'
+import type { PoiSummary } from '@/api'
 import { pointName, type StartPoint } from '@/features/city'
 import { useT } from '@/shared/i18n'
 import { Icon } from '@/shared/ui/icon'
@@ -22,7 +22,7 @@ export function AreaMap({
   onEnd,
   onSelect,
 }: {
-  pois: Poi[]
+  pois: PoiSummary[]
   start: StartPoint | null
   /** The separate end pin; null when the day returns to the start. */
   end: StartPoint | null

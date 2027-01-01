@@ -1,4 +1,4 @@
-import type { Poi } from '@/api'
+import type { PoiSummary } from '@/api'
 import type { LngLat } from '@/features/map'
 
 /**
@@ -19,7 +19,7 @@ const squared = ([ax, ay]: LngLat, [bx, by]: LngLat) => {
 }
 
 /** The places nearest the start, of the kinds asked for when there are enough of those. */
-export function candidates(pois: Poi[], start: LngLat, categories: string[]): LngLat[] {
+export function candidates(pois: PoiSummary[], start: LngLat, categories: string[]): LngLat[] {
   const liked = pois.filter((p) => p.categories.some((c) => categories.includes(c)))
   const nearest = (liked.length >= STOPS ? liked : pois)
     .map((p): LngLat => [p.location.lon, p.location.lat])

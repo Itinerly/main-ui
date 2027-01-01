@@ -1,4 +1,4 @@
-import type { Poi, PoiCategory } from '@/api'
+import type { PoiCategory, PoiSummary } from '@/api'
 import { categoryName, categoryNames, placeName } from '@/features/places'
 import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
@@ -30,9 +30,9 @@ export function ExploreSheet({
 }: {
   sheetRef?: (element: HTMLElement | null) => void
   /** Undefined while the places load. */
-  all: Poi[] | undefined
+  all: PoiSummary[] | undefined
   /** Those that match the search and the categories. */
-  shown: Poi[]
+  shown: PoiSummary[]
   timezone: string
   failed: boolean
   onRetry: () => void
@@ -41,7 +41,7 @@ export function ExploreSheet({
   categories: PoiCategory[]
   onCategories: (categories: PoiCategory[]) => void
   /** The place to read about here; on desktop the map's popup has it instead. */
-  selected: Poi | undefined
+  selected: PoiSummary | undefined
   onSelect: (id: string | null) => void
   onNext: () => void
 }) {

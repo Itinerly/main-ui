@@ -1,5 +1,5 @@
 import type { FeatureCollection, Point } from 'geojson'
-import type { CityAreaInfo, Poi } from '@/api'
+import type { CityAreaInfo, PoiSummary } from '@/api'
 import { PIN_NAME, type StartPoint } from '@/features/city'
 import { placeName } from '@/features/places'
 import type { Lang } from '@/shared/i18n'
@@ -57,7 +57,7 @@ export function droppedPin(lat: number, lon: number): StartPoint {
 }
 
 /** How well known a place is: how many languages' Wikipedias have it, or about that. */
-const fameOf = (poi: Poi) => poi.statistics?.wikidata_sitelinks ?? 0
+const fameOf = (poi: PoiSummary) => poi.popularity
 
 /** Which of the places drawn near a point is the nearest to it, on the screen. */
 export function nearestId(
@@ -71,7 +71,7 @@ export function nearestId(
 
 /** The places as one GeoJSON collection, for a map layer that can draw hundreds of them. */
 export function poiCollection(
-  pois: Poi[],
+  pois: PoiSummary[],
   lang: Lang,
 ): FeatureCollection<Point, { id: string; name: string; fame: number }> {
   return {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { makePoi, makeRoute } from '../../../test/fixtures'
+import { makeRoute, makeSummary } from '../../../test/fixtures'
 import { pickRoutes, visitHours, whyNoRoute } from './filter'
 
 const place = (id: string) => ({ id, name: id })
@@ -28,10 +28,7 @@ describe('pickRoutes', () => {
 })
 
 describe('whyNoRoute', () => {
-  const pois = [
-    makePoi('a', { visit_duration: { min_m: 30, avg_m: 90, max_m: 120 } }),
-    makePoi('z'),
-  ]
+  const pois = [makeSummary('a', { visit_duration_m: 90 }), makeSummary('z')]
 
   test('names the required places when none of the routes has them all', () => {
     const why = whyNoRoute(routes, { must: [place('a'), place('z')], avoid: [] }, pois)

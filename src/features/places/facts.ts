@@ -45,7 +45,7 @@ export function categoryName(category: string, t: T): string {
   return t.opt(`category.${category}`) ?? category.replaceAll('_', ' ')
 }
 
-export function categoryNames(poi: Poi, t: T): string {
+export function categoryNames(poi: Pick<Poi, 'categories'>, t: T): string {
   return poi.categories.map((c) => categoryName(c, t)).join(', ')
 }
 

@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test'
-import { makePoi } from '../../../test/fixtures'
+import { makeSummary } from '../../../test/fixtures'
 import { placeName, searchPlaces } from './places'
 
 const pois = [
-  makePoi('1', { name_en: 'Royal Castle', name_pl: 'Zamek Królewski' }),
-  makePoi('2', { name_en: 'Imperial Castle', name_pl: 'Zamek Cesarski' }),
-  makePoi('3', { name_en: null, name_pl: 'Stary Browar' }),
+  makeSummary('1', { name_en: 'Royal Castle', name_pl: 'Zamek Królewski' }),
+  makeSummary('2', { name_en: 'Imperial Castle', name_pl: 'Zamek Cesarski' }),
+  makeSummary('3', { name_en: null, name_pl: 'Stary Browar' }),
 ]
 
 describe('searchPlaces', () => {

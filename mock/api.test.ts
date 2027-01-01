@@ -37,15 +37,21 @@ describe('the timetable date', () => {
 })
 
 describe('the recorded places', () => {
-  test('fit the contract', () => {
-    const answer = get('/pois/nearby', { lat: '52.4082', lon: '16.9335', radius_m: '8000' })
+  test("are listed in the contract's shape", () => {
+    const answer = get('/cities/poznan/pois')
     expect(answer.status).toBe(200)
-    expect(mock.contract.checkResponse('GET', '/pois/nearby', answer)).toEqual([])
+    expect(mock.contract.checkResponse('GET', '/cities/{city}/pois', answer)).toEqual([])
     expect((answer.body as unknown[]).length).toBeGreaterThan(10)
   })
 
-  test('are refused without a position, like the backend does', () => {
-    expect(get('/pois/nearby', { lat: '52.4' }).status).toBe(422)
+  test("are opened one at a time, in the contract's shape", () => {
+    const answer = get(`/pois/${mock.pois[0]?.id}`)
+    expect(mock.contract.checkResponse('GET', '/pois/{poi_id}', answer)).toEqual([])
+  })
+
+  test('are counted for the city', () => {
+    const answer = get('/cities')
+    expect(mock.contract.checkResponse('GET', '/cities', answer)).toEqual([])
   })
 })
 

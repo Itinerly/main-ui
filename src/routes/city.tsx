@@ -1,6 +1,7 @@
+import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { type City, cityName, searchCities } from '@/features/city'
+import { type City, citiesQuery, cityName, searchCities, served } from '@/features/city'
 import { usePlanner } from '@/features/planner'
 import { useT } from '@/shared/i18n'
 import { Brand } from '@/shared/ui/brand'
@@ -16,7 +17,8 @@ function CityPage() {
   const navigate = useNavigate()
   const startTrip = usePlanner((s) => s.startTrip)
   const [query, setQuery] = useState('')
-  const cities = searchCities(query)
+  const { data: backend } = useQuery(citiesQuery)
+  const cities = served(searchCities(query), backend)
 
   const country = (city: City) => (city.country === 'Poland' ? t('country.poland') : city.country)
 
@@ -55,6 +57,8 @@ function CityPage() {
               <span className="block text-headline">{cityName(city, t.lang)}</span>
               <span className="block text-footnote text-ink-muted">
                 {city.available ? country(city) : t('city.soon', { country: country(city) })}
+                {city.placeCount !== undefined &&
+                  ` · ${t('map.places', { count: city.placeCount })}`}
               </span>
             </span>
           </button>

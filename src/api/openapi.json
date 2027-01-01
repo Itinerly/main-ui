@@ -26,6 +26,37 @@
         "title": "CityAreaInfo",
         "type": "object"
       },
+      "CityResponse": {
+        "properties": {
+          "name": {
+            "description": "The city's local name.",
+            "title": "Name",
+            "type": "string"
+          },
+          "place_count": {
+            "description": "Places inside the city's boundary.",
+            "title": "Place Count",
+            "type": "integer"
+          },
+          "slug": {
+            "description": "What the other endpoints take as `city`.",
+            "title": "Slug",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "timezone",
+          "place_count"
+        ],
+        "title": "CityResponse",
+        "type": "object"
+      },
       "CoordinatesResponse": {
         "properties": {
           "lat": {
@@ -1102,6 +1133,106 @@
         "title": "PoiStatisticsResponse",
         "type": "object"
       },
+      "PoiSummaryResponse": {
+        "description": "What a list or a map needs of a place; `GET /pois/{poi_id}` has the rest.",
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/PoiCategory"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "location": {
+            "$ref": "#/components/schemas/CoordinatesResponse"
+          },
+          "name_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name En"
+          },
+          "name_pl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Pl"
+          },
+          "opening_hours": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "$ref": "#/components/schemas/TimeWindowResponse"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Hours"
+          },
+          "popularity": {
+            "description": "How many Wikipedias have an article on the place; 0 when unknown.",
+            "title": "Popularity",
+            "type": "integer"
+          },
+          "recommended": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "As in `PoiResponse`.",
+            "title": "Recommended"
+          },
+          "visit_duration_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Average visit length in minutes.",
+            "title": "Visit Duration M"
+          }
+        },
+        "required": [
+          "id",
+          "name_pl",
+          "name_en",
+          "categories",
+          "location",
+          "popularity",
+          "visit_duration_m",
+          "recommended",
+          "opening_hours"
+        ],
+        "title": "PoiSummaryResponse",
+        "type": "object"
+      },
       "ScheduledStopSchema": {
         "additionalProperties": false,
         "description": "A scheduled visit to an attraction (or start/end location).",
@@ -1329,6 +1460,31 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/cities": {
+      "get": {
+        "operationId": "list_cities",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CityResponse"
+                  },
+                  "title": "Response List Cities",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "The served cities and how many places each has",
+        "tags": [
+          "cities"
+        ]
+      }
+    },
     "/cities/{city}/area": {
       "get": {
         "description": "A start or end is accepted inside `boundary` or at most `margin_m` outside it.",
@@ -1370,6 +1526,75 @@
           }
         },
         "summary": "Where a trip in a city may start and end",
+        "tags": [
+          "cities"
+        ]
+      }
+    },
+    "/cities/{city}/pois": {
+      "get": {
+        "description": "Best known first; with `q`, names that match earlier come first. Full data: `GET /pois/{poi_id}`.",
+        "operationId": "list_city_pois",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "city",
+            "required": true,
+            "schema": {
+              "title": "City",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Keep places whose name contains this, case and accents aside.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keep places whose name contains this, case and accents aside.",
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PoiSummaryResponse"
+                  },
+                  "title": "Response List City Pois",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "City is not supported."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Every place in a city, in brief",
         "tags": [
           "cities"
         ]

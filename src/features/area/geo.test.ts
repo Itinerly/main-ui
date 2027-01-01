@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { makePoi } from '../../../test/fixtures'
+import { makeSummary } from '../../../test/fixtures'
 import { droppedPin, isWithinArea, nearestId, poiCollection } from './geo'
 
 // A square of about 11 by 7 km with a 2 km margin.
@@ -35,7 +35,7 @@ describe('isWithinArea', () => {
 
 describe('poiCollection', () => {
   test('puts longitude first, as GeoJSON wants', () => {
-    const poi = makePoi('1', {})
+    const poi = makeSummary('1', {})
     const [feature] = poiCollection([poi], 'en').features
     expect(feature?.geometry.coordinates).toEqual([poi.location.lon, poi.location.lat])
     expect(feature?.properties.id).toBe('1')

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Poi } from '@/api'
+import type { PoiSummary } from '@/api'
 import { type PlaceRef, placeName, searchPlaces } from '@/features/places'
 import { useT } from '@/shared/i18n'
 import { IconButton } from '@/shared/ui/button'
@@ -18,7 +18,7 @@ export function PlacePicker({
 }: {
   label: string
   tone: 'must' | 'avoid'
-  pois: Poi[] | undefined
+  pois: PoiSummary[] | undefined
   picked: PlaceRef[]
   /** Ids that cannot be picked here: the other list's, and these. */
   taken: string[]
