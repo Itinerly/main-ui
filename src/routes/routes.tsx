@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router'
-import { useMemo, useState } from 'react'
+import { type ComponentProps, useMemo, useState } from 'react'
 import { z } from 'zod'
 import type { PoiSummary } from '@/api'
 import { cityBySlug, pointName } from '@/features/city'
@@ -17,6 +17,7 @@ import {
 import { MapView } from '@/features/map'
 import { usePois } from '@/features/places'
 import {
+  type Attempt,
   PlacesStep,
   PlanError,
   routesFor,
@@ -24,6 +25,7 @@ import {
   useBuild,
   usePlan,
   usePlanner,
+  useProgress,
   whyNoRoute,
 } from '@/features/planner'
 import { env } from '@/shared/config/env'
@@ -48,6 +50,14 @@ export const Route = createFileRoute('/routes')({
 const TIMELINE_TOP_PX = 236
 /** One list for all renders while the places load, so that nothing redraws for a new one. */
 const NO_POIS: PoiSummary[] = []
+
+/** On its own, so that the clock redraws this sheet only. */
+function Generating({
+  attempt,
+  ...sheet
+}: Omit<ComponentProps<typeof GeneratingSheet>, 'progress'> & { attempt: Attempt | null }) {
+  return <GeneratingSheet progress={useProgress(attempt)} {...sheet} />
+}
 
 function RoutesPage() {
   const t = useT()
@@ -157,9 +167,7 @@ function RoutesPage() {
           navigate({ search: { route: selected, open: false } })
         }}
       />
-      {plan.isPending && (
-        <GeneratingSheet lighter={attempt?.lighter ?? false} sheetRef={sheet.ref} onCancel={back} />
-      )}
+      {plan.isPending && <Generating attempt={attempt} sheetRef={sheet.ref} onCancel={back} />}
       {route && !open && (
         <RoutesSheet
           sheetRef={sheet.ref}

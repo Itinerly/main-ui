@@ -28,33 +28,60 @@ export function Sheet({ className, ...rest }: ComponentProps<'div'>) {
   )
 }
 
+/** `'1:05'`. */
+const asClock = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+
 /** Routes are being built. */
 export function GeneratingSheet({
-  lighter,
+  progress,
   onCancel,
   sheetRef,
 }: {
-  /** A second try, with fewer places, after the first ran out of time. */
-  lighter: boolean
+  progress: {
+    elapsedSeconds: number
+    /** Approximate; null once the estimate has run out. */
+    secondsLeft: number | null
+    /** How full the bar is, 0 to 1. */
+    fraction: number
+    /** A second try, with fewer places, after the first ran out of time. */
+    lighter: boolean
+  }
   onCancel: () => void
   sheetRef?: Ref<HTMLDivElement>
 }) {
   const t = useT()
+  const { elapsedSeconds, secondsLeft, fraction, lighter } = progress
+  const estimate =
+    secondsLeft === null ? t('routes.late') : t('routes.timeLeft', { time: asClock(secondsLeft) })
   return (
     <Sheet ref={sheetRef} className="gap-3 lg:justify-center">
+      {/* Announced when it changes; the clock below is not, or it would talk every second. */}
       <div role="status">
         <h1 className="text-title">{t('routes.building')}</h1>
         <p className="text-body text-ink-muted">
           {lighter ? t('routes.lighter') : t('routes.patience')}
         </p>
       </div>
-      {/* No estimate: it only says that the work goes on. */}
       <div
         role="progressbar"
         aria-label={t('routes.building')}
-        className="relative h-1.5 overflow-hidden rounded-chip bg-surface"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(fraction * 100)}
+        aria-valuetext={estimate}
+        className="h-1.5 overflow-hidden rounded-chip bg-surface"
       >
-        <span className="animate-slide absolute inset-y-0 w-2/5 rounded-chip bg-ink" />
+        <div
+          style={{ width: `${fraction * 100}%` }}
+          className="h-full rounded-chip bg-ink transition-[width] duration-1000 ease-linear"
+        />
+      </div>
+      <div className="flex justify-between gap-3 text-footnote text-ink-muted">
+        <span>{estimate}</span>
+        <span className="tabular-nums">
+          {t('routes.elapsed', { time: asClock(elapsedSeconds) })}
+        </span>
       </div>
       <Button variant="quiet" onClick={onCancel} className="mt-3 h-[52px] w-full shrink-0">
         {t('common.cancel')}
