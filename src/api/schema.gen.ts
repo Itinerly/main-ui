@@ -565,11 +565,20 @@ export interface components {
             name_en: string | null;
             /** Name Pl */
             name_pl: string | null;
+            /** Opening Hours */
+            opening_hours: {
+                [key: string]: components["schemas"]["TimeWindowResponse"][];
+            } | null;
             /**
              * Popularity
              * @description How many Wikipedias have an article on the place; 0 when unknown.
              */
             popularity: number;
+            /**
+             * Recommended
+             * @description As in `PoiResponse`.
+             */
+            recommended: boolean | null;
             /**
              * Visit Duration M
              * @description Average visit length in minutes.

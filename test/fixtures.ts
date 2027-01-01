@@ -45,6 +45,8 @@ export const makeSummary = (id: string, known: Partial<PoiSummary> = {}): PoiSum
   name_en: id,
   popularity: 0,
   visit_duration_m: null,
+  recommended: null,
+  opening_hours: null,
   ...known,
 })
 

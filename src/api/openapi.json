@@ -1115,10 +1115,39 @@
             ],
             "title": "Name Pl"
           },
+          "opening_hours": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "$ref": "#/components/schemas/TimeWindowResponse"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Hours"
+          },
           "popularity": {
             "description": "How many Wikipedias have an article on the place; 0 when unknown.",
             "title": "Popularity",
             "type": "integer"
+          },
+          "recommended": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "As in `PoiResponse`.",
+            "title": "Recommended"
           },
           "visit_duration_m": {
             "anyOf": [
@@ -1140,7 +1169,9 @@
           "categories",
           "location",
           "popularity",
-          "visit_duration_m"
+          "visit_duration_m",
+          "recommended",
+          "opening_hours"
         ],
         "title": "PoiSummaryResponse",
         "type": "object"

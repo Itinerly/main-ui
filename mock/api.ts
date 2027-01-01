@@ -62,6 +62,8 @@ const summary = (p: Poi): PoiSummary => ({
   location: p.location,
   popularity: p.statistics?.wikidata_sitelinks ?? 0,
   visit_duration_m: p.visit_duration?.avg_m ?? null,
+  recommended: p.recommended,
+  opening_hours: p.opening_hours,
 })
 
 const byFame = (pois: Poi[]) => pois.map(summary).sort((a, b) => b.popularity - a.popularity)
