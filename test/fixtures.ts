@@ -1,4 +1,4 @@
-import type { Poi, SolutionResponse } from '@/api'
+import type { Poi, PoiSummary, SolutionResponse } from '@/api'
 import type { City } from '@/features/city'
 import type { Route, Stop } from '@/features/itinerary'
 
@@ -33,6 +33,20 @@ export const makePoi = (id: string, known: Partial<Poi> = {}): Poi => ({
   recommended: null,
   statistics: null,
   attributes: { free_entry: null, wheelchair: null, good_for_children: null },
+  ...known,
+})
+
+/** The same, as the city's list has it. */
+export const makeSummary = (id: string, known: Partial<PoiSummary> = {}): PoiSummary => ({
+  id,
+  categories: ['museum'],
+  location: { lat: 52.4, lon: 16.9 },
+  name_pl: null,
+  name_en: id,
+  popularity: 0,
+  visit_duration_m: null,
+  recommended: null,
+  opening_hours: null,
   ...known,
 })
 

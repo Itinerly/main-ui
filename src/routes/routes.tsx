@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router'
 import { type ComponentProps, useMemo, useState } from 'react'
 import { z } from 'zod'
-import type { Poi } from '@/api'
+import type { PoiSummary } from '@/api'
 import { cityBySlug, pointName } from '@/features/city'
 import {
   GeneratingMap,
@@ -47,7 +47,7 @@ export const Route = createFileRoute('/routes')({
 /** The timeline's sheet starts this far from the top, as in the design. */
 const TIMELINE_TOP_PX = 236
 /** One list for all renders while the places load, so that nothing redraws for a new one. */
-const NO_POIS: Poi[] = []
+const NO_POIS: PoiSummary[] = []
 
 /** Apart from the page, so that its clock redraws the sheet and not the map. */
 function Building({

@@ -21,7 +21,7 @@ export interface City {
   country: string
   timezone: string
   centre: { lat: number; lon: number }
-  /** How far from the centre the city's places lie, for `GET /pois/nearby`. */
+  /** How far from the centre a start or end can be pinned. */
   radiusMeters: number
   available: boolean
   /** Where a day can start. The backend takes coordinates, and has no geocoder. */

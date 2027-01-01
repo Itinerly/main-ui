@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ComponentProps } from 'react'
-import { makePoi } from '../../../test/fixtures'
+import { makePoi, makeSummary } from '../../../test/fixtures'
+import { poiQuery } from '../places'
 import { ExploreSheet } from './ExploreSheet'
 
 const castle = makePoi('castle', {
@@ -9,25 +11,30 @@ const castle = makePoi('castle', {
   description_en: 'Seat of the first kings.',
   attributes: { free_entry: true, wheelchair: null, good_for_children: null },
 })
-const park = makePoi('park', { name_en: 'Citadel Park', categories: ['park_garden'] })
+const park = makeSummary('park', { name_en: 'Citadel Park', categories: ['park_garden'] })
+const listed = makeSummary('castle', { name_en: 'Royal Castle' })
+const client = new QueryClient()
+client.setQueryData(poiQuery('castle').queryKey, castle)
 
 const show = (props: Partial<ComponentProps<typeof ExploreSheet>> = {}) =>
   render(
-    <ExploreSheet
-      all={[castle, park]}
-      shown={[castle, park]}
-      timezone="Europe/Warsaw"
-      failed={false}
-      onRetry={() => {}}
-      query=""
-      onQuery={() => {}}
-      categories={[]}
-      onCategories={() => {}}
-      selected={undefined}
-      onSelect={() => {}}
-      onNext={() => {}}
-      {...props}
-    />,
+    <QueryClientProvider client={client}>
+      <ExploreSheet
+        all={[listed, park]}
+        shown={[listed, park]}
+        timezone="Europe/Warsaw"
+        failed={false}
+        onRetry={() => {}}
+        query=""
+        onQuery={() => {}}
+        categories={[]}
+        onCategories={() => {}}
+        selected={undefined}
+        onSelect={() => {}}
+        onNext={() => {}}
+        {...props}
+      />
+    </QueryClientProvider>,
   )
 
 describe('ExploreSheet', () => {
@@ -50,7 +57,7 @@ describe('ExploreSheet', () => {
   })
 
   test('an open place says what is known about it', () => {
-    show({ selected: castle })
+    show({ selected: listed })
     expect(screen.getByText('Seat of the first kings.')).toBeTruthy()
     expect(screen.getByText('free entry')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Open in Google Maps' })).toBeTruthy()

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { Poi } from '@/api'
+import type { PoiSummary } from '@/api'
 import type { StartPoint } from '@/features/city'
 import { type LngLat, useMainMap } from '@/features/map'
 import { PANEL_PX, useDesktop } from '@/shared/lib/layout'
@@ -8,7 +8,7 @@ import { PANEL_PX, useDesktop } from '@/shared/lib/layout'
 const SHEET_PX = 240
 
 /** Fits the city's places and the pins once, into the part of the map the sheet leaves free. */
-export function useFitOnce(pois: Poi[], pins: (StartPoint | null)[]) {
+export function useFitOnce(pois: PoiSummary[], pins: (StartPoint | null)[]) {
   const map = useMainMap()
   const desktop = useDesktop()
   const fitted = useRef(false)

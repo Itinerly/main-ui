@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test'
-import { makePoi } from '../../../test/fixtures'
+import { makeSummary } from '../../../test/fixtures'
 import { browsePlaces, categoryCounts } from './browse'
 
 const pois = [
-  makePoi('castle', { name_en: 'Royal Castle', categories: ['museum', 'landmark'] }),
-  makePoi('fara', { name_en: 'Fara Church', categories: ['religious_site'] }),
-  makePoi('gate', { name_en: 'Castle Gate', categories: ['landmark'] }),
+  makeSummary('castle', { name_en: 'Royal Castle', categories: ['museum', 'landmark'] }),
+  makeSummary('fara', { name_en: 'Fara Church', categories: ['religious_site'] }),
+  makeSummary('gate', { name_en: 'Castle Gate', categories: ['landmark'] }),
 ]
 const ids = (found: typeof pois) => found.map((p) => p.id)
 
@@ -24,7 +24,7 @@ describe('browsePlaces', () => {
   })
 
   test('a search is not cut short', () => {
-    const many = Array.from({ length: 20 }, (_, i) => makePoi(`Park ${i}`))
+    const many = Array.from({ length: 20 }, (_, i) => makeSummary(`Park ${i}`))
     expect(browsePlaces(many, 'park', [])).toHaveLength(20)
   })
 })

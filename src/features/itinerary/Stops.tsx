@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
-import type { Poi } from '@/api'
-import { categoryNames, PlaceDetails } from '@/features/places'
+import type { PoiSummary } from '@/api'
+import { categoryNames, PlaceInfo } from '@/features/places'
 import { useT } from '@/shared/i18n'
 import { formatMinutes } from '@/shared/lib/format'
 import { formatClock } from '@/shared/lib/time'
@@ -21,7 +21,7 @@ export function StopRow({
   onToggle,
 }: {
   stop: Stop
-  poi: Poi | undefined
+  poi: PoiSummary | undefined
   timezone: string
   color: string
   /** The traveller asked for this place. */
@@ -71,8 +71,8 @@ export function StopRow({
           </span>
         </span>
       </button>
-      {open && poi && (
-        <PlaceDetails className="mt-1 mb-2 ml-9" poi={poi} at={stop.arrival} timezone={timezone} />
+      {open && (
+        <PlaceInfo className="mt-1 mb-2 ml-9" id={stop.id} at={stop.arrival} timezone={timezone} />
       )}
     </div>
   )

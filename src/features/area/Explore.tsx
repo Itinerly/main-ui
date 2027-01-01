@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
-import type { Poi, PoiCategory } from '@/api'
+import type { PoiCategory, PoiSummary } from '@/api'
 import { type City, cityName } from '@/features/city'
 import { MapView } from '@/features/map'
 import { poisQuery } from '@/features/places'
@@ -13,7 +13,7 @@ import { ExploreMap } from './ExploreMap'
 import { ExploreSheet } from './ExploreSheet'
 
 /** One list for all renders while the places load, so that nothing redraws for a new one. */
-const NO_POIS: Poi[] = []
+const NO_POIS: PoiSummary[] = []
 
 /** The step after the city: every place it has, before anything is asked about the day. */
 export function Explore({

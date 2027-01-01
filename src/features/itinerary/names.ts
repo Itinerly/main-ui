@@ -1,4 +1,4 @@
-import type { Poi } from '@/api'
+import type { PoiSummary } from '@/api'
 import { placeName } from '@/features/places'
 import type { Lang, T } from '@/shared/i18n'
 import type { Route } from './model'
@@ -15,7 +15,7 @@ export function routeLetter(index: number): string {
  * The route with its stops named in the interface's language. The solver names them in English
  * only; the city's places have both. A stop that is not among them keeps the solver's name.
  */
-export function nameStops(route: Route, pois: Poi[], lang: Lang): Route {
+export function nameStops(route: Route, pois: PoiSummary[], lang: Lang): Route {
   const byId = new Map(pois.map((p) => [p.id, p]))
   return {
     ...route,
@@ -33,7 +33,7 @@ const GREEN = new Set(['park_garden', 'nature'])
  * routes no theme of their own, so this only says what came out. `pois` tell which stops are
  * green; without them that name is never given.
  */
-export function routeNames(routes: Route[], pois: Poi[], t: T): string[] {
+export function routeNames(routes: Route[], pois: PoiSummary[], t: T): string[] {
   const green = new Set(pois.filter((p) => p.categories.some((c) => GREEN.has(c))).map((p) => p.id))
   const greens = (route: Route) => route.stops.filter((s) => green.has(s.id)).length
 

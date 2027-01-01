@@ -122,6 +122,8 @@ export const en = {
   'start.field.placeholder': 'Hotel, station or address',
   'start.field.onlyKnown': 'Only the starting places above are known for now.',
 
+  'place.loading': 'Loading the details…',
+  'place.failed': 'The details did not load. Try again',
   'places.title': 'Any specific places?',
   'places.step': '2 of 2',
   'places.optional': 'Both lists are optional.',

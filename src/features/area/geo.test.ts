@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { type City, cityBySlug } from '@/features/city'
-import { makePoi } from '../../../test/fixtures'
+import { makeSummary } from '../../../test/fixtures'
 import { droppedPin, isInsideCity, nearestId, poiCollection } from './geo'
 
 const poznan = cityBySlug('poznan') as City
@@ -18,7 +18,7 @@ describe('isInsideCity', () => {
 
 describe('poiCollection', () => {
   test('puts longitude first, as GeoJSON wants', () => {
-    const poi = makePoi('1', {})
+    const poi = makeSummary('1', {})
     const [feature] = poiCollection([poi], 'en').features
     expect(feature?.geometry.coordinates).toEqual([poi.location.lon, poi.location.lat])
     expect(feature?.properties.id).toBe('1')

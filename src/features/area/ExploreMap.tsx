@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Popup } from 'react-map-gl/maplibre'
-import type { Poi } from '@/api'
+import type { PoiSummary } from '@/api'
 import { useMainMap } from '@/features/map'
 import { PANEL_PX, useDesktop } from '@/shared/lib/layout'
 import { OpenPlace } from './OpenPlace'
@@ -34,9 +34,9 @@ export function ExploreMap({
   coveredPx,
   onSelect,
 }: {
-  all: Poi[]
-  shown: Poi[]
-  selected: Poi | undefined
+  all: PoiSummary[]
+  shown: PoiSummary[]
+  selected: PoiSummary | undefined
   timezone: string
   coveredPx: number
   onSelect: (id: string | null) => void

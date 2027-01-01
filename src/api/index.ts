@@ -1,3 +1,9 @@
-export { getNearbyPois, getTimetableInfo, solveItinerary } from './endpoints'
+export {
+  getCities,
+  getCityPois,
+  getPoi,
+  getTimetableInfo,
+  solveItinerary,
+} from './endpoints'
 export { ApiError } from './errors'
 export type * from './types'

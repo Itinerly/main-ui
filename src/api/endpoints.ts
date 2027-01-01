@@ -2,27 +2,30 @@ import { client } from './client'
 import { ApiError, unwrap } from './errors'
 import { getTurnstileToken } from './turnstile'
 import type {
+  CityInfo,
   ItineraryRequest,
   MultiDaySolutionResponse,
   Poi,
+  PoiSummary,
   SolutionResponse,
   TimetableInfo,
 } from './types'
 
 /** One function per backend operation. Features call these, never `client` directly. */
 
-/** Every place within `radiusMeters` of a point. */
-export function getNearbyPois(
-  centre: { lat: number; lon: number },
-  radiusMeters: number,
-  signal?: AbortSignal,
-): Promise<Poi[]> {
-  return unwrap(
-    client.GET('/pois/nearby', {
-      params: { query: { lat: centre.lat, lon: centre.lon, radius_m: radiusMeters } },
-      signal,
-    }),
-  )
+/** The cities the backend serves, with how many places each has. */
+export function getCities(signal?: AbortSignal): Promise<CityInfo[]> {
+  return unwrap(client.GET('/cities', { signal }))
+}
+
+/** Every place in a city, in brief. */
+export function getCityPois(city: string, signal?: AbortSignal): Promise<PoiSummary[]> {
+  return unwrap(client.GET('/cities/{city}/pois', { params: { path: { city } }, signal }))
+}
+
+/** Everything known about one place. */
+export function getPoi(id: string, signal?: AbortSignal): Promise<Poi> {
+  return unwrap(client.GET('/pois/{poi_id}', { params: { path: { poi_id: id } }, signal }))
 }
 
 /**
