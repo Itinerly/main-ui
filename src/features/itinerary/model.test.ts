@@ -61,3 +61,11 @@ describe('routeLine', () => {
     expect(route && routeLine(route)).toHaveLength(6)
   })
 })
+
+test('keeps that a day has no timetable of its own', () => {
+  expect(toRoute(solution)?.timetableNotice).toBeUndefined()
+  const notice = { day: '2027-01-05', routed_on: '2026-12-29', message: 'No timetable yet.' }
+  expect(toRoute({ ...solution, timetable_notice: notice })?.timetableNotice).toEqual({
+    routedOn: '2026-12-29',
+  })
+})

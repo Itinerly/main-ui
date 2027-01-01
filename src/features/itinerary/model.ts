@@ -19,6 +19,11 @@ export interface Route {
   start: Endpoint
   end: Endpoint
   totals: Totals
+  /**
+   * The day has no published timetable: its times were borrowed from `routedOn`, or, when that is
+   * null, it is walked. Absent when the day's own timetable was used.
+   */
+  timetableNotice?: { routedOn: string | null }
 }
 
 export interface Endpoint {
@@ -153,6 +158,9 @@ export function toRoute(raw: SolutionResponse): Route | null {
       walkingMinutes: raw.total_walking_time_minutes,
       meters: hops.reduce((sum, hop) => sum + hop.meters, 0),
     },
+    ...(raw.timetable_notice && {
+      timetableNotice: { routedOn: raw.timetable_notice.routed_on },
+    }),
   }
 }
 

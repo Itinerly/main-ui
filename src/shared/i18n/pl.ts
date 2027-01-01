@@ -221,6 +221,8 @@ export const pl = {
   'routes.patience': 'To może chwilę potrwać. Cierpliwości.',
   'routes.atSights': '{time} zwiedzania',
   'routes.travel': '{time} drogi',
+  'routes.timetableBorrowed': 'Brak rozkładu na ten dzień. Czasy przejazdów pochodzą z: {date}.',
+  'routes.timetableMissing': 'Brak rozkładu na ten dzień. Tylko pieszo.',
   'routes.backToPlaces': 'Wróć do miejsc',
   'trip.title': 'Twój dzień',
   'trip.change': 'Zmień',

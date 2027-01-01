@@ -88,6 +88,26 @@ function LeftOut({ must, stops }: { must: PlaceRef[]; stops: Stop[] }) {
 }
 
 /** One route to choose: how much it shows, and how the day splits between sights and travel. */
+/** Says that the day has no timetable of its own, in the traveller's language. */
+function TimetableWarning({ route }: { route: Route }) {
+  const t = useT()
+  if (!route.timetableNotice) return null
+  const { routedOn } = route.timetableNotice
+  const date =
+    routedOn &&
+    new Intl.DateTimeFormat(t.lang, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'UTC',
+    }).format(new Date(`${routedOn}T00:00:00Z`))
+  return (
+    <span className="block text-footnote font-semibold text-danger">
+      {date ? t('routes.timetableBorrowed', { date }) : t('routes.timetableMissing')}
+    </span>
+  )
+}
+
 function RouteCard({
   route,
   name,
@@ -145,6 +165,7 @@ function RouteCard({
         {[first, second].filter(Boolean).join(', ')}
         {more.length > 0 && ` +${more.length}`}
       </span>
+      <TimetableWarning route={route} />
     </button>
   )
 }
@@ -309,6 +330,7 @@ export function TimelineSheet({
           </p>
         </div>
       </div>
+      <TimetableWarning route={route} />
       <LeftOut must={must} stops={route.stops} />
       <ol className="flex-1 overflow-y-auto">
         <li>
