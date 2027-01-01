@@ -201,6 +201,8 @@ export const en = {
   'routes.patience': 'This can take a moment. Be patient.',
   'routes.atSights': '{time} at sights',
   'routes.travel': '{time} travel',
+  'routes.timetableBorrowed': 'No timetable for this day yet. Transit times are from {date}.',
+  'routes.timetableMissing': 'No timetable for this day yet. Walking only.',
   'routes.backToPlaces': 'Back to places',
   'trip.title': 'Your day',
   'trip.change': 'Change',
