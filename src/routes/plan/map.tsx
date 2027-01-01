@@ -1,6 +1,6 @@
 import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
-import { AreaMap, isInsideCity } from '@/features/area'
+import { AreaMap, isWithinArea, useCityArea } from '@/features/area'
 import {
   type City,
   cityBySlug,
@@ -44,8 +44,9 @@ function AreaStep({ city }: { city: City }) {
   const [placing, setPlacing] = useState<'start' | 'end'>('start')
   const active = end ? placing : 'start'
   const selected = pois?.find((p) => p.id === selectedId)
-  const outside = start !== null && !isInsideCity(city, start)
-  const endOutside = end !== null && !isInsideCity(city, end)
+  const area = useCityArea(city)
+  const outside = area !== undefined && start !== null && !isWithinArea(area, start)
+  const endOutside = area !== undefined && end !== null && !isWithinArea(area, end)
 
   const setStart = useCallback((startPoint: StartPoint) => update({ startPoint }), [update])
   const setEnd = useCallback((endPoint: StartPoint) => update({ endPoint }), [update])
@@ -172,9 +173,12 @@ function AreaStep({ city }: { city: City }) {
             </Chip>
           ))}
         </div>
-        {(outside || endOutside) && (
+        {area && (outside || endOutside) && (
           <Alert title={t('map.tooFar.title')}>
-            {t('map.tooFar.text', { city: cityName(city, t.lang) })}
+            {t(outside ? 'map.tooFar.start' : 'map.tooFar.end', {
+              city: cityName(city, t.lang),
+              km: area.margin_m / 1000,
+            })}
           </Alert>
         )}
         <Button

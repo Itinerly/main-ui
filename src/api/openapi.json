@@ -1,6 +1,31 @@
 {
   "components": {
     "schemas": {
+      "CityAreaInfo": {
+        "properties": {
+          "boundary": {
+            "$ref": "#/components/schemas/MultiPolygon",
+            "description": "The city's administrative boundary, simplified."
+          },
+          "city": {
+            "description": "City slug.",
+            "title": "City",
+            "type": "string"
+          },
+          "margin_m": {
+            "description": "How far outside the boundary a start or end may be, in metres.",
+            "title": "Margin M",
+            "type": "number"
+          }
+        },
+        "required": [
+          "city",
+          "boundary",
+          "margin_m"
+        ],
+        "title": "CityAreaInfo",
+        "type": "object"
+      },
       "CoordinatesResponse": {
         "properties": {
           "lat": {
@@ -777,6 +802,38 @@
         "title": "MultiDaySolutionResponse",
         "type": "object"
       },
+      "MultiPolygon": {
+        "properties": {
+          "coordinates": {
+            "description": "GeoJSON MultiPolygon coordinates, [lon, lat].",
+            "items": {
+              "items": {
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "title": "Coordinates",
+            "type": "array"
+          },
+          "type": {
+            "const": "MultiPolygon",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "coordinates"
+        ],
+        "title": "MultiPolygon",
+        "type": "object"
+      },
       "PoiAttributesResponse": {
         "properties": {
           "free_entry": {
@@ -1272,6 +1329,52 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/cities/{city}/area": {
+      "get": {
+        "description": "A start or end is accepted inside `boundary` or at most `margin_m` outside it.",
+        "operationId": "get_city_area",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "city",
+            "required": true,
+            "schema": {
+              "title": "City",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CityAreaInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "City is not supported."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Where a trip in a city may start and end",
+        "tags": [
+          "cities"
+        ]
+      }
+    },
     "/cities/{city}/timetables": {
       "get": {
         "description": "The date comes from the OpenTripPlanner server that serves the city, so it is the date of the graph in use\nright now, even between a timetable rebuild and the next backend deploy. The first request after a quiet spell\ncan be slow: it wakes that server.",

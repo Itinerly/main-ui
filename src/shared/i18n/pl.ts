@@ -76,8 +76,10 @@ export const pl = {
   'map.hint':
     'Kliknij lub dotknij mapy albo przeciągnij pinezkę. Dzień kończy się tam, gdzie się zaczyna.',
   'map.tooFar.title': 'Za daleko od miasta',
-  'map.tooFar.text':
-    'Trasy planujemy tylko w obrębie miasta: {city}. Przesuń pinezkę bliżej centrum.',
+  'map.tooFar.start':
+    'Start jest ponad {km} km poza granicami miasta ({city}). Przesuń pinezkę bliżej.',
+  'map.tooFar.end':
+    'Koniec jest ponad {km} km poza granicami miasta ({city}). Przesuń pinezkę bliżej.',
   'map.plan': 'Zaplanuj trasę stąd',
   'map.pin': 'Start i koniec: {name}',
   'map.pinStart': 'Start: {name}',

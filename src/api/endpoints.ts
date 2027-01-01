@@ -2,6 +2,7 @@ import { client } from './client'
 import { ApiError, unwrap } from './errors'
 import { getTurnstileToken } from './turnstile'
 import type {
+  CityAreaInfo,
   ItineraryRequest,
   MultiDaySolutionResponse,
   Poi,
@@ -23,6 +24,11 @@ export function getNearbyPois(
       signal,
     }),
   )
+}
+
+/** Where a trip in a city may start and end: its boundary, and how far outside it still counts. */
+export function getCityArea(city: string, signal?: AbortSignal): Promise<CityAreaInfo> {
+  return unwrap(client.GET('/cities/{city}/area', { params: { path: { city } }, signal }))
 }
 
 /**

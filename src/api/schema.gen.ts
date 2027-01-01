@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/cities/{city}/area": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where a trip in a city may start and end
+         * @description A start or end is accepted inside `boundary` or at most `margin_m` outside it.
+         */
+        get: operations["get_city_area"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cities/{city}/timetables": {
         parameters: {
             query?: never;
@@ -110,6 +130,21 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** CityAreaInfo */
+        CityAreaInfo: {
+            /** @description The city's administrative boundary, simplified. */
+            boundary: components["schemas"]["MultiPolygon"];
+            /**
+             * City
+             * @description City slug.
+             */
+            city: string;
+            /**
+             * Margin M
+             * @description How far outside the boundary a start or end may be, in metres.
+             */
+            margin_m: number;
+        };
         /** CoordinatesResponse */
         CoordinatesResponse: {
             /** Lat */
@@ -430,6 +465,19 @@ export interface components {
              */
             total_walking_time_minutes: number;
         };
+        /** MultiPolygon */
+        MultiPolygon: {
+            /**
+             * Coordinates
+             * @description GeoJSON MultiPolygon coordinates, [lon, lat].
+             */
+            coordinates: number[][][][];
+            /**
+             * Type
+             * @constant
+             */
+            type: "MultiPolygon";
+        };
         /** PoiAttributesResponse */
         PoiAttributesResponse: {
             /** Free Entry */
@@ -606,6 +654,44 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_city_area: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                city: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CityAreaInfo"];
+                };
+            };
+            /** @description City is not supported. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_city_timetables: {
         parameters: {
             query?: never;

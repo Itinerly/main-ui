@@ -70,7 +70,10 @@ export const en = {
   'map.tapToSet': 'tap the map to set it',
   'map.hint': 'Click or tap the map, or drag the pin. Your day ends where it starts.',
   'map.tooFar.title': 'Too far from the city',
-  'map.tooFar.text': 'Routes are planned inside {city}. Move the pin closer to the centre.',
+  'map.tooFar.start':
+    'The start is more than {km} km outside the {city} city boundary. Move its pin closer.',
+  'map.tooFar.end':
+    'The end is more than {km} km outside the {city} city boundary. Move its pin closer.',
   'map.plan': 'Plan a route from here',
   'map.pin': 'Start and end: {name}',
   'map.pinStart': 'Start: {name}',
