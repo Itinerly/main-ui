@@ -174,11 +174,16 @@ Planning needs the backend.
 ### CI
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs `check` (`bun run check`) and
-`api-contract` (`bun run check:api` against `Itinerly/main-platform`). It needs:
+`api-contract` (`bun run check:api` against `Itinerly/main-platform`).
+
+`api-contract` compares with the backend's `main` for PRs into `main` and pushes to `main`, and
+with its `dev` for every other PR. So merge the backend change first: into `dev` before the UI PR
+can pass, and release it to `main` before releasing the UI.
+
+The job needs:
 
 - secret `MAIN_PLATFORM_READ_TOKEN`: a fine-grained token with read-only Contents access to
-  `main-platform`;
-- optional variable `MAIN_PLATFORM_REF`: the backend branch to check against (default `main`).
+  `main-platform`.
 
 ## Style
 

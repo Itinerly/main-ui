@@ -17,7 +17,8 @@ jobs:
       - run: bun run check
 
   # The generated API types and spec copy match the backend's contract. Needs the
-  # MAIN_PLATFORM_READ_TOKEN secret (see CONTRIBUTING.md); MAIN_PLATFORM_REF picks the branch.
+  # MAIN_PLATFORM_READ_TOKEN secret (see CONTRIBUTING.md). Checked against the backend's `main`
+  # when the change targets `main`, otherwise against its `dev`.
   api-contract:
     runs-on: ubuntu-latest
     steps:
@@ -26,7 +27,7 @@ jobs:
         with:
           repository: Itinerly/main-platform
           token: ${{ secrets.MAIN_PLATFORM_READ_TOKEN }}
-          ref: ${{ vars.MAIN_PLATFORM_REF || 'main' }}
+          ref: ${{ (github.base_ref || github.ref_name) == 'main' && 'main' || 'dev' }}
           path: main-platform
       - uses: oven-sh/setup-bun@v2
         with:
