@@ -74,7 +74,7 @@ export function lighterRequest(request: ItineraryRequest, must: number): Itinera
   return maxPois < request.max_pois ? { ...request, max_pois: maxPois } : null
 }
 
-/** The draft as the solver wants it, or null while the draft has no start point. */
+/** The draft as the solver wants it, or null until the day, hours, start and travel are all chosen. */
 export function toRequest(
   draft: Draft,
   city: City,
@@ -82,7 +82,8 @@ export function toRequest(
   personalized = env.personalization,
 ): ItineraryRequest | null {
   const start = draft.startPoint
-  if (!start) return null
+  if (!start || !draft.day || !draft.travel || !draft.startTime || !draft.endTime) return null
+  if (draft.day === 'date' && !draft.date) return null
   const date = tripDate(draft, city, now)
   return {
     city: city.slug,

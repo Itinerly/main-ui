@@ -8,7 +8,8 @@ export function Segmented<T extends string>({
   onChange,
 }: {
   label: string
-  value: T
+  /** Null while nothing is picked. */
+  value: T | null
   options: { value: T; label: string }[]
   onChange: (value: T) => void
 }) {

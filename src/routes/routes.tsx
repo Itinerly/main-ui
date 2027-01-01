@@ -56,7 +56,7 @@ function RoutesPage() {
   const queryClient = useQueryClient()
   const { submitted, draft } = usePlanner()
   const city = cityBySlug(draft.citySlug)
-  const { plan, attempt } = usePlan(submitted)
+  const { plan, attempt, unasked } = usePlan(submitted)
   const [openStop, setOpenStop] = useState<string | null>(null)
   const pois = usePois(city ?? ({ slug: '' } as never))
   const build = useBuild(city ?? ({ slug: '' } as never))
@@ -77,6 +77,8 @@ function RoutesPage() {
 
   // Nothing was asked: a refresh in a new tab, or an old link.
   if (!city || !submitted) return <Navigate to="/" replace />
+  // A reload while solving: the settings are still there, and the button.
+  if (unasked) return <Navigate to="/plan" replace />
 
   const select = (index: number) => {
     setOpenStop(null)

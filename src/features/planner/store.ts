@@ -12,7 +12,8 @@ export type Travel = 'walking' | 'transit'
 export interface Draft {
   citySlug: string
   interests: InterestId[]
-  day: DayChoice
+  /** Nothing about the trip is chosen for the traveller: null and '' are "not said yet". */
+  day: DayChoice | null
   /** The date for `day: 'date'`, as `YYYY-MM-DD`. */
   date: string
   /** Wall-clock `HH:MM` in the city. */
@@ -22,7 +23,7 @@ export interface Draft {
   startPoint: StartPoint | null
   /** Where the day ends when it is not where it started; null is back at the start. */
   endPoint: StartPoint | null
-  travel: Travel
+  travel: Travel | null
   must: PlaceRef[]
   avoid: PlaceRef[]
 }
@@ -30,13 +31,13 @@ export interface Draft {
 export const DEFAULT_DRAFT: Draft = {
   citySlug: '',
   interests: [],
-  day: 'today',
+  day: null,
   date: '',
-  startTime: '10:00',
-  endTime: '16:00',
+  startTime: '',
+  endTime: '',
   startPoint: null,
   endPoint: null,
-  travel: 'walking',
+  travel: null,
   must: [],
   avoid: [],
 }
@@ -54,8 +55,16 @@ export interface Submitted {
 interface PlannerState {
   draft: Draft
   submitted: Submitted | null
+  /**
+   * The traveller pressed the button for `submitted` and the solver has not answered. Only then may
+   * it be called; it is not kept, so a reload never calls it.
+   */
+  asked: boolean
   submit: (submitted: Submitted) => void
-  /** Begin a trip in a city: the form starts over, with the city's first start point. */
+  /** Show routes built before. */
+  reopen: (submitted: Submitted) => void
+  settle: () => void
+  /** Begin a trip in a city: the form starts over, empty. */
   startTrip: (city: City) => void
   update: (changes: Partial<Draft>) => void
 }
@@ -69,18 +78,24 @@ export const usePlanner = create<PlannerState>()(
     (set) => ({
       draft: DEFAULT_DRAFT,
       submitted: null,
-      submit: (submitted) => set({ submitted }),
+      asked: false,
+      submit: (submitted) => set({ submitted, asked: true }),
+      reopen: (submitted) => set({ submitted, asked: false }),
+      settle: () => set({ asked: false }),
       startTrip: (city) =>
         set({
           submitted: null,
-          draft: { ...DEFAULT_DRAFT, citySlug: city.slug, startPoint: city.startPoints[0] ?? null },
+          asked: false,
+          draft: { ...DEFAULT_DRAFT, citySlug: city.slug },
         }),
       update: (changes) => set((state) => ({ draft: { ...state.draft, ...changes } })),
     }),
     {
-      name: 'itinerly-draft',
+      // A new name drops drafts kept with the old preselected values.
+      name: 'itinerly-trip',
       storage: createJSONStorage(() => sessionStorage),
       skipHydration: true,
+      partialize: ({ draft, submitted }) => ({ draft, submitted }),
       // A draft kept by an older build lacks new fields: fill them from the defaults.
       merge: (kept, current) => ({
         ...current,
