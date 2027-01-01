@@ -196,7 +196,7 @@ The job needs:
   `features/itinerary/model.ts`.
 - Corners use the radius scale in `src/styles/index.css`: `rounded-field`, `rounded-card`,
   `rounded-sheet`, `rounded-chip`.
-- Text is Schibsted Grotesk, one variable file for every weight, served from `src/styles/fonts`.
+- Text is Figtree, one variable file for every weight, served from `src/styles/fonts`.
   The type scale is `text-large-title` … `text-footnote` in `src/styles/index.css`.
 - Text contrast is at least 4.5 in both themes (the tokens come from the design, which checked
   them). The theme follows the device (`prefers-color-scheme`).

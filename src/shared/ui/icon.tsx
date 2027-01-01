@@ -21,6 +21,13 @@ const PATHS = {
       <path d="M20 20l-4-4" />
     </>
   ),
+  sights: <path d="M4 9l8-5 8 5H4zM6.5 9v8M10 9v8M14 9v8M17.5 9v8M4 20h16" />,
+  walker: (
+    <>
+      <circle cx="13.5" cy="4.5" r="1.8" />
+      <path d="M13 8l-3.5 3-1.5 3M13 8l2.5 3.5 3 1M11.5 11.5L12 16l-3 5M12 16l3.5 2.5L16 21" />
+    </>
+  ),
   check: <path d="M5 13l4 4L19 7" />,
   back: <path d="M15 5l-7 7 7 7" />,
   plus: <path d="M12 5v14M5 12h14" />,

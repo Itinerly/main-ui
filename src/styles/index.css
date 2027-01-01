@@ -27,6 +27,11 @@
   --must: #f5b301;
   --must-edge: #b37d00;
   --shadow-float: 0 6px 24px rgb(0 0 0 / 0.16);
+  /* The logo's three routes and its start ring; also in public/favicon.svg. */
+  --logo-a: #2743d6;
+  --logo-b: #c2410c;
+  --logo-c: #007a67;
+  --logo-ring: #1b1a18;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -45,12 +50,16 @@
     --on-route: #000000;
     --danger: #ff7a72;
     --shadow-float: 0 6px 24px rgb(0 0 0 / 0.6);
+    --logo-a: #6f86ff;
+    --logo-b: #f08a4b;
+    --logo-c: #35c2a4;
+    --logo-ring: #e2dbd0;
     color-scheme: dark;
   }
 }
 
 @theme inline {
-  --font-sans: "Schibsted Grotesk", system-ui, -apple-system, sans-serif;
+  --font-sans: "Figtree", system-ui, -apple-system, sans-serif;
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);

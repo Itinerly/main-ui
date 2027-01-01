@@ -1,3 +1,5 @@
+export { CityIcon } from './CityIcon'
+export { CityMap } from './CityMap'
 export {
   CITIES,
   type City,
