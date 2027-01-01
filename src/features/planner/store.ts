@@ -12,8 +12,7 @@ export type Travel = 'walking' | 'transit'
 export interface Draft {
   citySlug: string
   interests: InterestId[]
-  /** Null until the traveller picks one: then `dayOf` says which it is. */
-  day: DayChoice | null
+  day: DayChoice
   /** The date for `day: 'date'`, as `YYYY-MM-DD`. */
   date: string
   /** Wall-clock `HH:MM` in the city. */
@@ -31,7 +30,7 @@ export interface Draft {
 export const DEFAULT_DRAFT: Draft = {
   citySlug: '',
   interests: [],
-  day: null,
+  day: 'today',
   date: '',
   startTime: '10:00',
   endTime: '16:00',

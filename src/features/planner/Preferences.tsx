@@ -9,7 +9,7 @@ import { Icon, type IconName } from '@/shared/ui/icon'
 import { Page } from '@/shared/ui/page'
 import { Segmented } from '@/shared/ui/segmented'
 import { INTERESTS } from './interests'
-import { canEndAfter, clampEnd, dayOf } from './request'
+import { canEndAfter, clampEnd } from './request'
 import { type Travel, usePlanner } from './store'
 import { useBuild } from './useBuild'
 
@@ -66,7 +66,6 @@ export function Preferences({ city }: { city: City }) {
   const build = useBuild(city)
   const today = todayIn(city.timezone)
   const tomorrow = addDays(today, 1)
-  const day = dayOf(draft, city)
   /** "Fri 1": the weekday first in every language, which a single format would not keep. */
   const short = (date: string) => {
     const at = new Date(`${date}T00:00:00Z`)
@@ -117,21 +116,21 @@ export function Preferences({ city }: { city: City }) {
       )}
 
       <fieldset aria-label={t('prefs.day')} className="m-0 flex flex-wrap gap-2 border-0 p-0">
-        <Chip pressed={day === 'today'} onClick={() => update({ day: 'today' })}>
+        <Chip pressed={draft.day === 'today'} onClick={() => update({ day: 'today' })}>
           {t('prefs.today')} · {short(today)}
         </Chip>
-        <Chip pressed={day === 'tomorrow'} onClick={() => update({ day: 'tomorrow' })}>
+        <Chip pressed={draft.day === 'tomorrow'} onClick={() => update({ day: 'tomorrow' })}>
           {short(tomorrow)}
         </Chip>
         <Chip
-          pressed={day === 'date'}
+          pressed={draft.day === 'date'}
           aria-label={t('trip.anotherDate')}
           onClick={() => update({ day: 'date', date: draft.date || today })}
         >
           <Icon name="calendar" size={20} />
         </Chip>
       </fieldset>
-      {day === 'date' && (
+      {draft.day === 'date' && (
         <input
           type="date"
           aria-label={t('prefs.date')}

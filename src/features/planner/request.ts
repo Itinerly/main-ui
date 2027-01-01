@@ -2,30 +2,20 @@ import type { ItineraryRequest, Preferences } from '@/api'
 import type { City } from '@/features/city'
 import { env } from '@/shared/config/env'
 import { addMinutesToClock } from '@/shared/lib/format'
-import { addDays, formatClock, todayIn, zonedIso } from '@/shared/lib/time'
+import { addDays, todayIn, zonedIso } from '@/shared/lib/time'
 import { categoriesOf } from './interests'
-import type { DayChoice, Draft } from './store'
+import type { Draft } from './store'
 
 /** How many routes the design shows. */
 export const ROUTE_COUNT = 3
 /** More are asked for when places must or must not be in them: the app picks from these. */
 const COUNT_WHEN_FILTERING = 10
 
-/** The day the traveller picked; else today, or tomorrow once the day's hours are over in the city. */
-export function dayOf(draft: Draft, city: City, now = new Date()): DayChoice {
-  if (draft.day) return draft.day
-  const clock = formatClock(now.toISOString(), city.timezone)
-  return clockMinutes(clock) < clockMinutes(clampEnd(draft.startTime, draft.endTime))
-    ? 'today'
-    : 'tomorrow'
-}
-
 /** The date the trip is on, in the city. */
 export function tripDate(draft: Draft, city: City, now = new Date()): string {
   const today = todayIn(city.timezone, now)
-  const day = dayOf(draft, city, now)
-  if (day === 'today') return today
-  if (day === 'tomorrow') return addDays(today, 1)
+  if (draft.day === 'today') return today
+  if (draft.day === 'tomorrow') return addDays(today, 1)
   return draft.date || today
 }
 

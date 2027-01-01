@@ -4,7 +4,6 @@ import { city } from '../../../test/fixtures'
 import {
   canEndAfter,
   clampEnd,
-  dayOf,
   lighterRequest,
   ROUTE_COUNT,
   toRequest,
@@ -126,19 +125,5 @@ describe('the day', () => {
   test('a start too late in the day has no end', () => {
     expect(canEndAfter('22:30')).toBe(true)
     expect(canEndAfter('23:00')).toBe(false)
-  })
-})
-
-describe('the day nobody picked', () => {
-  // The default hours end at 16:00; Warsaw is an hour ahead of UTC in December.
-  test('is today until the hours are over in the city, then tomorrow', () => {
-    expect(tripDate(draft(), city, new Date('2026-12-08T14:59:00Z'))).toBe('2026-12-08')
-    expect(tripDate(draft(), city, new Date('2026-12-08T15:00:00Z'))).toBe('2026-12-09')
-  })
-
-  test('goes by the hours set, and never overrides a picked day', () => {
-    const evening = new Date('2026-12-08T17:00:00Z')
-    expect(dayOf(draft({ endTime: '21:00' }), city, evening)).toBe('today')
-    expect(dayOf(draft({ day: 'today' }), city, evening)).toBe('today')
   })
 })
