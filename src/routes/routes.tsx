@@ -148,6 +148,7 @@ function RoutesPage() {
             <RouteMap
               routes={shown}
               selected={selected}
+              alone={open}
               coveredPx={covered}
               onSelect={select}
               openStop={openStop}

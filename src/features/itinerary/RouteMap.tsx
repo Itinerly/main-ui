@@ -11,7 +11,7 @@ import { pillName, usePills } from './usePills'
 
 /**
  * The routes on the map. The one in `selected` is drawn solid with its numbered stops; the
- * others are dotted behind it, as in the design. Stops carry their names, and the ways between them
+ * others are dotted behind it, as in the design, unless it is shown `alone`. Stops carry their names, and the ways between them
  * their time and distance, where there is room; tapping a stop opens it (`openStop`). `coveredPx` is how much of the map's bottom
  * the sheet hides, so the route is fitted into what shows; on desktop the panel hides the
  * map's left side instead.
@@ -23,6 +23,7 @@ export function RouteMap({
   onSelect,
   openStop,
   onStop,
+  alone = false,
 }: {
   routes: Route[]
   selected: number
@@ -30,6 +31,8 @@ export function RouteMap({
   onSelect?: (index: number) => void
   openStop: string | null
   onStop: (id: string) => void
+  /** Leave the other routes off the map. */
+  alone?: boolean
 }) {
   const t = useT()
   const route = routes[selected]
@@ -42,7 +45,7 @@ export function RouteMap({
   return (
     <>
       {routes.map((r, i) => {
-        if (i === selected) return null
+        if (alone || i === selected) return null
         return (
           <Source key={keyOf(r)} id={`route-${i}`} type="geojson" data={lineFeature(r)}>
             <Layer
@@ -160,6 +163,7 @@ export function RouteMap({
           ),
       )}
       {onSelect &&
+        !alone &&
         routes.map(
           (r, i) =>
             i !== selected &&
