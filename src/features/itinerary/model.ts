@@ -33,9 +33,12 @@ export interface Stop {
   /** 1-based number among the day's places. */
   number: number
   position: LngLat | null
+  /** When the visit starts: after any wait for the place to open. */
   arrival: string
   departure: string
   visitMinutes: number
+  /** Time spent there before it opens; routes saved before this was kept have none. */
+  waitMinutes?: number
 }
 
 export interface Hop {
@@ -108,6 +111,10 @@ function toLeg(raw: LegResponse): Leg {
 const positionOf = (stop: { lat?: number | null; lon?: number | null }): LngLat | null =>
   stop.lat != null && stop.lon != null ? [stop.lon, stop.lat] : null
 
+/** `arrival` moved past the wait, as ISO. The same instant in UTC: clocks are shown in the city's zone. */
+const visitStart = (arrival: string, waitMinutes: number) =>
+  waitMinutes > 0 ? new Date(Date.parse(arrival) + waitMinutes * 60_000).toISOString() : arrival
+
 /** Convert one solved day (`POST /solver/itinerary`) into a Route. */
 export function toRoute(raw: SolutionResponse): Route | null {
   const [first, ...rest] = raw.schedule
@@ -119,9 +126,10 @@ export function toRoute(raw: SolutionResponse): Route | null {
     name: s.name,
     number: i + 1,
     position: positionOf(s),
-    arrival: s.arrival_time,
+    arrival: visitStart(s.arrival_time, s.wait_minutes ?? 0),
     departure: s.departure_time,
     visitMinutes: s.visit_duration_minutes,
+    waitMinutes: s.wait_minutes ?? 0,
   }))
   const hops: Hop[] = raw.schedule.slice(0, -1).map((_, i) => {
     const legs = (raw.legs[i] ?? []).map(toLeg)

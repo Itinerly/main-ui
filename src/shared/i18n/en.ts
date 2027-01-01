@@ -197,6 +197,7 @@ export const en = {
 
   'summary.stops': { one: '{count} stop', other: '{count} stops' },
 
+  'stop.wait': 'after {time} wait',
   'stop.hours': 'Open:',
   'stop.closed': 'closed that day',
   'stop.allDay': 'all day',

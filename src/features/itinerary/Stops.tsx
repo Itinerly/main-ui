@@ -39,6 +39,7 @@ export function StopRow({
   const facts = [
     `${formatClock(stop.arrival, timezone)}–${formatClock(stop.departure, timezone)}`,
     formatMinutes(stop.visitMinutes),
+    !!stop.waitMinutes && t('stop.wait', { time: formatMinutes(stop.waitMinutes) }),
     poi && categoryNames(poi, t),
   ]
   return (

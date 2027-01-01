@@ -215,6 +215,7 @@ export const pl = {
     other: '{count} przystanku',
   },
 
+  'stop.wait': 'po {time} czekania',
   'stop.hours': 'Otwarte:',
   'stop.closed': 'tego dnia zamknięte',
   'stop.allDay': 'całą dobę',

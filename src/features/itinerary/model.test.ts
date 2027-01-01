@@ -25,6 +25,15 @@ describe('toRoute', () => {
     expect(route?.totals.minutes).toBe(130)
   })
 
+  test('a visit starts when the place opens, not when the traveller gets there', () => {
+    const [start, first, ...rest] = solution.schedule
+    if (!start || !first) throw new Error('fixture has no stops')
+    const waiting = { ...solution, schedule: [start, { ...first, wait_minutes: 20 }, ...rest] }
+    const stop = toRoute(waiting)?.stops[0]
+    expect(Date.parse(stop?.arrival ?? '')).toBe(Date.parse(first.arrival_time) + 20 * 60_000)
+    expect(stop?.waitMinutes).toBe(20)
+  })
+
   test('a schedule with no stops between start and end is still a route', () => {
     const empty = { ...solution, schedule: solution.schedule.slice(0, 2) }
     expect(toRoute(empty)?.stops).toEqual([])
