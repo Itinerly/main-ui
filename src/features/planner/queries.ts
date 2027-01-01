@@ -4,10 +4,14 @@ import { ApiError, type ItineraryRequest, solveItinerary } from '@/api'
 import { type Route, toRoutes } from '@/features/itinerary'
 import { planId, useBuilt } from './built'
 import { lighterRequest } from './request'
-import { type Submitted, usePlanner } from './store'
+import { timesKey, useSolveTimes } from './solveTimes'
+import { type Submitted, type Travel, usePlanner } from './store'
 
 /** The solve under way. */
 export interface Attempt {
+  startedAt: number
+  city: string
+  travel: Travel
   /** Asked with fewer places, after the full request ran out of time. */
   lighter: boolean
 }
@@ -26,8 +30,15 @@ export function usePlan(submitted: Submitted | null) {
   )
 
   const solve = async (request: ItineraryRequest, lighter: boolean, signal: AbortSignal) => {
-    setAttempt({ lighter })
-    return toRoutes(await solveItinerary(request, signal))
+    const travel: Travel = request.transit ? 'transit' : 'walking'
+    const { city } = request
+    const startedAt = Date.now()
+    setAttempt({ startedAt, city, travel, lighter })
+    const routes = toRoutes(await solveItinerary(request, signal))
+    if (!lighter) {
+      useSolveTimes.getState().record(timesKey(city, travel), (Date.now() - startedAt) / 1000)
+    }
+    return routes
   }
 
   // Whether places were asked for is not in the request, but a plan made with fewer places will not

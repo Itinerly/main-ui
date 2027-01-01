@@ -5,7 +5,7 @@ import { Providers } from '@/app/Providers'
 import { queryClient } from '@/app/queryClient'
 import { useSavedRoute } from '@/features/itinerary'
 import { setUpMapWorker } from '@/features/map'
-import { useBuilt, usePlanner } from '@/features/planner'
+import { useBuilt, usePlanner, useSolveTimes } from '@/features/planner'
 import { setUpLanguage } from '@/shared/i18n'
 import { routeTree } from './routeTree.gen'
 import '@/styles/index.css'
@@ -15,6 +15,7 @@ setUpMapWorker()
 setUpLanguage()
 usePlanner.persist.rehydrate()
 useBuilt.persist.rehydrate()
+useSolveTimes.persist.rehydrate()
 useSavedRoute.persist.rehydrate()
 
 const router = createRouter({ routeTree, context: { queryClient }, defaultPreload: 'intent' })
