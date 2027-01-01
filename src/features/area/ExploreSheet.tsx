@@ -14,9 +14,6 @@ import { categoryCounts, type Filter } from './browse'
 
 /** Enough kinds to pick from without a row that never ends. */
 const KINDS = 6
-/** Rows drawn: a big city has thousands, and a search finds the rest. */
-const ROWS = 100
-
 function Rows({
   pois,
   timezone,
@@ -32,11 +29,15 @@ function Rows({
   }
   return (
     <ul className="min-h-0 flex-1 overflow-y-auto">
-      {pois.slice(0, ROWS).map((poi) => {
+      {pois.map((poi) => {
         const kind = poi.categories[0]
         const line = [kind && categoryName(kind, t), openNow(poi, timezone, t)].filter(Boolean)
+        // A big city has thousands of rows: the browser lays out only those near the screen.
         return (
-          <li key={poi.id} className="border-b border-hairline">
+          <li
+            key={poi.id}
+            className="border-b border-hairline [contain-intrinsic-size:auto_69px] [content-visibility:auto]"
+          >
             <button
               type="button"
               className="flex min-h-[68px] w-full items-center gap-3 px-4 text-left lg:px-6"

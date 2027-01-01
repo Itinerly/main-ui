@@ -8,7 +8,7 @@ import { useT } from '@/shared/i18n'
 import { useDesktop } from '@/shared/lib/layout'
 import { useHeight } from '@/shared/lib/useHeight'
 import { IconButton } from '@/shared/ui/button'
-import { browsePlaces, type Filter } from './browse'
+import { browsePlaces, EVERY_PLACE, type Filter } from './browse'
 import { ExploreMap } from './ExploreMap'
 import { ExploreSheet } from './ExploreSheet'
 
@@ -28,14 +28,11 @@ export function Explore({
   const t = useT()
   const { data: pois, isError, refetch } = useQuery(poisQuery(city))
   const [query, setQuery] = useState('')
-  // Null until the traveller picks: the recommended places, where the city has any.
-  const [picked, setFilter] = useState<Filter | null>(null)
+  const [filter, setFilter] = useState<Filter>(EVERY_PLACE)
   const [listOpen, setListOpen] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const sheet = useHeight()
   const desktop = useDesktop()
-  const hasTop = useMemo(() => pois?.some((poi) => poi.recommended) ?? false, [pois])
-  const filter = useMemo(() => picked ?? { top: hasTop, categories: [] }, [picked, hasTop])
   const shown = useMemo(() => browsePlaces(pois ?? NO_POIS, query, filter), [pois, query, filter])
   const selected = pois?.find((p) => p.id === selectedId)
   const failed = isError && !pois
