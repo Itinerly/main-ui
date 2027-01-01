@@ -115,19 +115,6 @@
   }
 }
 
-/* MapLibre's own popup, in the design's colours, corners and type. */
-.place-popup .maplibregl-popup-content {
-  padding: 12px;
-  border-radius: var(--radius-card);
-  background: var(--bg);
-  color: var(--ink);
-  font-family: var(--font-sans);
-  box-shadow: var(--shadow-float);
-}
-.place-popup .maplibregl-popup-tip {
-  border-top-color: var(--bg);
-}
-
 /* The type scale of the design, by what each step is for. */
 @utility text-large-title {
   font-size: 34px;

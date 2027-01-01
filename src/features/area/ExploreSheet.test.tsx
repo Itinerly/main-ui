@@ -20,6 +20,7 @@ const show = (props: Partial<ComponentProps<typeof ExploreSheet>> = {}) =>
   render(
     <QueryClientProvider client={client}>
       <ExploreSheet
+        title="Poznań"
         all={[listed, park]}
         shown={[listed, park]}
         timezone="Europe/Warsaw"
@@ -27,11 +28,14 @@ const show = (props: Partial<ComponentProps<typeof ExploreSheet>> = {}) =>
         onRetry={() => {}}
         query=""
         onQuery={() => {}}
-        categories={[]}
-        onCategories={() => {}}
+        filter={{ top: false, categories: [] }}
+        onFilter={() => {}}
+        listOpen
+        onList={() => {}}
+        onBack={() => {}}
         selected={undefined}
         onSelect={() => {}}
-        onNext={() => {}}
+        onRoutes={() => {}}
         {...props}
       />
     </QueryClientProvider>,
@@ -41,12 +45,23 @@ describe('ExploreSheet', () => {
   afterEach(cleanup)
 
   test('a kind of place can be picked, and unpicked', () => {
-    const onCategories = mock()
-    show({ categories: ['museum'], onCategories })
-    fireEvent.click(screen.getByRole('button', { name: 'park or garden · 1' }))
-    expect(onCategories).toHaveBeenLastCalledWith(['museum', 'park_garden'])
-    fireEvent.click(screen.getByRole('button', { name: 'museum · 1' }))
-    expect(onCategories).toHaveBeenLastCalledWith([])
+    const onFilter = mock()
+    show({ filter: { top: false, categories: ['museum'] }, onFilter })
+    fireEvent.click(screen.getByRole('button', { name: 'park or garden' }))
+    expect(onFilter).toHaveBeenLastCalledWith({
+      top: false,
+      categories: ['museum', 'park_garden'],
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'museum' }))
+    expect(onFilter).toHaveBeenLastCalledWith({ top: false, categories: [] })
+  })
+
+  test('the top picks are offered only where the city has any', () => {
+    show()
+    expect(screen.queryByRole('button', { name: 'Top picks' })).toBeNull()
+    cleanup()
+    show({ all: [{ ...listed, recommended: true }, park] })
+    expect(screen.getByRole('button', { name: 'Top picks' })).toBeTruthy()
   })
 
   test('a place in the list opens', () => {
@@ -70,11 +85,11 @@ describe('ExploreSheet', () => {
 
   test('places that did not load can be asked for again, and do not block planning', () => {
     const onRetry = mock()
-    const onNext = mock()
-    show({ all: undefined, shown: [], failed: true, onRetry, onNext })
+    const onRoutes = mock()
+    show({ all: undefined, shown: [], failed: true, onRetry, onRoutes })
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(onRetry).toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Choose where to start' }))
-    expect(onNext).toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Routes' }))
+    expect(onRoutes).toHaveBeenCalled()
   })
 })

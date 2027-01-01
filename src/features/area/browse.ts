@@ -14,15 +14,26 @@ export function categoryCounts(pois: PoiSummary[]): { category: PoiCategory; cou
     .sort((a, b) => b.count - a.count || a.category.localeCompare(b.category))
 }
 
-/** Places of any of the categories whose name has the query in it. Nothing asked for is every place. */
+/** What the traveller narrowed the places to: the recommended ones, some kinds, or nothing. */
+export interface Filter {
+  top: boolean
+  categories: PoiCategory[]
+}
+
+/**
+ * The places to show, most popular first. A search looks through every place of the picked kinds,
+ * recommended or not, and puts the best matches first.
+ */
 export function browsePlaces(
   pois: PoiSummary[],
   query: string,
-  categories: PoiCategory[],
+  { top, categories }: Filter,
 ): PoiSummary[] {
   const ofKind =
     categories.length === 0
       ? pois
       : pois.filter((poi) => poi.categories.some((c) => categories.includes(c)))
-  return query.trim() ? searchPlaces(ofKind, query, { limit: ofKind.length }) : ofKind
+  const popular = [...ofKind].sort((a, b) => b.popularity - a.popularity)
+  if (query.trim()) return searchPlaces(popular, query, { limit: popular.length })
+  return top ? popular.filter((poi) => poi.recommended) : popular
 }

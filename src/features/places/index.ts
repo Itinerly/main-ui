@@ -1,5 +1,7 @@
-export { categoryName, categoryNames } from './facts'
+export { CategoryIcon } from './CategoryIcon'
+export { categoryName, categoryNames, openNow } from './facts'
 export { PlaceInfo } from './PlaceInfo'
+export { PlacePage } from './PlacePage'
 export {
   type PlaceRef,
   placeName,

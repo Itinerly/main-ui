@@ -55,3 +55,67 @@ export function descriptionOf(poi: Poi, t: T): string | null {
     ? (poi.description_pl ?? poi.description_en)
     : (poi.description_en ?? poi.description_pl)
 }
+
+/** Minutes since midnight and the weekday of an instant, as the city's clocks show them. */
+function clockIn(now: Date, timezone: string): number {
+  const [hh = 0, mm = 0] = new Intl.DateTimeFormat('en-GB', {
+    timeZone: timezone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  })
+    .format(now)
+    .split(':')
+    .map(Number)
+  return hh * 60 + mm
+}
+
+const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
+
+/**
+ * "open until 18:00" or "closed now", for a list. Null when the hours are not known, or say open
+ * around the clock, which cannot be trusted (`isAlwaysOpen`).
+ */
+export function openNow(
+  poi: Pick<Poi, 'opening_hours'>,
+  timezone: string,
+  t: T,
+  now = new Date(),
+): string | null {
+  const hours = poi.opening_hours
+  if (!hours || isAlwaysOpen(hours)) return null
+  const minute = clockIn(now, timezone)
+  const window = (hours[weekdayIn(now.toISOString(), timezone)] ?? []).find(
+    ({ start, end }) => minutesOf(start) <= minute && minute < minutesOf(end),
+  )
+  return window ? t('place.openUntil', { time: window.end.slice(0, 5) }) : t('place.closedNow')
+}
+
+/** The week from Monday, each day with its hours, and which one is today. Null when not known. */
+export function weekHours(
+  poi: Pick<Poi, 'opening_hours'>,
+  timezone: string,
+  t: T,
+  now = new Date(),
+): { day: string; hours: string; today: boolean }[] | null {
+  const hours = poi.opening_hours
+  if (!hours || isAlwaysOpen(hours)) return null
+  const today = weekdayIn(now.toISOString(), timezone)
+  const name = new Intl.DateTimeFormat(t.lang, { weekday: 'long', timeZone: 'UTC' })
+  return [1, 2, 3, 4, 5, 6, 0].map((index) => {
+    const key = DAYS[index] as string
+    const windows = hours[key] ?? []
+    return {
+      // 4 January 1970 was a Sunday.
+      day: name.format(new Date(Date.UTC(1970, 0, 4 + index))),
+      hours: windows.length
+        ? windows
+            .map((w) =>
+              isAllDay(w) ? t('stop.allDay') : `${w.start.slice(0, 5)}–${w.end.slice(0, 5)}`,
+            )
+            .join(', ')
+        : t('explore.closed'),
+      today: key === today,
+    }
+  })
+}
