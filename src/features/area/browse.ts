@@ -20,6 +20,9 @@ export interface Filter {
   categories: PoiCategory[]
 }
 
+/** Where a city opens: all of its places. */
+export const EVERY_PLACE: Filter = { top: false, categories: [] }
+
 /**
  * The places to show, most popular first. A search looks through every place of the picked kinds,
  * recommended or not, and puts the best matches first.
