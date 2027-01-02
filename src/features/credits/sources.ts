@@ -38,6 +38,10 @@ export const CC_BY_3_IT: Licence = {
   name: 'CC BY 3.0 IT',
   url: 'https://creativecommons.org/licenses/by/3.0/it/',
 }
+export const OGL_3: Licence = {
+  name: 'Open Government Licence v3.0',
+  url: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/',
+}
 export const CC0: Licence = {
   name: 'CC0 1.0',
   url: 'https://creativecommons.org/publicdomain/zero/1.0/',
@@ -76,6 +80,13 @@ export const TIMETABLES: Provider[] = [
     url: 'https://tfl.gov.uk/info-for/open-data-users/',
     cities: ['greater-london'],
     wording: 'Powered by TfL Open Data',
+  },
+  {
+    name: 'Bus Open Data Service',
+    url: 'https://www.bus-data.dft.gov.uk/',
+    cities: ['greater-london'],
+    licence: OGL_3,
+    wording: 'Contains public sector information licensed under the Open Government Licence v3.0.',
   },
   {
     name: 'TMB',
